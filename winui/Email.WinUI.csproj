@@ -32,7 +32,7 @@
     <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- The engine, built by cargo (`cargo build --release -p mailcraft-host`), goes beside Email.exe. -->
+  <!-- The engine, built by cargo (the release build of mailcraft-host), goes beside Email.exe. -->
   <ItemGroup Condition="Exists('..\target\release\mailcraft-host.exe')">
     <None Include="..\target\release\mailcraft-host.exe" Link="mailcraft-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
