@@ -1,0 +1,203 @@
+// I contenuti della guida "Le tappe di Email". A ogni tappa si aggiornano qui (stati, cosa è
+// stato fatto, registro), poi si rigenera il Word con `python3 docs/email/genera.py`.
+//
+// Blocchi: ["p", testo] paragrafo · ["h2", testo] sottotitolo · ["ul", [voci]] elenco puntato ·
+// ["ol", [voci]] elenco numerato · ["table", [intestazioni], [[celle]...], [larghezze %]] ·
+// ["box", "suggerimento"|"nota", etichetta, [paragrafi]] · ["code", linguaggio, [righe]] ·
+// ["stato", "completata"|"in corso"|"da fare"]. Nel testo, **grassetto** e `codice`.
+
+module.exports = {
+  titolo: "Email con WinUI 3",
+  sottotitolo: "Le tappe del progetto e cosa è stato fatto in ognuna",
+  testata: "Tappe di Email",
+  piede: "email · le tappe",
+  aggiornato: "11 dicembre 2026",
+
+  intro: [
+    "Questa guida segue il passaggio di **Email**, il tuo fork di un client di posta open source scritto in Rust, a un'interfaccia nativa **WinUI 3** con il **Fluent Design** di Windows 11.",
+    "Per ogni tappa trovi cosa contiene, cosa è stato fatto, i problemi incontrati e come provarla. La guida si aggiorna ogni volta che si aggiunge qualcosa: l'ultima modifica è del {aggiornato}.",
+  ],
+
+  sezioni: [
+    {
+      titolo: "Il progetto",
+      blocchi: [
+        ["p", "Email nasce da un client di posta completo: il **motore** (account, sincronizzazione, cache, ricerca, sicurezza) è in Rust e resta quello originale. Cambia l'**interfaccia**: al posto di quella disegnata in Rust con egui, una vera app WinUI 3 in C# e XAML, con l'aspetto di Windows 11."],
+        ["p", "Il lavoro sta sul ramo `winui` del tuo repository. Il ramo `main` resta uguale all'originale, così puoi sempre confrontare o recuperare gli aggiornamenti dell'autore."],
+        ["table", ["Cosa", "Dove"], [
+          ["Repository", "`github.com/danielecamnasio/Email`"],
+          ["Ramo di lavoro", "`winui`"],
+          ["Build automatiche", "Scheda **Actions** del repository, flusso **WinUI app**"],
+          ["Eseguibile", "Zip **Email-win-x64** in fondo a ogni build riuscita"],
+          ["Posta e impostazioni", "`%LOCALAPPDATA%\\Email` sul tuo PC"],
+        ], [30, 70]],
+      ],
+    },
+    {
+      titolo: "Come è fatta l'app",
+      blocchi: [
+        ["p", "L'app è divisa in tre parti, ognuna con un compito preciso."],
+        ["table", ["Parte", "Cartella", "Linguaggio", "Compito"], [
+          ["Interfaccia", "`winui/`", "C#, XAML", "La finestra: cartelle, elenco, lettura, comandi"],
+          ["Ponte", "`apps/mailcraft-host/`", "Rust", "Tiene aperto il motore e parla con l'interfaccia"],
+          ["Motore", "`crates/`", "Rust", "Account, IMAP, SMTP, Exchange, cache, ricerca"],
+        ], [18, 26, 16, 40]],
+        ["p", "L'interfaccia avvia il ponte come programma separato e gli scrive in **JSON**, un messaggio per riga. Ogni azione è un **comando** con un nome (`mail.delete`, `folder.open`…). Dopo ogni modifica l'interfaccia chiede lo stato aggiornato e ridisegna i riquadri."],
+        ["code", "JSON", [
+          '// l\'interfaccia chiede di eliminare i messaggi selezionati',
+          '{"id": 4, "method": "run", "command": "mail.delete"}',
+          '// il motore risponde e avvisa che lo stato è cambiato',
+          '{"id": 4, "ok": {"moved": 1}}',
+          '{"event": "changed", "revision": 3}',
+        ]],
+        ["box", "suggerimento", "Perché due programmi separati", [
+          "Così non serve codice `unsafe` per far parlare Rust e C#, e se il motore va in errore la finestra resta aperta e può riavviarlo. Il costo, qualche millisecondo per messaggio, in un client di posta non si nota.",
+        ]],
+      ],
+    },
+    {
+      titolo: "Le tappe in sintesi",
+      blocchi: [
+        ["p", "Le stime sono in **sessioni di lavoro** e sono indicative: ogni verifica passa da una build su Windows, che richiede 10-20 minuti."],
+        ["table", ["Tappa", "Contenuto", "Stato", "Stima"], [
+          ["1. Basi", "Ponte verso il motore, progetto WinUI, build automatica con l'eseguibile", "Completata", "1"],
+          ["2. Lettura", "Finestra Fluent a tre riquadri con la casella di esempio", "In corso", "1-2"],
+          ["3. Posta reale", "Account, password, scrivere, rispondere, inoltrare, allegati, HTML", "Da fare", "2-3"],
+          ["4. Uso quotidiano", "Comandi completi, categorie, filtri, conversazioni, impostazioni", "Da fare", "3-5"],
+          ["5. Il resto", "Calendario, attività, contatti, regole, firme, sicurezza, stampa, PST", "Da fare", "10+"],
+        ], [18, 52, 15, 15]],
+      ],
+    },
+    {
+      titolo: "Tappa 1 · Basi",
+      blocchi: [
+        ["stato", "completata"],
+        ["h2", "Cosa è stato fatto"],
+        ["ul", [
+          "Studiato il motore: come si apre una sessione, come girano i comandi e come arrivano gli eventi dalla rete.",
+          "Scritto il **ponte** `mailcraft-host` in Rust: apre la posta, esegue i comandi, legge lo stato e avvisa l'interfaccia quando qualcosa cambia.",
+          "Scritti due **test automatici** del ponte: uno manda richieste sbagliate e controlla che non vada mai in crash, l'altro apre la casella di esempio, legge un messaggio e lo apre.",
+          "Creato il progetto **WinUI 3** in `winui/`: un'app che gira dalla sua cartella, senza installazione (Windows App SDK incluso).",
+          "Creato il flusso **GitHub Actions** `winui.yml`: a ogni modifica compila motore e app su Windows e pubblica lo zip con `Email.exe`.",
+          "Inserite le tue **icone**: la principale per l'eseguibile, la barra delle applicazioni e Start; la secondaria nella barra del titolo.",
+          "Scritto il **README** in italiano.",
+        ]],
+        ["h2", "File principali"],
+        ["table", ["File", "Cosa contiene"], [
+          ["`apps/mailcraft-host/src/main.rs`", "Avvio del motore e ciclo che smista richieste ed eventi"],
+          ["`apps/mailcraft-host/src/protocol.rs`", "Le richieste che il ponte capisce e i suoi test"],
+          ["`apps/mailcraft-host/src/state.rs`", "Lo stato della finestra in JSON"],
+          ["`winui/Engine/HostClient.cs`", "Il lato C# del ponte: avvio, richieste, eventi"],
+          ["`winui/MainWindow.xaml`", "L'aspetto della finestra"],
+          ["`winui/MainWindow.xaml.cs`", "Il comportamento della finestra"],
+          ["`.github/workflows/winui.yml`", "La build automatica su Windows"],
+        ], [45, 55]],
+        ["h2", "Problemi incontrati e soluzioni"],
+        ["table", ["Problema", "Causa", "Soluzione"], [
+          ["Progetto non caricato", "Un commento nel file `.csproj` conteneva `--`, vietato in XML", "Riscritto il commento"],
+          ["`DispatcherQueue` ambiguo", "Esiste sia in WinUI sia in Windows.System", "Indicato quello di WinUI con un alias"],
+          ["Errori nel codice generato", "Il codice che WinUI genera per `x:Bind` non sa gestire le proprietà `init` e `required`", "Proprietà assegnate dal costruttore"],
+          ["Risorse `.pri` non create", "Il comando `dotnet` non ha gli strumenti di Visual Studio che creano le risorse dell'app", "Compilazione con l'MSBuild di Visual Studio"],
+        ], [24, 40, 36]],
+      ],
+    },
+    {
+      titolo: "Tappa 2 · Lettura",
+      blocchi: [
+        ["stato", "in corso"],
+        ["h2", "Cosa è pronto"],
+        ["ul", [
+          "Finestra con sfondo **Mica**, barra del titolo integrata e casella di ricerca dentro.",
+          "**Riquadro cartelle** con le icone per tipo (Posta in arrivo, Inviata, Bozze, Eliminata…) e il numero dei non letti.",
+          "**Elenco dei messaggi**: mittente, oggetto, anteprima, data; i non letti in grassetto con la barra colorata, contrassegno e graffetta degli allegati.",
+          "**Riquadro di lettura**: oggetto, foto con le iniziali del mittente, destinatari, data, allegati e testo.",
+          "Comandi **Elimina**, **Archivia**, **Letto / non letto**, **Contrassegna**, **Annulla**, **Invia/ricevi**, con le scorciatoie Canc, Ctrl+Q e Ctrl+Z.",
+          "**Ricerca** con la stessa sintassi del motore (`from:`, `subject:`, `is:unread`…).",
+          "**Casella di esempio** per provare tutto senza un account vero.",
+        ]],
+        ["box", "suggerimento", "Build pronta", [
+          "La prima build completa è riuscita l'11 dicembre 2026: lo zip **Email-win-x64** contiene `Email.exe` e il motore `mailcraft-host.exe`, pronti da provare.",
+        ]],
+        ["h2", "Cosa manca per chiuderla"],
+        ["ul", [
+          "La tua prova sul PC: avvio, aspetto, tema chiaro e scuro, ridimensionamento della finestra.",
+          "Le correzioni a quello che non va nella prova.",
+        ]],
+        ["h2", "Come provarla"],
+        ["ol", [
+          "Apri il repository su GitHub, scheda **Actions**, flusso **WinUI app**.",
+          "Apri l'ultima esecuzione con la spunta verde e scarica **Email-win-x64** dalla sezione **Artifacts**.",
+          "Estrai lo zip in una cartella e avvia `Email.exe`.",
+          "Nella finestra vuota premi **Apri la casella di esempio**, oppure avvia `Email.exe --sample`.",
+        ]],
+        ["box", "nota", "Nota", [
+          "In questa tappa non si può ancora aggiungere un tuo account né scrivere messaggi. I nomi delle cartelle della casella di esempio arrivano dal motore e per ora sono in inglese.",
+        ]],
+      ],
+    },
+    {
+      titolo: "Tappa 3 · Posta reale",
+      blocchi: [
+        ["stato", "da fare"],
+        ["p", "La tappa che rende l'app usabile ogni giorno con la tua posta."],
+        ["ul", [
+          "**Aggiungere un account**: finestra con indirizzo e password e ricerca automatica dei server (IMAP, SMTP, Exchange, JMAP).",
+          "**Password nel Gestore credenziali** di Windows, mai nei file dell'app.",
+          "**Accesso con Microsoft e Google** tramite il browser (OAuth).",
+          "**Sincronizzazione** in background e notifiche di Windows per la posta nuova.",
+          "**Scrivere, rispondere, inoltrare** in una finestra di scrittura, con firma e bozze salvate.",
+          "**Allegati**: aprirli, salvarli, aggiungerli a un messaggio.",
+          "**Messaggi HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
+          "**Spostare** i messaggi tra le cartelle, anche trascinandoli.",
+        ]],
+      ],
+    },
+    {
+      titolo: "Tappa 4 · Uso quotidiano",
+      blocchi: [
+        ["stato", "da fare"],
+        ["ul", [
+          "Barra dei comandi completa, con i menu Home, Visualizza e Cartella.",
+          "**Categorie**, messaggi fissati in alto, **posticipa**, ignora conversazione.",
+          "**Filtri** e ordinamento dell'elenco, vista per **conversazioni**, Posta evidenziata e Altra posta.",
+          "**Impostazioni**: aspetto, colore di accento, densità, account, firme.",
+          "Tutte le scorciatoie da tastiera e il menu del tasto destro.",
+          "Nomi delle cartelle e messaggi del motore in italiano.",
+        ]],
+      ],
+    },
+    {
+      titolo: "Tappa 5 · Il resto",
+      blocchi: [
+        ["stato", "da fare"],
+        ["p", "Tutto quello che il motore sa già fare e che va portato nell'interfaccia, un pezzo alla volta."],
+        ["ul", [
+          "**Calendario** (giorno, settimana, mese), inviti alle riunioni, **attività**, **contatti** e note.",
+          "**Regole** della posta, risposte automatiche, passaggi rapidi.",
+          "**Firma e crittografia** con S/MIME e OpenPGP.",
+          "**Stampa** e salvataggio in PDF.",
+          "File di Outlook **PST e OST**: apertura ed esportazione.",
+          "Programma di **installazione** per Windows.",
+        ]],
+      ],
+    },
+    {
+      titolo: "Registro delle modifiche",
+      blocchi: [
+        ["p", "Ogni modifica caricata sul ramo `winui`, dalla più recente."],
+        ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "—", "Questa guida delle tappe, in Word, e lo script che la rigenera"],
+          ["11/12/2026", "1", "Prima build completa riuscita: zip con `Email.exe` pronto"],
+          ["11/12/2026", "1", "Build con l'MSBuild di Visual Studio, che crea le risorse dell'app"],
+          ["11/12/2026", "1", "Proprietà degli elementi degli elenchi assegnate dal costruttore"],
+          ["10/12/2026", "1", "Corretto il riferimento ambiguo a `DispatcherQueue`"],
+          ["10/12/2026", "1", "README in italiano"],
+          ["10/12/2026", "1", "Icona della barra del titolo"],
+          ["10/12/2026", "1", "Icona dell'app (eseguibile, barra delle applicazioni, Start)"],
+          ["10/12/2026", "1", "Corretto un commento nel file di progetto"],
+          ["10/12/2026", "1", "Ponte verso il motore, finestra WinUI e build su Windows"],
+        ], [17, 11, 72]],
+      ],
+    },
+  ],
+};
