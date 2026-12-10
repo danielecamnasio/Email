@@ -41,6 +41,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           shared-key: winui-host
+          # Kept when a later step fails, so the next try doesn't build the engine from nothing.
+          cache-on-failure: true
 
       - name: Test the engine's host
         run: cargo test --release -p mailcraft-host
