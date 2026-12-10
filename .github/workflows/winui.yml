@@ -55,8 +55,17 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      # Visual Studio's MSBuild: the app's resources (resources.pri) are made by its packaging
+      # tasks, which the dotnet CLI's own MSBuild doesn't have.
+      - name: MSBuild
+        uses: microsoft/setup-msbuild@v2
+
       - name: Build the WinUI app
-        run: dotnet publish winui/Email.WinUI.csproj -c Release -r win-x64 -p:Platform=x64 -o out/Email
+        shell: pwsh
+        run: >
+          msbuild winui/Email.WinUI.csproj /restore /t:Publish /m /v:minimal
+          /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64
+          /p:PublishDir=${{ github.workspace }}/out/Email/
 
       - name: The engine beside the app
         shell: pwsh
