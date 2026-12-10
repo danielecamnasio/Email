@@ -72,6 +72,10 @@ jobs:
         run: |
           Copy-Item target/release/mailcraft-host.exe out/Email/ -Force
           if (-not (Test-Path out/Email/Email.exe)) { throw "Email.exe wasn't built" }
+          # Without the app's resources (its compiled XAML) the window can't load: never ship that.
+          $pri = Get-ChildItem out/Email -Filter *.pri | Where-Object { $_.Name -notlike "Microsoft.*" }
+          if (-not $pri) { throw "the app's resources (Email.pri / resources.pri) are missing" }
+          $pri | ForEach-Object { "resources: $($_.Name) $($_.Length) bytes" }
           Get-ChildItem out/Email | Select-Object Name, Length | Format-Table -AutoSize
 
       - name: Upload

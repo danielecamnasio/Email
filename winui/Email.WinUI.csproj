@@ -14,6 +14,11 @@
     <UseWinUI>true</UseWinUI>
     <!-- An unpackaged app that runs from its folder: no installer, nothing else to install. -->
     <WindowsPackageType>None</WindowsPackageType>
+    <!-- Makes the app's resources (Email.pri, with the compiled XAML) for an app without a
+         package: without it the window has nothing to load and the app closes at once. -->
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- Our own Main (Program.cs): a start that fails is told, not silent. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
     <SelfContained>true</SelfContained>
     <Nullable>enable</Nullable>
