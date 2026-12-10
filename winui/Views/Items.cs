@@ -24,13 +24,15 @@ public abstract class Bindable : INotifyPropertyChanged
 }
 
 /// <summary>A row of the folder pane: an account's heading, or one of its folders.</summary>
-public sealed class FolderItem : Bindable
+public sealed class FolderItem(string account, string path, string name, bool isHeader, string role) : Bindable
 {
-    public required string Account { get; init; }
-    public string Path { get; init; } = "";
-    public required string Name { get; init; }
-    public bool IsHeader { get; init; }
-    public string Role { get; init; } = "";
+    // Read-only and set by the constructor: the code WinUI generates for x:Bind can't set
+    // init-only or required properties.
+    public string Account { get; } = account;
+    public string Path { get; } = path;
+    public string Name { get; } = name;
+    public bool IsHeader { get; } = isHeader;
+    public string Role { get; } = role;
 
     private long _unread;
     public long Unread
@@ -61,9 +63,9 @@ public sealed class FolderItem : Bindable
 }
 
 /// <summary>A message in the list.</summary>
-public sealed class MessageRow : Bindable
+public sealed class MessageRow(string key) : Bindable
 {
-    public required string Key { get; init; }
+    public string Key { get; } = key;
 
     private string _from = "", _subject = "", _preview = "", _when = "";
     private bool _unread, _flagged, _attachments;

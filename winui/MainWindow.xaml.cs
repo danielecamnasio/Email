@@ -127,16 +127,13 @@ public sealed partial class MainWindow : Window
             if (a is null) { continue; }
             var id = a["account"]?.GetValue<string>() ?? "";
             var name = a["email"]?.GetValue<string>() is { Length: > 0 } email ? email : a["name"]?.GetValue<string>() ?? id;
-            items.Add(new FolderItem { Account = id, Name = name, IsHeader = true });
+            items.Add(new FolderItem(id, "", name, true, ""));
             foreach (var f in a["folders"]?.AsArray() ?? new JsonArray())
             {
                 if (f is null) { continue; }
-                items.Add(new FolderItem
+                items.Add(new FolderItem(id, f["path"]?.GetValue<string>() ?? "", f["name"]?.GetValue<string>() ?? "", false,
+                    f["role"]?.GetValue<string>() ?? "")
                 {
-                    Account = id,
-                    Path = f["path"]?.GetValue<string>() ?? "",
-                    Name = f["name"]?.GetValue<string>() ?? "",
-                    Role = f["role"]?.GetValue<string>() ?? "",
                     Unread = f["unread"]?.GetValue<long>() ?? 0,
                 });
             }
@@ -166,7 +163,7 @@ public sealed partial class MainWindow : Window
             foreach (var r in rows)
             {
                 if (r is null) { continue; }
-                var row = new MessageRow { Key = r["key"]?.GetValue<string>() ?? "" };
+                var row = new MessageRow(r["key"]?.GetValue<string>() ?? "");
                 row.Update(r);
                 Messages.Add(row);
             }
