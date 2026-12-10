@@ -1,0 +1,23 @@
+[package]
+name = "mailcraft-host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "MailCraft's engine for another front end (the WinUI app): JSON lines on stdin and stdout"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "mailcraft-host"
+path = "src/main.rs"
+
+[dependencies]
+mailcraft-engine = { workspace = true }
+mailcraft-net = { workspace = true }
+serde_json = { workspace = true }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+iana-time-zone = "0.1"

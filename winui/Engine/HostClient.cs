@@ -1,0 +1,173 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Email.Engine;
+
+/// <summary>
+/// MailCraft's engine, run as <c>mailcraft-host.exe</c> beside the app: one JSON object per line
+/// each way (apps/mailcraft-host). Requests are answered in order; events (<c>changed</c>,
+/// <c>notice</c>) come between answers and are raised on the thread that reads them.
+/// </summary>
+public sealed class HostClient : IAsyncDisposable
+{
+    private readonly Process _process;
+    private readonly ConcurrentDictionary<long, TaskCompletionSource<JsonNode?>> _waiting = new();
+    private readonly SemaphoreSlim _writing = new(1, 1);
+    private long _next;
+
+    /// <summary>The engine's session changed by itself (mail came, a sync went on).</summary>
+    public event Action? Changed;
+    /// <summary>What the status bar says: its text, and whether it's an error.</summary>
+    public event Action<string, bool>? Notice;
+    /// <summary>The engine stopped: why, as it said on stderr.</summary>
+    public event Action<string>? Exited;
+
+    private readonly System.Text.StringBuilder _stderr = new();
+
+    private HostClient(Process process)
+    {
+        _process = process;
+    }
+
+    /// <summary>Starts the engine on the data folder <paramref name="data"/>.</summary>
+    public static HostClient Start(string data, bool sample)
+    {
+        var exe = Path.Combine(AppContext.BaseDirectory, "mailcraft-host.exe");
+        if (!File.Exists(exe))
+        {
+            throw new FileNotFoundException("mailcraft-host.exe is missing beside the app.", exe);
+        }
+        var info = new ProcessStartInfo(exe)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardInputEncoding = new System.Text.UTF8Encoding(false),
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+            StandardErrorEncoding = System.Text.Encoding.UTF8,
+        };
+        info.ArgumentList.Add("--data");
+        info.ArgumentList.Add(data);
+        if (sample)
+        {
+            info.ArgumentList.Add("--sample");
+        }
+        var process = new Process { StartInfo = info, EnableRaisingEvents = true };
+        var client = new HostClient(process);
+        process.ErrorDataReceived += (_, e) =>
+        {
+            if (e.Data is not null)
+            {
+                lock (client._stderr) { client._stderr.AppendLine(e.Data); }
+            }
+        };
+        process.Exited += (_, _) => client.OnExited();
+        process.Start();
+        process.BeginErrorReadLine();
+        _ = Task.Run(client.ReadLoop);
+        return client;
+    }
+
+    private void OnExited()
+    {
+        string why;
+        lock (_stderr) { why = _stderr.ToString().Trim(); }
+        foreach (var w in _waiting.Values)
+        {
+            w.TrySetException(new InvalidOperationException(why.Length > 0 ? why : "The mail engine stopped."));
+        }
+        _waiting.Clear();
+        Exited?.Invoke(why);
+    }
+
+    private async Task ReadLoop()
+    {
+        var reader = _process.StandardOutput;
+        while (await reader.ReadLineAsync() is { } line)
+        {
+            JsonNode? node;
+            try { node = JsonNode.Parse(line); }
+            catch (JsonException) { continue; }
+            if (node is not JsonObject o) { continue; }
+
+            if (o["event"]?.GetValue<string>() is { } ev)
+            {
+                switch (ev)
+                {
+                    case "changed": Changed?.Invoke(); break;
+                    case "notice":
+                        Notice?.Invoke(o["text"]?.GetValue<string>() ?? "", o["error"]?.GetValue<bool>() ?? false);
+                        break;
+                }
+                continue;
+            }
+            if (o["id"] is JsonValue idv && idv.TryGetValue<long>(out var id) && _waiting.TryRemove(id, out var tcs))
+            {
+                if (o["error"] is { } err)
+                {
+                    tcs.TrySetException(new EngineException(err.GetValue<string>()));
+                }
+                else
+                {
+                    tcs.TrySetResult(o["ok"]?.DeepClone());
+                }
+            }
+        }
+    }
+
+    private async Task<JsonNode?> Request(JsonObject request)
+    {
+        var id = Interlocked.Increment(ref _next);
+        request["id"] = id;
+        var tcs = new TaskCompletionSource<JsonNode?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _waiting[id] = tcs;
+        await _writing.WaitAsync();
+        try
+        {
+            await _process.StandardInput.WriteLineAsync(request.ToJsonString());
+            await _process.StandardInput.FlushAsync();
+        }
+        catch (Exception e) when (e is IOException or InvalidOperationException)
+        {
+            _waiting.TryRemove(id, out _);
+            throw new EngineException("The mail engine isn't running.");
+        }
+        finally
+        {
+            _writing.Release();
+        }
+        return await tcs.Task;
+    }
+
+    /// <summary>The window's state: accounts and folders, the list, the open message.</summary>
+    public Task<JsonNode?> State() => Request(new JsonObject { ["method"] = "state" });
+
+    /// <summary>Runs the command <paramref name="command"/> (<c>mail.reply</c>, <c>folder.open</c>…).</summary>
+    public Task<JsonNode?> Run(string command, JsonObject? parameters = null) =>
+        Request(new JsonObject { ["method"] = "run", ["command"] = command, ["params"] = parameters ?? new JsonObject() });
+
+    /// <summary>Reads with one of the agents' tools (<c>read_message</c>, <c>list_events</c>…), changing nothing.</summary>
+    public Task<JsonNode?> Read(string tool, JsonObject? args = null) =>
+        Request(new JsonObject { ["method"] = "read", ["tool"] = tool, ["args"] = args ?? new JsonObject() });
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            _process.StandardInput.Close();
+            await _process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception)
+        {
+            try { _process.Kill(); } catch (Exception) { }
+        }
+        _process.Dispose();
+    }
+}
+
+/// <summary>An error the engine answered with (a command that couldn't run, bad parameters).</summary>
+public sealed class EngineException(string message) : Exception(message);

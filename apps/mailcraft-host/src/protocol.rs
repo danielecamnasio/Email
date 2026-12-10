@@ -1,0 +1,109 @@
+//! The requests the front end sends and how each is answered.
+
+use std::io::Write;
+
+use mailcraft_engine::Session;
+use serde_json::{Value, json};
+
+use crate::{state, text};
+
+/// The longest request line taken: a message with its attachments as a list of bytes fits; one
+/// bigger is refused, not read into the session.
+const LINE_MAX: usize = 64 * 1024 * 1024;
+
+/// What goes out on stdout: one JSON object per line, never a broken one.
+#[derive(Default)]
+pub(crate) struct Out;
+
+impl Out {
+    pub(crate) fn line(&mut self, v: &Value) {
+        let mut stdout = std::io::stdout().lock();
+        // A closed pipe means the window is gone: the next read of stdin ends the loop.
+        let _ = writeln!(stdout, "{v}");
+        let _ = stdout.flush();
+    }
+    pub(crate) fn event(&mut self, v: Value) {
+        self.line(&v);
+    }
+}
+
+/// The answer to one request line.
+pub(crate) fn answer(session: &mut Session, line: &str) -> Value {
+    if line.len() > LINE_MAX {
+        return json!({"id": Value::Null, "error": "the request is too big"});
+    }
+    let request: Value = match serde_json::from_str(line) {
+        Ok(v) => v,
+        Err(e) => return json!({"id": Value::Null, "error": format!("not JSON: {e}")}),
+    };
+    let id = request.get("id").cloned().unwrap_or(Value::Null);
+    let empty = json!({});
+    let params = |k: &str| request.get(k).filter(|v| v.is_object()).unwrap_or(&empty);
+    let result: Result<Value, String> = match text(&request, "method") {
+        // The window's state: accounts and folders, what the list shows, the open message.
+        "state" => Ok(state::snapshot(session)),
+        // A command by id, as the ribbon, shortcuts and the CLI run them.
+        "run" => session.run(text(&request, "command"), params("params")).map_err(|e| e.to_string()),
+        // What agents read (a message's text, the calendar…), changing nothing.
+        "read" => session.agent_read(text(&request, "tool"), params("args")),
+        "commands" => Ok(session.registry().describe()),
+        other => Err(format!("no method `{other}`")),
+    };
+    match result {
+        Ok(v) => json!({"id": id, "ok": v}),
+        Err(e) => json!({"id": id, "error": e}),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mailcraft_engine::model::dates::Clock;
+
+    fn sample() -> (Session, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("mailcraft-host-{}-{}", std::process::id(), rand_part()));
+        let store = mailcraft_engine::store::Store::open(dir.clone()).expect("a store");
+        mailcraft_engine::sample::seed_if_empty(&store, 1_700_000_000).expect("the sample");
+        (Session::open(Some(store), Clock::new(1_700_000_000, 0)), dir)
+    }
+
+    fn rand_part() -> u128 {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0)
+    }
+
+    #[test]
+    fn junk_is_answered_not_fatal() {
+        let (mut s, dir) = sample();
+        for line in [
+            "",
+            "{",
+            "[]",
+            "42",
+            r#"{"id":1}"#,
+            r#"{"id":2,"method":"run","command":"no.such"}"#,
+            r#"{"id":3,"method":"run","command":"folder.open","params":7}"#,
+        ] {
+            let a = answer(&mut s, line);
+            assert!(a.get("error").is_some(), "{line}: {a}");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn the_sample_inbox_lists_and_opens() {
+        let (mut s, dir) = sample();
+        let st = answer(&mut s, r#"{"id":1,"method":"state"}"#);
+        assert_eq!(st["id"], 1);
+        let rows = st["ok"]["rows"].as_array().cloned().unwrap_or_default();
+        assert!(!rows.is_empty(), "{st}");
+        assert!(st["ok"]["accounts"][0]["folders"].as_array().is_some_and(|f| !f.is_empty()));
+        let key = rows[0]["key"].as_str().unwrap_or_default().to_string();
+        let opened = answer(&mut s, &json!({"id": 2, "method": "run", "command": "list.open", "params": {"key": key}}).to_string());
+        assert!(opened.get("ok").is_some(), "{opened}");
+        let st = answer(&mut s, r#"{"id":3,"method":"state"}"#);
+        assert_eq!(st["ok"]["reading"]["key"], key.as_str());
+        let read = answer(&mut s, &json!({"id": 4, "method": "read", "tool": "read_message", "args": {"key": key}}).to_string());
+        assert!(read["ok"]["subject"].is_string(), "{read}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

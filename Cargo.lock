@@ -4353,6 +4353,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "mailcraft-host"
+version = "0.46.0"
+dependencies = [
+ "chrono",
+ "iana-time-zone",
+ "mailcraft-engine",
+ "mailcraft-net",
+ "serde_json",
+]
+
+[[package]]
 name = "mailcraft-jmap"
 version = "0.46.0"
 dependencies = [

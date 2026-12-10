@@ -1,0 +1,52 @@
+//! The window's state as JSON: what the front end draws, read fresh after each change.
+
+use mailcraft_engine::Session;
+use mailcraft_engine::model::dates::list_time;
+use mailcraft_engine::model::summary::Summary;
+use serde_json::{Value, json};
+
+/// The most rows sent at once: a folder of a hundred thousand messages isn't one line of JSON.
+pub(crate) const ROWS_MAX: usize = 2000;
+
+/// Accounts and folders, the list (its rows, selection and focus), the open message's key, the
+/// open message being written, and the status bar's newest notice.
+pub(crate) fn snapshot(s: &mut Session) -> Value {
+    let accounts = s.run("account.list", &json!({})).unwrap_or_else(|_| json!([]));
+    let rows: Vec<Value> = s.list.iter().take(ROWS_MAX).map(|m| row(s, m)).collect();
+    let compose = s.compose.as_ref().map(|c| {
+        json!({"id": c.id, "account": c.account, "to": c.to, "cc": c.cc, "bcc": c.bcc, "subject": c.subject, "body": c.body,
+               "attachments": c.attachments.iter().map(|a| json!({"name": a.name})).collect::<Vec<_>>()})
+    });
+    json!({
+        "revision": s.revision,
+        "accounts": accounts,
+        "view": s.view,
+        "search": s.search.as_ref().map(|(q, _)| q.clone()),
+        "rows": rows,
+        "total": s.list.len(),
+        "selection": s.selection.iter().map(|k| k.to_id()).collect::<Vec<_>>(),
+        "focus": s.focus.as_ref().map(|k| k.to_id()),
+        "reading": s.reading.as_ref().map(|r| json!({"key": r.key.to_id(), "error": r.error})),
+        "compose": compose,
+        "notice": s.notices.last().map(|n| json!({"text": n.text, "error": n.error})),
+        "canUndo": !s.undo.is_empty(),
+    })
+}
+
+/// One row of the message list.
+fn row(s: &Session, m: &Summary) -> Value {
+    let from = if m.from.name.is_empty() { m.from.email.clone() } else { m.from.name.clone() };
+    json!({
+        "key": m.key.to_id(),
+        "from": from,
+        "subject": m.subject,
+        "preview": m.preview,
+        "date": m.date,
+        "when": list_time(m.date, &s.clock),
+        "unread": !m.flags.seen,
+        "flagged": m.flags.flagged,
+        "answered": m.flags.answered,
+        "attachments": m.has_attachments,
+        "importance": m.importance,
+    })
+}
