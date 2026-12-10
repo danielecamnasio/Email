@@ -98,6 +98,8 @@ module.exports = {
           ["`DispatcherQueue` ambiguo", "Esiste sia in WinUI sia in Windows.System", "Indicato quello di WinUI con un alias"],
           ["Errori nel codice generato", "Il codice che WinUI genera per `x:Bind` non sa gestire le proprietà `init` e `required`", "Proprietà assegnate dal costruttore"],
           ["Risorse `.pri` non create", "Il comando `dotnet` non ha gli strumenti di Visual Studio che creano le risorse dell'app", "Compilazione con l'MSBuild di Visual Studio"],
+          ["`Email.exe` si chiudeva subito", "Nello zip mancavano le risorse con la finestra compilata: per un'app senza installazione vanno attivate con `EnableMsixTooling`", "Impostazione attivata; la build ora si ferma se le risorse mancano"],
+          ["Icona piccola in Start", "Il disegno lasciava molto margine trasparente intorno", "Icona ritagliata sul disegno, con un filo di margine"],
         ], [24, 40, 36]],
       ],
     },
@@ -116,7 +118,7 @@ module.exports = {
           "**Casella di esempio** per provare tutto senza un account vero.",
         ]],
         ["box", "suggerimento", "Build pronta", [
-          "La prima build completa è riuscita l'11 dicembre 2026: lo zip **Email-win-x64** contiene `Email.exe` e il motore `mailcraft-host.exe`, pronti da provare.",
+          "Dall'11 dicembre 2026 lo zip **Email-win-x64** contiene `Email.exe`, il motore `mailcraft-host.exe` e le risorse dell'app (`resources.pri`). Se l'avvio non riesce, l'app mostra l'errore e lo salva in `%LOCALAPPDATA%\\Email\\errori.log`.",
         ]],
         ["h2", "Cosa manca per chiuderla"],
         ["ul", [
@@ -129,6 +131,9 @@ module.exports = {
           "Apri l'ultima esecuzione con la spunta verde e scarica **Email-win-x64** dalla sezione **Artifacts**.",
           "Estrai lo zip in una cartella e avvia `Email.exe`.",
           "Nella finestra vuota premi **Apri la casella di esempio**, oppure avvia `Email.exe --sample`.",
+        ]],
+        ["box", "nota", "Avviso di Windows", [
+          "L'eseguibile non è firmato, quindi Windows SmartScreen lo blocca al primo avvio: scegli **Ulteriori informazioni**, poi **Esegui comunque**. Per toglierlo serve un certificato di firma del codice, a pagamento.",
         ]],
         ["box", "nota", "Nota", [
           "In questa tappa non si può ancora aggiungere un tuo account né scrivere messaggi. I nomi delle cartelle della casella di esempio arrivano dal motore e per ora sono in inglese.",
@@ -186,6 +191,8 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul ramo `winui`, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "2", "Icona dell'app ritagliata sul disegno, più grande in Start"],
+          ["11/12/2026", "2", "Risorse dell'app incluse nello zip; errori di avvio mostrati e salvati in un file"],
           ["11/12/2026", "—", "Questa guida delle tappe, in Word, e lo script che la rigenera"],
           ["11/12/2026", "1", "Prima build completa riuscita: zip con `Email.exe` pronto"],
           ["11/12/2026", "1", "Build con l'MSBuild di Visual Studio, che crea le risorse dell'app"],
