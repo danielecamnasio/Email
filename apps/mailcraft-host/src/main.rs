@@ -10,6 +10,7 @@
 //! and the window outlives anything that goes wrong in here.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+mod html;
 mod italiano;
 mod keychain;
 mod protocol;

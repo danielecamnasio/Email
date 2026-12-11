@@ -186,6 +186,7 @@ module.exports = {
       blocchi: [
         ["stato", "in corso"],
         ["p", "**Parte 1 (fatta):** schede **Cartella** (nuova cartella, rinomina, elimina, segna tutti come letti, pulisci) e **Visualizza** (ordina per, filtro, Posta evidenziata con le linguette Evidenziata e Altra); in Home **Categorizza**, **Fissa in alto**, **Posticipa** e **Ignora**; il **menu del tasto destro** su messaggi, cartelle e nome dell'account. Nell'elenco si vedono la puntina dei messaggi fissati e le categorie con il loro colore. La barra multifunzione può essere **estesa** (pulsanti grandi con il nome del gruppo) o **compatta** (una riga sola): si sceglie con il pulsante in alto a destra e l'app ricorda la scelta."],
+        ["p", "**Parte 2 (fatta):** i messaggi scritti in **HTML** si vedono formattati, con colori, tabelle, titoli e immagini. La pagina non è quella del mittente: l'app la ricostruisce dal testo già letto dal motore, con solo i tag che sceglie lei, senza script e senza nessun collegamento alla rete. Le immagini da Internet non vengono scaricate finché non premi **Mostra immagini** (o scegli di mostrarle sempre per quel mittente); i link si aprono nel browser."],
         ["p", "Da fare nelle prossime parti:"],
         ["ul", [
           "Messaggi **HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
@@ -217,6 +218,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "4", "Messaggi HTML formattati; immagini da Internet solo se lo chiedi"],
           ["11/12/2026", "4", "iCloud Mail riconosciuto subito (icloud.com, me.com, mac.com)"],
           ["11/12/2026", "4", "Barra multifunzione estesa o compatta, a scelta (pulsante in alto a destra)"],
           ["11/12/2026", "4", "Schede Cartella e Visualizza; categorie, fissa in alto, posticipa, ignora; menu del tasto destro su messaggi, cartelle e account"],

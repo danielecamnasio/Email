@@ -42,6 +42,8 @@ pub(crate) fn answer(session: &mut Session, line: &str) -> Value {
     let result: Result<Value, String> = match text(&request, "method") {
         // The window's state: accounts and folders, what the list shows, the open message.
         "state" => Ok(state::snapshot(session)),
+        // The open message as a page, built from the engine's reading of it (`html.rs`).
+        "html" => Ok(crate::html::open_message(session)),
         // A command by id, as the ribbon, shortcuts and the CLI run them.
         "run" => session.run(text(&request, "command"), params("params")).map_err(|e| e.to_string()),
         // What agents read (a message's text, the calendar…), changing nothing.

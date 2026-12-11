@@ -30,7 +30,13 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
         "total": s.list.len(),
         "selection": s.selection.iter().map(|k| k.to_id()).collect::<Vec<_>>(),
         "focus": s.focus.as_ref().map(|k| k.to_id()),
-        "reading": s.reading.as_ref().map(|r| json!({"key": r.key.to_id(), "error": r.error})),
+        "reading": s.reading.as_ref().map(|r| {
+            // Its web pictures: how many, whether they may load and how many came (the page is
+            // built again when that changes).
+            let remote = s.remote_pictures();
+            let ready = remote.iter().filter(|u| matches!(s.pictures.get(*u), Some(mailcraft_engine::Picture::Ready(_)))).count();
+            json!({"key": r.key.to_id(), "error": r.error, "pictures": {"remote": remote.len(), "ready": ready, "allowed": s.pictures_allowed()}})
+        }),
         "compose": compose,
         "notice": s.notices.last().map(|n| json!({"text": italiano::notice(&n.text), "error": n.error})),
         "canUndo": !s.undo.is_empty(),

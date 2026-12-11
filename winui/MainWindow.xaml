@@ -457,6 +457,21 @@
                             </ItemsRepeater.ItemTemplate>
                         </ItemsRepeater>
                         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        <InfoBar x:Name="PicturesBar" IsOpen="False" IsClosable="False" Severity="Informational"
+                                 Message="Le immagini da Internet non sono state scaricate, per proteggere la tua privacy.">
+                            <InfoBar.ActionButton>
+                                <SplitButton Content="Mostra immagini" Click="ShowPictures_Click">
+                                    <SplitButton.Flyout>
+                                        <MenuFlyout>
+                                            <MenuFlyoutItem Text="Mostra sempre le immagini di questo mittente" Click="ShowPicturesAlways_Click" />
+                                        </MenuFlyout>
+                                    </SplitButton.Flyout>
+                                </SplitButton>
+                            </InfoBar.ActionButton>
+                        </InfoBar>
+                        <Border x:Name="ReadHtmlFrame" Visibility="Collapsed" CornerRadius="4" Background="White">
+                            <WebView2 x:Name="ReadHtml" MinHeight="40" />
+                        </Border>
                         <RichTextBlock x:Name="ReadBody" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                     </StackPanel>
                 </ScrollViewer>

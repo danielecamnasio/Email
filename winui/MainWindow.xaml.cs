@@ -141,6 +141,12 @@ public sealed partial class MainWindow : Window
         }
         ShowCompose(state["compose"]);
         await ShowReading(state["reading"]?["key"]?.GetValue<string>());
+        var pictures = state["reading"]?["pictures"];
+        if (pictures is not null
+            && ((pictures["ready"]?.GetValue<int>() ?? 0) != _htmlReady || (pictures["allowed"]?.GetValue<bool>() ?? false) != _htmlAllowed))
+        {
+            await RefreshHtml();
+        }
     }
 
     private void ShowFolders(JsonArray accounts, JsonNode? view)
@@ -261,6 +267,8 @@ public sealed partial class MainWindow : Window
         ReadWhen.Text = m["when"]?.GetValue<string>() ?? "";
         var downloaded = m["downloaded"]?.GetValue<bool>() ?? false;
         ShowText(downloaded ? m["text"]?.GetValue<string>() ?? "" : "Il messaggio non è ancora stato scaricato.");
+        // Written in HTML: shown formatted (else as text, as above).
+        if (!downloaded) { HideHtml(); } else { await ShowHtml(key); }
         Attachments.Clear();
         foreach (var a in m["attachments"]?.AsArray() ?? new JsonArray())
         {
