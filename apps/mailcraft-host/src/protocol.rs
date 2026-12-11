@@ -45,7 +45,20 @@ pub(crate) fn answer(session: &mut Session, line: &str) -> Value {
         // The open message as a page, built from the engine's reading of it (`html.rs`).
         "html" => Ok(crate::html::open_message(session)),
         // A command by id, as the ribbon, shortcuts and the CLI run them.
-        "run" => session.run(text(&request, "command"), params("params")).map_err(|e| e.to_string()),
+        "run" => session.run(text(&request, "command"), params("params")).map_err(|e| e.to_string()).map(|mut v| {
+            // The task list's headings (Overdue, Today, Next week…) in Italian.
+            if text(&request, "command") == "task.lines"
+                && let Some(lines) = v.get_mut("lines").and_then(Value::as_array_mut)
+            {
+                for line in lines {
+                    if let Some(h) = line.get("heading").and_then(Value::as_str) {
+                        let it = italiano::t(h);
+                        line["heading"] = Value::String(it);
+                    }
+                }
+            }
+            v
+        }),
         // What agents read (a message's text, the calendar…), changing nothing.
         "read" => session.agent_read(text(&request, "tool"), params("args")).map(|mut v| {
             // A message's date in Italian, as the list writes it.

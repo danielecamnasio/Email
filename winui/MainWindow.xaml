@@ -83,7 +83,10 @@
         </Grid>
 
         <!-- The ribbon: tabs, and under them the commands in named groups. -->
-        <StackPanel Grid.Row="1" Margin="8,0,8,0">
+        <!-- The modules: Mail, Calendar, People, Tasks (MainWindow.Modules.cs). -->
+        <StackPanel x:Name="ModuleRail" Grid.Row="1" Grid.RowSpan="2" Width="48" Margin="4,4,0,8" Spacing="4" />
+
+        <StackPanel x:Name="RibbonArea" Grid.Row="1" Margin="56,0,8,0">
             <Grid>
                 <SelectorBar x:Name="RibbonTabs" SelectionChanged="RibbonTabs_SelectionChanged">
                 <SelectorBarItem Text="Home" Tag="RibbonHome" IsSelected="True" />
@@ -325,8 +328,11 @@
             </Border>
         </StackPanel>
 
+        <!-- Calendar, People and Tasks, drawn in code (MainWindow.Calendar.cs, .People.cs, .Tasks.cs). -->
+        <Grid x:Name="ModuleHost" Grid.Row="1" Grid.RowSpan="2" Margin="56,4,8,8" Visibility="Collapsed" />
+
         <!-- Folders, messages, the open message. -->
-        <Grid Grid.Row="2" Margin="8,4,8,8" ColumnSpacing="4">
+        <Grid x:Name="MailView" Grid.Row="2" Margin="56,4,8,8" ColumnSpacing="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="240" MinWidth="180" />
                 <ColumnDefinition Width="380" MinWidth="280" />

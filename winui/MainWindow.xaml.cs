@@ -51,6 +51,7 @@ public sealed partial class MainWindow : Window
             presenter.Maximize();
         }
         AddShortcuts();
+        BuildRail();
         // The theme chosen in Settings (Windows' own unless one was).
         if (Content is FrameworkElement root) { root.RequestedTheme = Views.Interfaccia.Load().ElementTheme; }
         ReadAttachments.ItemsSource = Attachments;
@@ -107,7 +108,11 @@ public sealed partial class MainWindow : Window
             {
                 _refreshAgain = false;
                 var state = await _host.State();
-                if (state is not null) { await Show(state); }
+                if (state is not null)
+                {
+                    await Show(state);
+                    await RefreshModule(state["revision"]?.GetValue<long>() ?? -1);
+                }
             } while (_refreshAgain);
         }
         catch (Exception e)
