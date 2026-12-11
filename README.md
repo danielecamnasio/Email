@@ -25,6 +25,7 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 
 **Barra multifunzione**
 - Schede **Home** (nuovo, elimina, archivia, ignora, rispondi, sposta, letto, contrassegna, fissa in alto, categorizza, posticipa, annulla), **Invia/ricevi**, **Cartella** (nuova, rinomina, elimina, segna tutti come letti, pulisci), **Visualizza** (ordina, filtro, Posta evidenziata) e **Account**
+- Barra **estesa** o **compatta**, a scelta con il pulsante in alto a destra
 - **Menu del tasto destro** su messaggi, cartelle e nome dell'account
 
 **Account**

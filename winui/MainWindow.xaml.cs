@@ -132,6 +132,7 @@ public sealed partial class MainWindow : Window
             _settings = state["settings"]?.DeepClone();
             _categories = state["categories"]?.AsArray().DeepClone().AsArray() ?? new JsonArray();
             ShowFocusTabs(accounts, state["view"]);
+            ShowRibbonLayout();
             ShowAccountTrouble(accounts);
         }
         finally

@@ -247,7 +247,7 @@ public sealed partial class MainWindow
         return null;
     }
 
-    private static void ShowMenu(MenuFlyout menu, UIElement target, ContextRequestedEventArgs args)
+    private static void ShowMenu(MenuFlyout menu, FrameworkElement target, ContextRequestedEventArgs args)
     {
         if (args.TryGetPosition(target, out var at))
         {
@@ -335,5 +335,82 @@ public sealed partial class MainWindow
             Item("Aggiorna cartella", "", () => Run("folder.open", new JsonObject { ["account"] = f.Account, ["folder"] = f.Path }));
         }
         ShowMenu(menu, FolderList, args);
+    }
+
+    // ---- The ribbon's two sizes ----
+
+    /// <summary>The layout the ribbon is drawn in: null until the first state.</summary>
+    private bool? _classicRibbon;
+
+    private async void RibbonLayout_Click(object sender, RoutedEventArgs e)
+    {
+        await Run("view.classicRibbon", new JsonObject { ["on"] = !(_classicRibbon ?? SettingOn("classicRibbon")) });
+    }
+
+    /// <summary>The ribbon as the settings say: extended (large buttons over their group's
+    /// name) or compact (one row of small buttons, the names left out).</summary>
+    private void ShowRibbonLayout()
+    {
+        var classic = SettingOn("classicRibbon");
+        if (_classicRibbon == classic) { return; }
+        _classicRibbon = classic;
+        RibbonPanel.Height = classic ? 104 : 48;
+        RibbonPanel.Padding = classic ? new Thickness(4, 6, 4, 4) : new Thickness(4, 4, 4, 4);
+        RibbonLayoutText.Text = classic ? "Barra compatta" : "Barra estesa";
+        RibbonLayoutIcon.Glyph = classic ? "\uE70E" : "\uE70D";
+        foreach (var panel in new[] { RibbonHome, RibbonSync, RibbonFolder, RibbonView, RibbonAccount })
+        {
+            Relayout(panel, classic);
+        }
+    }
+
+    /// <summary>One ribbon tab's buttons laid out for the size chosen.</summary>
+    private static void Relayout(Panel tab, bool classic)
+    {
+        foreach (var group in tab.Children.OfType<Grid>())
+        {
+            foreach (var child in group.Children)
+            {
+                switch (child)
+                {
+                    // The group's name: shown only in the extended ribbon.
+                    case TextBlock name:
+                        name.Visibility = classic ? Visibility.Visible : Visibility.Collapsed;
+                        break;
+                    case StackPanel buttons:
+                        buttons.VerticalAlignment = classic ? VerticalAlignment.Stretch : VerticalAlignment.Center;
+                        foreach (var b in buttons.Children)
+                        {
+                            switch (b)
+                            {
+                                // Small buttons stacked in the extended ribbon, side by side in the compact one.
+                                case StackPanel stack:
+                                    stack.Orientation = classic ? Orientation.Vertical : Orientation.Horizontal;
+                                    break;
+                                case ButtonBase { Content: StackPanel face } button:
+                                    face.Orientation = classic ? Orientation.Vertical : Orientation.Horizontal;
+                                    face.Spacing = classic ? 4 : 8;
+                                    foreach (var icon in face.Children.OfType<FontIcon>()) { icon.FontSize = classic ? 24 : 16; }
+                                    foreach (var text in face.Children.OfType<TextBlock>())
+                                    {
+                                        text.MaxLines = classic ? 2 : 1;
+                                        text.TextWrapping = classic ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
+                                        text.VerticalAlignment = VerticalAlignment.Center;
+                                    }
+                                    button.MaxWidth = classic ? 104 : double.PositiveInfinity;
+                                    button.VerticalAlignment = classic ? VerticalAlignment.Stretch : VerticalAlignment.Center;
+                                    button.Height = classic ? double.NaN : 32;
+                                    break;
+                            }
+                        }
+                        break;
+                }
+            }
+            group.RowSpacing = classic ? 2 : 0;
+        }
+        foreach (var divider in tab.Children.OfType<Microsoft.UI.Xaml.Shapes.Rectangle>())
+        {
+            divider.Margin = classic ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
+        }
     }
 }

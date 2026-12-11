@@ -52,6 +52,7 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
             "reverse": s.prefs.reverse_sort,
             "focused": s.prefs.focused_inbox,
             "focusOther": s.focus_other,
+            "classicRibbon": s.prefs.classic_ribbon,
         },
         "categories": s.prefs.categories.iter().map(|c| json!({"name": c.name, "label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
     })

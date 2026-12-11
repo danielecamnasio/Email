@@ -84,14 +84,23 @@
 
         <!-- The ribbon: tabs, and under them the commands in named groups. -->
         <StackPanel Grid.Row="1" Margin="8,0,8,0">
-            <SelectorBar x:Name="RibbonTabs" SelectionChanged="RibbonTabs_SelectionChanged">
+            <Grid>
+                <SelectorBar x:Name="RibbonTabs" SelectionChanged="RibbonTabs_SelectionChanged">
                 <SelectorBarItem Text="Home" Tag="RibbonHome" IsSelected="True" />
                 <SelectorBarItem Text="Invia/ricevi" Tag="RibbonSync" />
                 <SelectorBarItem Text="Cartella" Tag="RibbonFolder" />
                 <SelectorBarItem Text="Visualizza" Tag="RibbonView" />
                 <SelectorBarItem Text="Account" Tag="RibbonAccount" />
             </SelectorBar>
-            <Border Style="{StaticResource RibbonPanel}">
+                <Button x:Name="RibbonLayoutButton" HorizontalAlignment="Right" VerticalAlignment="Center" Click="RibbonLayout_Click"
+                        Background="Transparent" BorderBrush="Transparent" Padding="8,4,8,4" ToolTipService.ToolTip="Passa dalla barra estesa a quella compatta">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon x:Name="RibbonLayoutIcon" Glyph="&#xE70E;" FontSize="12" />
+                        <TextBlock x:Name="RibbonLayoutText" Text="Barra compatta" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <Border x:Name="RibbonPanel" Style="{StaticResource RibbonPanel}">
                 <Grid>
                 <StackPanel x:Name="RibbonHome" Orientation="Horizontal" Spacing="4">
                     <Grid RowSpacing="2" Padding="4,0,4,0">

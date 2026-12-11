@@ -185,7 +185,7 @@ module.exports = {
       titolo: "Tappa 4 · Uso quotidiano",
       blocchi: [
         ["stato", "in corso"],
-        ["p", "**Parte 1 (fatta):** schede **Cartella** (nuova cartella, rinomina, elimina, segna tutti come letti, pulisci) e **Visualizza** (ordina per, filtro, Posta evidenziata con le linguette Evidenziata e Altra); in Home **Categorizza**, **Fissa in alto**, **Posticipa** e **Ignora**; il **menu del tasto destro** su messaggi, cartelle e nome dell'account. Nell'elenco si vedono la puntina dei messaggi fissati e le categorie con il loro colore."],
+        ["p", "**Parte 1 (fatta):** schede **Cartella** (nuova cartella, rinomina, elimina, segna tutti come letti, pulisci) e **Visualizza** (ordina per, filtro, Posta evidenziata con le linguette Evidenziata e Altra); in Home **Categorizza**, **Fissa in alto**, **Posticipa** e **Ignora**; il **menu del tasto destro** su messaggi, cartelle e nome dell'account. Nell'elenco si vedono la puntina dei messaggi fissati e le categorie con il loro colore. La barra multifunzione può essere **estesa** (pulsanti grandi con il nome del gruppo) o **compatta** (una riga sola): si sceglie con il pulsante in alto a destra e l'app ricorda la scelta."],
         ["p", "Da fare nelle prossime parti:"],
         ["ul", [
           "Messaggi **HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
@@ -217,6 +217,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "4", "Barra multifunzione estesa o compatta, a scelta (pulsante in alto a destra)"],
           ["11/12/2026", "4", "Schede Cartella e Visualizza; categorie, fissa in alto, posticipa, ignora; menu del tasto destro su messaggi, cartelle e account"],
           ["11/12/2026", "3", "Barra multifunzione con schede (Home, Invia/ricevi, Account) e gruppi di comandi"],
           ["11/12/2026", "3", "Clic destro sul nome di un account: Invia/ricevi e Rimuovi account"],
