@@ -64,7 +64,7 @@ module.exports = {
           ["2. Lettura", "Finestra Fluent a tre riquadri con la casella di esempio", "Completata", "1-2"],
           ["3. Posta reale", "Account, password, scrivere, rispondere, inoltrare, allegati, spostare, notifiche", "In corso", "2-3"],
           ["4. Uso quotidiano", "Comandi completi, HTML formattato, categorie, filtri, conversazioni, impostazioni, firme, scorciatoie", "Completata", "3-5"],
-          ["5. Il resto", "Calendario, attività, contatti, regole, firme, sicurezza, stampa, PST", "Da fare", "10+"],
+          ["5. Il resto", "Calendario, attività, contatti, regole, sicurezza, stampa, PST", "Completata", "10+"],
         ], [18, 52, 15, 15]],
       ],
     },
@@ -200,15 +200,22 @@ module.exports = {
     {
       titolo: "Tappa 5 · Il resto",
       blocchi: [
-        ["stato", "da fare"],
-        ["p", "Tutto quello che il motore sa già fare e che va portato nell'interfaccia, un pezzo alla volta."],
+        ["stato", "completata"],
+        ["p", "Tutto quello che il motore sapeva già fare oltre alla posta è ora nell'interfaccia. Una **barra a sinistra** passa tra Posta, Calendario, Persone e Attività."],
+        ["h2", "Cosa è stato fatto"],
         ["ul", [
-          "**Calendario** (giorno, settimana, mese), inviti alle riunioni, **attività**, **contatti** e note.",
-          "**Regole** della posta, risposte automatiche, passaggi rapidi.",
-          "**Firma e crittografia** con S/MIME e OpenPGP.",
-          "**Stampa** e salvataggio in PDF.",
-          "File di Outlook **PST e OST**: apertura ed esportazione.",
-          "Programma di **installazione** per Windows.",
+          "**Calendario**: vista giorno, settimana lavorativa, settimana e mese; gli eventi che si sovrappongono stanno affiancati. Doppio clic su un giorno o su un'ora per un **nuovo evento** (titolo, inizio e fine, tutto il giorno, luogo, ripetizione, invitati, note). Clic su un evento per modificarlo, eliminarlo (solo quello o tutta la serie) o **rispondere a un invito** (Accetta, Forse, Rifiuta). Stampa in PDF.",
+          "**Persone**: elenco con ricerca, scheda con indirizzi e telefoni, **Scrivi un messaggio**, nuovo contatto, modifica, elimina, stampa. Dal menu del tasto destro di un messaggio: **Aggiungi il mittente alle persone**.",
+          "**Attività**: viste Da fare, Prossimi 7 giorni, Scadute, Completate e Tutte, sotto i titoli per scadenza; spunta per completarle; nuova attività con inizio, scadenza, priorità, stato, percentuale e note; stampa.",
+          "**Regole** (Home › Strumenti, o Impostazioni › Regole): «se il mittente, il destinatario, l'oggetto o il testo contengono…, se ha allegati o è una newsletter» allora sposta in una cartella, segna come letto, contrassegna, fissa, assegna una categoria o elimina; **Applica ora** sulla posta già arrivata.",
+          "**Stampa**: messaggio, calendario, persone e attività diventano un **PDF** che si apre da solo, pronto da stampare.",
+          "**File PST e OST** (Impostazioni › File PST): importa un file di Outlook come account su questo computer, senza mai scrivere nell'originale; esporta un account in un file .pst.",
+          "**Sicurezza** (Impostazioni › Sicurezza): importa il certificato **S/MIME** (.p12, .pfx), firma tutti i messaggi, cifra quando i destinatari possono; importa la tua chiave **OpenPGP** e le chiavi pubbliche degli altri.",
+        ]],
+        ["h2", "Cosa resta per dopo"],
+        ["ul", [
+          "Programma di **installazione** per Windows (oggi l'app si scompatta da uno zip).",
+          "Risposte automatiche, passaggi rapidi, note e calendari condivisi: il motore li ha, l'interfaccia non ancora.",
         ]],
       ],
     },
@@ -217,6 +224,8 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "5", "Regole, stampa in PDF, file PST e OST, S/MIME e OpenPGP"],
+          ["11/12/2026", "5", "Barra dei moduli: Calendario, Persone e Attività"],
           ["11/12/2026", "4", "Conversazioni e titoli nell'elenco; Impostazioni (aspetto, elenco, account, firme); scorciatoie da tastiera (F1)"],
           ["11/12/2026", "4", "Messaggi HTML formattati; immagini da Internet solo se lo chiedi"],
           ["11/12/2026", "4", "iCloud Mail riconosciuto subito (icloud.com, me.com, mac.com)"],

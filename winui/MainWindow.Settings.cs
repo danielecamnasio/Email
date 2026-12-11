@@ -33,9 +33,12 @@ public sealed partial class MainWindow
             ["list"] = ListPage(),
             ["accounts"] = AccountsPage(),
             ["signatures"] = await SignaturesPage(),
+            ["rules"] = await RulesPage(),
+            ["data"] = DataPage(),
+            ["security"] = await SecurityPage(),
         };
         var bar = new SelectorBar();
-        foreach (var (tag, label) in new[] { ("look", "Aspetto"), ("list", "Elenco"), ("accounts", "Account"), ("signatures", "Firme") })
+        foreach (var (tag, label) in new[] { ("look", "Aspetto"), ("list", "Elenco"), ("accounts", "Account"), ("signatures", "Firme"), ("rules", "Regole"), ("data", "File PST"), ("security", "Sicurezza") })
         {
             bar.Items.Add(new SelectorBarItem { Text = label, Tag = tag, IsSelected = tag == page });
         }
@@ -47,7 +50,7 @@ public sealed partial class MainWindow
         }
         Show(page);
         bar.SelectionChanged += (b, _) => Show(b.SelectedItem?.Tag as string ?? "look");
-        var body = new StackPanel { Spacing = 16, Width = 600 };
+        var body = new StackPanel { Spacing = 16, Width = 660 };
         body.Children.Add(bar);
         body.Children.Add(new ScrollViewer { Content = host, MaxHeight = 520 });
         var dialog = new ContentDialog

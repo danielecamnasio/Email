@@ -302,6 +302,11 @@ public sealed partial class MainWindow
         Add(menu.Items, "Archivia", "", "mail.archive");
         Add(menu.Items, "Ignora conversazione", "", "mail.ignore");
         Add(menu.Items, "Elimina", "", "mail.delete");
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Add(menu.Items, "Aggiungi il mittente alle persone", "\uE8FA", "contact.fromMessage");
+        var pdf = new MenuFlyoutItem { Text = "Salva come PDF / stampa…", Icon = new FontIcon { Glyph = "\uE749" } };
+        pdf.Click += async (_, _) => await SaveMessagePdf();
+        menu.Items.Add(pdf);
         ShowMenu(menu, MessageList, args);
     }
 
@@ -476,5 +481,15 @@ public sealed partial class MainWindow
             b.Click += async (_, _) => await Run("list.open", new JsonObject { ["key"] = key });
             ThreadList.Children.Add(b);
         }
+    }
+
+    /// <summary>The open message saved as a PDF and opened, to print it from the PDF reader.</summary>
+    private async Task SaveMessagePdf()
+    {
+        var subject = ReadSubject.Text is { Length: > 0 } t ? t : "Messaggio";
+        var path = await PickSave(subject, "PDF", ".pdf");
+        if (path is null) { return; }
+        await Run("message.exportPdf", new JsonObject { ["path"] = path });
+        await OpenFile(path);
     }
 }

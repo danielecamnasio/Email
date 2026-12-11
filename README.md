@@ -33,6 +33,18 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - **Impostazioni**: tema chiaro/scuro, colore di accento, elenco compatto, account, **firme** per ogni account
 - **Scorciatoie da tastiera** in tutta la finestra (F1 le elenca)
 
+**Calendario, Persone, Attività**
+- Barra a sinistra per passare tra **Posta, Calendario, Persone e Attività**
+- **Calendario** giorno, settimana e mese: nuovi eventi, modifiche, inviti (accetta, forse, rifiuta)
+- **Persone**: contatti con ricerca, scheda, nuovo, modifica, scrivi un messaggio
+- **Attività**: da fare, prossimi 7 giorni, scadute, completate; scadenza e priorità
+
+**Strumenti**
+- **Regole** per smistare la posta che arriva, con Applica ora
+- **Stampa**: messaggi, calendario, persone e attività in PDF
+- **File PST e OST** di Outlook: importa ed esporta
+- **S/MIME e OpenPGP**: importa certificato e chiavi, firma e cifratura
+
 **Account**
 - Barra **estesa** o **compatta**, a scelta con il pulsante in alto a destra
 - **Menu del tasto destro** su messaggi, cartelle e nome dell'account
@@ -167,7 +179,7 @@ La guida delle tappe, in Word, è in `docs/email/` insieme allo script che la ri
 | ✅ | 2. Lettura | Finestra Fluent a tre riquadri, aperta a schermo intero, con la casella di esempio |
 | 🔄 | 3. Posta reale | Account, password nel Gestore credenziali, scrivere, rispondere, inoltrare, allegati, spostare, notifiche |
 | ✅ | 4. Uso quotidiano | Barra multifunzione completa, messaggi HTML formattati, categorie, filtri, conversazioni, impostazioni, firme, scorciatoie |
-| ⬜ | 5. Il resto | Calendario, attività, contatti, regole, firme, S/MIME e OpenPGP, stampa, file PST |
+| ✅ | 5. Il resto | Calendario, attività, contatti, regole, S/MIME e OpenPGP, stampa in PDF, file PST |
 
 ## Licenza
 

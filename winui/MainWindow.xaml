@@ -202,6 +202,19 @@
                     <Grid RowSpacing="2" Padding="4,0,4,0">
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Click="Rules_Click" ToolTipService.ToolTip="Regole per smistare la posta che arriva">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE9D5;" FontSize="24" /><TextBlock Text="Regole" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RibbonBig}" Click="MessagePdf_Click" ToolTipService.ToolTip="Salva il messaggio aperto come PDF e aprilo per stamparlo">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE749;" FontSize="24" /><TextBlock Text="Stampa" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Strumenti" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button Style="{StaticResource RibbonBig}" Tag="edit.undo" x:Name="UndoButton" Click="Command_Click" ToolTipService.ToolTip="Annulla (Ctrl+Z)">
                                 <StackPanel Spacing="4"><FontIcon Glyph="&#xE7A7;" FontSize="24" /><TextBlock Text="Annulla" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
