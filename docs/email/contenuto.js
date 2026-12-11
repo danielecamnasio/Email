@@ -176,7 +176,7 @@ module.exports = {
         ]],
         ["h2", "Cosa manca per chiuderla"],
         ["ul", [
-          "Prima prova con un account vero: **Gmail si collega** (con la password per le app) e scarica cartelle e messaggi. Libero invece non si collega: il server chiude la connessione (\"interrotta dall'host remoto\"); se ne sta cercando il motivo.",
+          "Prima prova con un account vero: **Gmail si collega** (con la password per le app) e scarica cartelle e messaggi. Libero invece non si collega: il server chiude la connessione (\"interrotta dall'host remoto\"); se ne sta cercando il motivo (i server di Libero rispondono normalmente: la causa è sul PC o sulla rete). Per rimuovere un account: clic destro sul suo nome, \"Rimuovi account\".",
           "I messaggi in HTML si vedono come testo, con i link cliccabili. La vista formattata (con le immagini esterne caricate solo se lo chiedi) passa alla Tappa 4.",
         ]],
       ],
@@ -216,6 +216,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Clic destro sul nome di un account: Invia/ricevi e Rimuovi account"],
           ["11/12/2026", "3", "Il riquadro di scrittura non si sovrappone più al messaggio aperto; date in italiano"],
           ["11/12/2026", "3", "Prima prova con un account vero: Gmail si collega"],
           ["11/12/2026", "3", "Gmail riconosciuto subito, come Libero e Yahoo"],

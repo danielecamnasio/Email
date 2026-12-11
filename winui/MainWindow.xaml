@@ -81,7 +81,19 @@
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="views:FolderItem">
                         <Grid MinHeight="32">
-                            <StackPanel Visibility="{x:Bind HeaderVisibility}" VerticalAlignment="Center" Padding="0,6,0,4">
+                            <StackPanel Visibility="{x:Bind HeaderVisibility}" VerticalAlignment="Center" Padding="0,6,0,4" Tag="{x:Bind Account}"
+                                        Background="Transparent">
+                                <StackPanel.ContextFlyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem Text="Invia/ricevi" Click="AccountSync_Click">
+                                            <MenuFlyoutItem.Icon><SymbolIcon Symbol="Sync" /></MenuFlyoutItem.Icon>
+                                        </MenuFlyoutItem>
+                                        <MenuFlyoutSeparator />
+                                        <MenuFlyoutItem Text="Rimuovi account" Click="AccountRemove_Click">
+                                            <MenuFlyoutItem.Icon><SymbolIcon Symbol="Delete" /></MenuFlyoutItem.Icon>
+                                        </MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </StackPanel.ContextFlyout>
                                 <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{x:Bind Status, Mode=OneWay}" Visibility="{x:Bind StatusVisibility, Mode=OneWay}"
                                            Opacity="{x:Bind StatusOpacity, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"

@@ -542,6 +542,31 @@ public sealed partial class MainWindow : Window
         _ => "• " + c?.ToJsonString(),
     };
 
+    // ---- Accounts ----
+
+    /// <summary>The account a menu item of an account's heading is for.</summary>
+    private FolderItem? AccountOf(object sender) =>
+        sender is FrameworkElement { DataContext: FolderItem f } ? f
+        : sender is FrameworkElement { Tag: string id } ? Folders.FirstOrDefault(x => x.IsHeader && x.Account == id) : null;
+
+    private async void AccountSync_Click(object sender, RoutedEventArgs e)
+    {
+        if (AccountOf(sender) is { } a) { await Run("mail.sync", new JsonObject { ["account"] = a.Account }); }
+    }
+
+    private async void AccountRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (AccountOf(sender) is not { } a || _host is null) { return; }
+        // Removing can't be undone: it's asked first (the mail on the server stays).
+        var yes = await Confirm("Rimuovere l'account?",
+            $"L'account {a.Name} e la sua posta scaricata verranno tolti da Email, insieme alla password salvata. " +
+            "La posta sul server non viene toccata: potrai aggiungere di nuovo l'account quando vuoi.",
+            "Rimuovi");
+        if (!yes) { return; }
+        _readingKey = null;
+        await Run("account.remove", new JsonObject { ["account"] = a.Account });
+    }
+
     private async Task<bool> Confirm(string title, string text, string yes)
     {
         var dialog = new ContentDialog
