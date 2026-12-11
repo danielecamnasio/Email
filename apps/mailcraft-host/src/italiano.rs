@@ -161,7 +161,44 @@ fn fixed_reason(error: &str) -> Option<String> {
 /// An error as shown: its fixed reason alone where it holds one, else translated where the
 /// catalog has it.
 pub(crate) fn error(e: &str) -> String {
+    if let Some(why) = e.strip_prefix("not available: ") {
+        return capital(&reason(why));
+    }
+    if let Some(what) = e.strip_prefix("bad parameters: ") {
+        return format!("Parametri non validi: {what}");
+    }
+    if e.starts_with("unknown command") {
+        return "Comando sconosciuto".into();
+    }
     fixed_reason(e).unwrap_or_else(|| t(e))
+}
+
+/// Why a command can't be done now, in Italian: the ones met most, else the catalog's, else as it is.
+fn reason(why: &str) -> String {
+    let it = match why {
+        "open a message first" => "apri prima un messaggio",
+        "select a message first" | "no message selected" => "seleziona prima un messaggio",
+        "the message is still downloading" => "il messaggio si sta ancora scaricando",
+        "the message is still being read" => "il messaggio si sta ancora leggendo",
+        "the message is being sent" => "il messaggio è in invio",
+        "the message isn't on this computer" => "il messaggio non è su questo computer",
+        "open a folder first" => "apri prima una cartella",
+        "add an account first" => "aggiungi prima un account",
+        "no message is being written" => "nessun messaggio in scrittura",
+        "open the invitation first" => "apri prima l'invito",
+        "this message has no invitation" | "this message isn't an invitation" => "questo messaggio non è un invito",
+        "the event isn't in your calendar" | "the meeting isn't in your calendar" => "l'evento non è nel tuo calendario",
+        "the draft is still downloading" => "la bozza si sta ancora scaricando",
+        "nothing is being imported" => "non c'è nessuna importazione in corso",
+        other => return t(other),
+    };
+    it.to_string()
+}
+
+/// `s` with its first letter a capital.
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
 
 /// A notice as shown, as the egui window shows it (`i18n::notice`).
@@ -291,6 +328,13 @@ mod tests {
             checked += 1;
         }
         assert!(checked > 50, "only {checked} templates");
+    }
+
+    #[test]
+    fn commands_not_available_say_why_in_italian() {
+        assert_eq!(error("not available: open a message first"), "Apri prima un messaggio");
+        assert_eq!(error("not available: no message selected"), "Seleziona prima un messaggio");
+        assert!(error("bad parameters: `key` is required").starts_with("Parametri non validi"));
     }
 
     #[test]

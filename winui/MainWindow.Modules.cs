@@ -8,12 +8,12 @@ namespace Email;
 /// was (ribbon, folders, list, reading pane); the others are drawn in <see cref="ModuleHost"/>.</summary>
 public sealed partial class MainWindow
 {
-    private static readonly (string Id, string Glyph, string Label)[] Modules =
+    private static readonly (string Id, string Glyph, string Label, string? Picture)[] Modules =
     [
-        ("mail", "", "Posta"),
-        ("calendar", "", "Calendario"),
-        ("people", "", "Persone"),
-        ("tasks", "", "Attività"),
+        ("mail", "\uE715", "Posta", "MailRail.png"),
+        ("calendar", "\uE787", "Calendario", "CalendarRail.png"),
+        ("people", "\uE716", "Persone", "PeopleRail.png"),
+        ("tasks", "\uE9D5", "Attività", null),
     ];
 
     private string _module = "mail";
@@ -29,7 +29,7 @@ public sealed partial class MainWindow
             // The app's own icons where it has one (Email, Calendario, Persone), else a symbol.
             UIElement face = picture is null
                 ? new FontIcon { Glyph = glyph, FontSize = 20 }
-                : new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/" + picture)), Width = 28, Height = 28 };
+                : new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/" + picture)), Width = 30, Height = 30 };
             var b = new Button
             {
                 Width = 44,

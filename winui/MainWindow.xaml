@@ -84,7 +84,8 @@
 
         <!-- The ribbon: tabs, and under them the commands in named groups. -->
         <!-- The modules: Mail, Calendar, People, Tasks (MainWindow.Modules.cs). -->
-        <StackPanel x:Name="ModuleRail" Grid.Row="1" Grid.RowSpan="2" Width="48" Margin="4,4,0,8" Spacing="4" />
+        <StackPanel x:Name="ModuleRail" Grid.Row="1" Grid.RowSpan="2" Width="48" Margin="4,8,0,8" Spacing="4"
+                    HorizontalAlignment="Left" VerticalAlignment="Top" />
 
         <StackPanel x:Name="RibbonArea" Grid.Row="1" Margin="56,0,8,0">
             <Grid>
