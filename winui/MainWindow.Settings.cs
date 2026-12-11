@@ -13,6 +13,10 @@ public sealed partial class MainWindow
 {
     private async void Settings_Click(object sender, RoutedEventArgs e) => await ShowSettings();
 
+    /// <summary>The theme dialogs are drawn in: the window's (a dialog opens in a layer of its
+    /// own, which doesn't take the theme chosen in Settings by itself).</summary>
+    private ElementTheme DialogTheme => (Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default;
+
     /// <summary>The Settings dialog while it's open, and what to do once it closes: one dialog
     /// shows at a time, so adding or removing an account closes it first.</summary>
     private ContentDialog? _settingsDialog;
@@ -62,6 +66,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Chiudi",
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         dialog.Resources["ContentDialogMaxWidth"] = 760.0;
         _settingsDialog = dialog;
@@ -106,6 +111,9 @@ public sealed partial class MainWindow
                 ui.Theme = code;
                 ui.Save();
                 if (Content is FrameworkElement root) { root.RequestedTheme = ui.ElementTheme; }
+                // The Settings dialog itself follows at once.
+                if (_settingsDialog is not null) { _settingsDialog.RequestedTheme = DialogTheme; }
+                _look = Interfaccia.Load();
             }
         };
         panel.Children.Add(theme);
@@ -340,6 +348,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
         var args = new JsonObject { ["account"] = a.Account, ["caldav"] = caldav.Text.Trim(), ["carddav"] = carddav.Text.Trim() };

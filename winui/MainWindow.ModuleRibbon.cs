@@ -1,0 +1,172 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Shapes;
+
+namespace Email;
+
+/// <summary>The ribbon of each module (People, Calendar, Tasks): tabs, and under them named
+/// groups of large and small buttons, as Mail's, extended or compact as Mail's is.</summary>
+public sealed partial class MainWindow
+{
+    /// <summary>A ribbon button: large (an icon over its label) or small (stacked three high);
+    /// or a control of its own (a menu button).</summary>
+    private sealed record RibbonItem(string Label, string Glyph, Func<Task>? Act = null, bool Small = false, string? Tip = null, FrameworkElement? Custom = null);
+
+    /// <summary>Every module ribbon's tab panels and frames, laid out again when the size changes.</summary>
+    private readonly List<Panel> _moduleRibbonTabs = new();
+    private readonly List<Border> _moduleRibbonFrames = new();
+    private readonly List<StackPanel> _moduleRibbonToggles = new();
+
+    private Style RibbonStyle(string key) => (Style)((FrameworkElement)Content).Resources[key];
+
+    /// <summary>A module's ribbon. <paramref name="onTab"/> is told the tab chosen (its index).</summary>
+    private FrameworkElement ModuleRibbon((string Tab, (string Group, RibbonItem[] Items)[] Groups)[] tabs, Action<int>? onTab = null)
+    {
+        var top = new Grid();
+        var bar = new SelectorBar();
+        var panels = new List<StackPanel>();
+        for (var t = 0; t < tabs.Length; t++)
+        {
+            bar.Items.Add(new SelectorBarItem { Text = tabs[t].Tab, Tag = t, IsSelected = t == 0 });
+        }
+        top.Children.Add(bar);
+        var size = new Button { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Background = null, BorderBrush = null, Padding = new Thickness(8, 4, 8, 4) };
+        size.Click += (s, e) => RibbonLayout_Click(s, e);
+        ToolTipService.SetToolTip(size, "Passa dalla barra estesa a quella compatta");
+        var sizeFace = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        sizeFace.Children.Add(new FontIcon { FontSize = 12 });
+        sizeFace.Children.Add(new TextBlock { Style = TextStyle("CaptionTextBlockStyle") });
+        size.Content = sizeFace;
+        _moduleRibbonToggles.Add(sizeFace);
+        top.Children.Add(size);
+
+        var host = new Grid();
+        foreach (var (_, groups) in tabs)
+        {
+            var tab = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            foreach (var (name, items) in groups)
+            {
+                var group = new Grid { RowSpacing = 2, Padding = new Thickness(4, 0, 4, 0) };
+                group.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+                group.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+                StackPanel? stack = null;
+                foreach (var item in items)
+                {
+                    if (item.Custom is { } custom)
+                    {
+                        stack = null;
+                        buttons.Children.Add(custom);
+                        continue;
+                    }
+                    var b = RibbonButton(item);
+                    if (item.Small)
+                    {
+                        if (stack is null)
+                        {
+                            stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+                            buttons.Children.Add(stack);
+                        }
+                        stack.Children.Add(b);
+                    }
+                    else
+                    {
+                        stack = null;
+                        buttons.Children.Add(b);
+                    }
+                }
+                group.Children.Add(buttons);
+                var label = new TextBlock { Text = name, Style = RibbonStyle("RibbonGroupName") };
+                Grid.SetRow(label, 1);
+                group.Children.Add(label);
+                tab.Children.Add(group);
+                tab.Children.Add(new Rectangle { Style = RibbonStyle("RibbonDivider") });
+            }
+            panels.Add(tab);
+            host.Children.Add(tab);
+            _moduleRibbonTabs.Add(tab);
+        }
+        void Pick(int i)
+        {
+            for (var p = 0; p < panels.Count; p++) { panels[p].Visibility = p == i ? Visibility.Visible : Visibility.Collapsed; }
+            onTab?.Invoke(i);
+        }
+        bar.SelectionChanged += (b, _) => { if (b.SelectedItem?.Tag is int i) { Pick(i); } };
+        for (var p = 1; p < panels.Count; p++) { panels[p].Visibility = Visibility.Collapsed; }
+
+        var frame = new Border { Style = RibbonStyle("RibbonPanel"), Child = host };
+        _moduleRibbonFrames.Add(frame);
+        var classic = _classicRibbon ?? SettingOn("classicRibbon");
+        SizeFrame(frame, classic);
+        ToggleText(sizeFace, classic);
+        foreach (var tab in panels) { Relayout(tab, classic); }
+
+        var all = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        all.Children.Add(top);
+        all.Children.Add(frame);
+        return all;
+    }
+
+    private Control RibbonButton(RibbonItem item)
+    {
+        var icon = new FontIcon { Glyph = item.Glyph, FontSize = item.Small ? 16 : 24 };
+        var text = new TextBlock { Text = item.Label };
+        StackPanel face;
+        Button b;
+        if (item.Small)
+        {
+            face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            text.VerticalAlignment = VerticalAlignment.Center;
+            face.Children.Add(icon);
+            face.Children.Add(text);
+            b = new Button { Style = RibbonStyle("RibbonSmall"), Content = face };
+        }
+        else
+        {
+            face = new StackPanel { Spacing = 4 };
+            text.Style = RibbonStyle("RibbonLabel");
+            face.Children.Add(icon);
+            face.Children.Add(text);
+            b = new Button { Style = RibbonStyle("RibbonBig"), Content = face };
+        }
+        ToolTipService.SetToolTip(b, item.Tip ?? item.Label);
+        if (item.Act is { } act) { b.Click += async (_, _) => await act(); }
+        return b;
+    }
+
+    /// <summary>A large ribbon button that opens a menu.</summary>
+    private DropDownButton RibbonMenu(string label, string glyph, MenuFlyout menu, string? tip = null)
+    {
+        var face = new StackPanel { Spacing = 4 };
+        face.Children.Add(new FontIcon { Glyph = glyph, FontSize = 24 });
+        face.Children.Add(new TextBlock { Text = label, Style = RibbonStyle("RibbonLabel") });
+        var b = new DropDownButton { Style = RibbonStyle("RibbonDrop"), Content = face, Flyout = menu };
+        ToolTipService.SetToolTip(b, tip ?? label);
+        return b;
+    }
+
+    /// <summary>The size switch says what it turns the ribbon into, as Mail's does.</summary>
+    private static void ToggleText(StackPanel face, bool classic)
+    {
+        if (face.Children.OfType<FontIcon>().FirstOrDefault() is { } icon) { icon.Glyph = classic ? "\uE70E" : "\uE70D"; }
+        if (face.Children.OfType<TextBlock>().FirstOrDefault() is { } text) { text.Text = classic ? "Barra compatta" : "Barra estesa"; }
+    }
+
+    private static void SizeFrame(Border frame, bool classic)
+    {
+        frame.Height = classic ? 104 : 48;
+        frame.Padding = classic ? new Thickness(4, 6, 4, 4) : new Thickness(4);
+    }
+
+    /// <summary>The modules' ribbons laid out for the size chosen (Mail's is in ShowRibbonLayout).</summary>
+    private void RelayoutModuleRibbons(bool classic)
+    {
+        foreach (var f in _moduleRibbonFrames) { SizeFrame(f, classic); }
+        foreach (var t in _moduleRibbonToggles) { ToggleText(t, classic); }
+        foreach (var t in _moduleRibbonTabs) { Relayout(t, classic); }
+    }
+
+    /// <summary>A module ribbon's tabs, to choose one from outside (Note from the jump list).</summary>
+    private static SelectorBar? RibbonTabs(FrameworkElement ribbon) =>
+        ((ribbon as Panel)?.Children.FirstOrDefault() as Panel)?.Children.OfType<SelectorBar>().FirstOrDefault();
+}

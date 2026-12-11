@@ -12,6 +12,22 @@ public sealed class Interfaccia
     public string Theme { get; set; } = "system";
     /// <summary>An accent colour as <c>#rrggbb</c>; empty for Windows' own.</summary>
     public string Accent { get; set; } = "";
+    /// <summary>Each account's name as the folder pane shows it (its address otherwise), by its id.</summary>
+    public Dictionary<string, string> AccountLabels { get; set; } = new();
+    /// <summary>Each account's colour in the folder pane, as <c>#rrggbb</c>, by its id.</summary>
+    public Dictionary<string, string> AccountColors { get; set; } = new();
+
+    /// <summary>The accounts whose folders are folded away in the folder pane, by their ids.</summary>
+    public List<string> FoldedAccounts { get; set; } = new();
+
+    /// <summary>The colours an account can take in the folder pane.</summary>
+    public static readonly string[] AccountPalette = ["#7B5CD6", "#E8A27F", "#2F6FD6", "#1F8A5B", "#C9473C", "#C9A200"];
+
+    public static Windows.UI.Color? ColorOf(string? hex)
+    {
+        if (hex is null || !TryColor(hex, out var c)) { return null; }
+        return c;
+    }
 
     private static string FilePath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Email", "interfaccia.json");

@@ -17,15 +17,26 @@ public sealed partial class MainWindow
 
     private FrameworkElement BuildPeople()
     {
-        var root = new Grid { RowSpacing = 8, ColumnSpacing = 16 };
+        var root = new Grid { RowSpacing = 4, ColumnSpacing = 16 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        bar.Children.Add(ToolButton("", "Nuovo contatto", () => EditContact(null), accent: true));
-        bar.Children.Add(ToolButton("", "Stampa", PrintPeople));
+        var bar = ModuleRibbon(new[]
+        {
+            ("Home", new[]
+            {
+                ("Nuovo", new[] { new RibbonItem("Nuovo contatto", "\uE8FA", () => EditContact(null)) }),
+                ("Comunica", new[] { new RibbonItem("Scrivi un messaggio", "\uE715", WriteToPerson) }),
+                ("Azioni", new[]
+                {
+                    new RibbonItem("Modifica", "\uE70F", () => Person(PickedUid()) is { } p ? EditContact(p) : Task.CompletedTask, Small: true),
+                    new RibbonItem("Elimina", "\uE74D", DeletePerson, Small: true),
+                }),
+                ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintPeople, Tip: "Salva la persona scelta (o tutte) in PDF") }),
+            }),
+        });
         Grid.SetColumnSpan(bar, 2);
         root.Children.Add(bar);
 
@@ -169,6 +180,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
         var n = name.Text.Trim();
@@ -209,5 +221,25 @@ public sealed partial class MainWindow
             await Run("people.exportPdf", new JsonObject { ["path"] = path });
         }
         await OpenFile(path);
+    }
+
+    private string? PickedUid() => (_peopleList?.SelectedItem as ListViewItem)?.Tag as string;
+
+    private async Task WriteToPerson()
+    {
+        if (Person(PickedUid()) is not { } p) { Say("Scegli prima una persona.", false); return; }
+        var email = p["emails"]?[0]?["value"]?.GetValue<string>();
+        if (email is not { Length: > 0 }) { Say("Questa persona non ha un indirizzo email.", false); return; }
+        await SwitchModule("mail");
+        await Run("mail.new", new JsonObject { ["to"] = $"{p["name"]?.GetValue<string>()} <{email}>" });
+    }
+
+    private async Task DeletePerson()
+    {
+        if (Person(PickedUid()) is not { } p) { Say("Scegli prima una persona.", false); return; }
+        var name = p["name"]?.GetValue<string>() ?? "";
+        if (!await Confirm("Eliminare il contatto?", $"{name} verrà tolto dalle persone.", "Elimina")) { return; }
+        await Run("contact.delete", new JsonObject { ["uid"] = p["uid"]?.GetValue<string>() });
+        await LoadPeople();
     }
 }

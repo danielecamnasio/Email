@@ -22,22 +22,11 @@ public sealed partial class MainWindow
     private VariableSizedWrapGrid? _noteCards;
     private TextBox? _noteSearch;
 
-    private FrameworkElement BuildNotes()
+    /// <summary>The notes' cards, the Note tab of Attività.</summary>
+    private FrameworkElement BuildNotesBody()
     {
-        var root = new Grid { RowSpacing = 12 };
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        bar.Children.Add(ToolButton("", "Nuova nota", () => EditNote(null), accent: true));
-        _noteSearch = new TextBox { PlaceholderText = "Cerca tra le note", Width = 280 };
-        _noteSearch.TextChanged += async (_, _) => await LoadNotes();
-        bar.Children.Add(_noteSearch);
-        root.Children.Add(bar);
         _noteCards = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 232, ItemHeight = 196 };
-        var scroll = new ScrollViewer { Content = _noteCards };
-        Grid.SetRow(scroll, 1);
-        root.Children.Add(scroll);
-        return root;
+        return new ScrollViewer { Content = _noteCards };
     }
 
     private async Task LoadNotes()
@@ -123,6 +112,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         var result = await dialog.ShowAsync();
         if (result == ContentDialogResult.Secondary && n is not null)

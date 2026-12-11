@@ -32,6 +32,8 @@ public sealed partial class MainWindow : Window
     /// <summary>How the list is shown (the ribbon's View tab ticks it) and the categories offered.</summary>
     private JsonNode? _settings;
     private JsonArray _categories = new();
+    /// <summary>The window's own settings: theme, accent, accounts' names and colours.</summary>
+    private Views.Interfaccia _look = Views.Interfaccia.Load();
     private string? _readingKey;
     /// <summary>A message is shown in the reading pane (hidden while one is written).</summary>
     private bool _readingShown;
@@ -165,6 +167,8 @@ public sealed partial class MainWindow : Window
 
     private void ShowFolders(JsonArray accounts, JsonNode? view)
     {
+        _shownAccounts = accounts;
+        _shownView = view;
         var items = new List<FolderItem>();
         foreach (var a in accounts)
         {
@@ -174,8 +178,13 @@ public sealed partial class MainWindow : Window
             items.Add(new FolderItem(id, "", name, true, "")
             {
                 Status = StatusText(a["status"]),
+                Light = StatusLight(a["status"]),
+                Folded = _look.FoldedAccounts.Contains(id),
                 Trouble = a["status"]?["state"]?.GetValue<string>() is "error" or "needsPassword",
+                Label = _look.AccountLabels.GetValueOrDefault(id, ""),
+                Dot = Views.Interfaccia.ColorOf(_look.AccountColors.GetValueOrDefault(id)) is { } dot ? new Microsoft.UI.Xaml.Media.SolidColorBrush(dot) : null,
             });
+            if (_look.FoldedAccounts.Contains(id)) { continue; }
             foreach (var f in a["folders"]?.AsArray() ?? new JsonArray())
             {
                 if (f is null) { continue; }
@@ -193,7 +202,10 @@ public sealed partial class MainWindow : Window
             {
                 Folders[i].Unread = items[i].Unread;
                 Folders[i].Status = items[i].Status;
+                Folders[i].Light = items[i].Light;
                 Folders[i].Trouble = items[i].Trouble;
+                Folders[i].Label = items[i].Label;
+                Folders[i].Dot = items[i].Dot;
             }
         }
         else
@@ -636,6 +648,7 @@ public sealed partial class MainWindow : Window
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
@@ -859,14 +872,40 @@ public sealed partial class MainWindow : Window
     /// <summary>An account's connection, in words, as its heading in the folder pane says it.</summary>
     private static string StatusText(JsonNode? status) => status?["state"]?.GetValue<string>() switch
     {
-        "online" => "Collegato",
-        "connecting" => "Collegamento…",
-        "syncing" => $"Sincronizzazione di {status["folder"]?.GetValue<string>()}…",
-        "needsPassword" => "Password rifiutata",
-        "error" => "Errore di collegamento",
-        "offline" => "Offline",
+        "online" => "Connesso",
+        "connecting" => "In collegamento",
+        "syncing" => $"Connesso · sincronizzo {status["folder"]?.GetValue<string>()}",
+        "needsPassword" => "Disconnesso · password rifiutata",
+        "error" => "Disconnesso · errore di collegamento",
+        "offline" => "Disconnesso",
         _ => "",
     };
+
+    /// <summary>The light beside the words: green connected, yellow connecting, red not.</summary>
+    private static Microsoft.UI.Xaml.Media.Brush? StatusLight(JsonNode? status)
+    {
+        var key = status?["state"]?.GetValue<string>() switch
+        {
+            "online" or "syncing" => "SystemFillColorSuccessBrush",
+            "connecting" => "SystemFillColorCautionBrush",
+            "offline" or "error" or "needsPassword" => "SystemFillColorCriticalBrush",
+            _ => null,
+        };
+        return key is null ? null : (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[key];
+    }
+
+    /// <summary>The accounts as last shown, to fold and unfold their folders without asking the engine.</summary>
+    private JsonArray? _shownAccounts;
+    private JsonNode? _shownView;
+
+    /// <summary>The arrow before an account's name: its folders folded away, or shown again.</summary>
+    private void AccountFold_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not string id) { return; }
+        if (!_look.FoldedAccounts.Remove(id)) { _look.FoldedAccounts.Add(id); }
+        _look.Save();
+        if (_shownAccounts is not null) { ShowFolders(_shownAccounts, _shownView); }
+    }
 
     /// <summary>What stops an account from connecting, said in the banner with what helps: the
     /// password asked again, or the connection tried again.</summary>
@@ -900,23 +939,8 @@ public sealed partial class MainWindow : Window
 
     private async void AddAccount_Click(object sender, RoutedEventArgs e)
     {
-        // The sample mailbox is its own: an account of yours goes with your mail.
-        if (_sample)
-        {
-            _sample = false;
-            _readingKey = null;
-            Folders.Clear();
-            Messages.Clear();
-            await StartEngine();
-        }
-        if (_host is null) { return; }
-        var dialog = new AddAccountDialog(_host) { XamlRoot = Content.XamlRoot };
-        await dialog.ShowAsync();
-        if (dialog.Added is { } id)
-        {
-            Say("Account aggiunto: scarico la posta…", false);
-            await Refresh();
-        }
+        _settingsDialog?.Hide();
+        await ShowAddAccount();
     }
 
     private async void AccountBar_Click(object sender, RoutedEventArgs e)
@@ -937,6 +961,7 @@ public sealed partial class MainWindow : Window
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && box.Password.Length > 0)
         {

@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Email;
 
-/// <summary>The rail on the left: Mail, Calendar, People and Tasks. Mail is the window as it
+/// <summary>The rail on the left: Mail, People, Calendar and Attività (tasks and notes). Mail is the window as it
 /// was (ribbon, folders, list, reading pane); the others are drawn in <see cref="ModuleHost"/>.</summary>
 public sealed partial class MainWindow
 {
@@ -13,8 +13,7 @@ public sealed partial class MainWindow
         ("mail", "\uE715", "Posta", "MailRail.png"),
         ("people", "\uE716", "Persone", "PeopleRail.png"),
         ("calendar", "\uE787", "Calendario", "CalendarRail.png"),
-        ("tasks", "\uE9D5", "Attività", null),
-        ("notes", "\uE70B", "Note", null),
+        ("tasks", "\uE9D5", "Attività", "TasksRail.png"),
     ];
 
     private string _module = "mail";
@@ -30,7 +29,7 @@ public sealed partial class MainWindow
             // The app's own icons where it has one (Email, Calendario, Persone), else a symbol.
             UIElement face = picture is null
                 ? new FontIcon { Glyph = glyph, FontSize = 20 }
-                : new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/" + picture)), Width = 30, Height = 30 };
+                : new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/" + picture)), Width = 22, Height = 22 };
             var b = new Button
             {
                 Width = 44,
@@ -67,6 +66,9 @@ public sealed partial class MainWindow
 
     private async Task SwitchModule(string id)
     {
+        // Notes are a tab of Attività.
+        var notes = id == "notes";
+        if (notes) { id = "tasks"; }
         _module = id;
         MarkRail();
         var mail = id == "mail";
@@ -80,7 +82,6 @@ public sealed partial class MainWindow
             {
                 "calendar" => BuildCalendar(),
                 "people" => BuildPeople(),
-                "notes" => BuildNotes(),
                 _ => BuildTasks(),
             };
             _moduleViews[id] = view;
@@ -88,6 +89,7 @@ public sealed partial class MainWindow
         }
         foreach (var v in _moduleViews.Values) { v.Visibility = ReferenceEquals(v, view) ? Visibility.Visible : Visibility.Collapsed; }
         _moduleRevision = -1;
+        if (notes && _tasksTabs is { } tabs && tabs.Items.Count > 1) { tabs.SelectedItem = tabs.Items[1]; return; }
         await RefreshModule();
     }
 
@@ -101,8 +103,7 @@ public sealed partial class MainWindow
         {
             case "calendar": await LoadCalendar(); break;
             case "people": await LoadPeople(); break;
-            case "tasks": await LoadTasks(); break;
-            case "notes": await LoadNotes(); break;
+            case "tasks": if (_tasksTab == 1) { await LoadNotes(); } else { await LoadTasks(); } break;
         }
     }
 

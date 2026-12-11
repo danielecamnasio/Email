@@ -35,6 +35,26 @@ public sealed class FolderItem(string account, string path, string name, bool is
     public bool IsHeader { get; } = isHeader;
     public string Role { get; } = role;
 
+    private string _label = "";
+    /// <summary>An account heading's name as shown: the one given in Aggiungi account, else the address.</summary>
+    public string Label { get => _label.Length > 0 ? _label : Name; set => Set(ref _label, value); }
+
+    private Brush? _dot;
+    /// <summary>The colour chosen for an account, as a dot beside its name.</summary>
+    public Brush? Dot { get => _dot; set { if (Set(ref _dot, value)) { Raise(nameof(DotVisibility)); } } }
+    public Visibility DotVisibility => Dot is null ? Visibility.Collapsed : Visibility.Visible;
+
+    private Brush? _light;
+    /// <summary>An account heading's connection as a light: green connected, yellow connecting, red not.</summary>
+    public Brush? Light { get => _light; set { if (Set(ref _light, value)) { Raise(nameof(LightVisibility)); } } }
+    public Visibility LightVisibility => Light is null ? Visibility.Collapsed : Visibility.Visible;
+
+    private bool _folded;
+    /// <summary>An account heading whose folders are folded away.</summary>
+    public bool Folded { get => _folded; set { if (Set(ref _folded, value)) { Raise(nameof(Chevron)); } } }
+    /// <summary>The heading's arrow: right when folded, down when open.</summary>
+    public string Chevron => Folded ? "\uE76C" : "\uE70D";
+
     private long _unread;
     public long Unread
     {
@@ -43,7 +63,7 @@ public sealed class FolderItem(string account, string path, string name, bool is
     }
 
     private string _status = "";
-    /// <summary>An account heading's connection, in words ("Collegato", "Offline"…).</summary>
+    /// <summary>An account heading's connection, in words ("Connesso", "Disconnesso"…).</summary>
     public string Status
     {
         get => _status;

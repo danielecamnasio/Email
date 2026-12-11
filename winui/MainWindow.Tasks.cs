@@ -15,39 +15,66 @@ public sealed partial class MainWindow
     private bool _taskViewSet;
     private TextBox? _taskSearch;
 
+    /// <summary>Which half of Attività is showing: the tasks (0) or the notes (1).</summary>
+    private int _tasksTab;
+    private FrameworkElement? _tasksBody, _notesBody;
+    private SelectorBar? _tasksTabs;
+
+    /// <summary>Attività: tasks and notes in one module, a ribbon tab each.</summary>
     private FrameworkElement BuildTasks()
     {
         var root = new Grid { RowSpacing = 8 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        bar.Children.Add(ToolButton("", "Nuova attività", () => EditTask(null), accent: true));
-        bar.Children.Add(ToolButton("", "Stampa", PrintTasks));
-        _taskSearch = new TextBox { PlaceholderText = "Cerca tra le attività", Width = 280 };
+        _taskSearch = new TextBox { PlaceholderText = "Cerca tra le attività", Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         _taskSearch.TextChanged += async (_, _) => await LoadTasks();
-        bar.Children.Add(_taskSearch);
-        root.Children.Add(bar);
-        var views = new SelectorBar();
-        foreach (var (code, label) in new[] { ("active", "Da fare"), ("next7Days", "Prossimi 7 giorni"), ("overdue", "Scadute"), ("completed", "Completate"), ("all", "Tutte") })
+        _noteSearch = new TextBox { PlaceholderText = "Cerca tra le note", Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+        _noteSearch.TextChanged += async (_, _) => await LoadNotes();
+        Func<Task> View(string code) => async () =>
         {
-            views.Items.Add(new SelectorBarItem { Text = label, Tag = code, IsSelected = code == _taskView });
-        }
-        views.SelectionChanged += async (v, _) =>
-        {
-            if (v.SelectedItem?.Tag is string code)
-            {
-                _taskView = code;
-                await Run("task.view", new JsonObject { ["view"] = code });
-                await LoadTasks();
-            }
+            _taskView = code;
+            await Run("task.view", new JsonObject { ["view"] = code });
+            await LoadTasks();
         };
-        Grid.SetRow(views, 1);
-        root.Children.Add(views);
+        var ribbon = ModuleRibbon(new[]
+        {
+            ("Attività", new[]
+            {
+                ("Nuovo", new[] { new RibbonItem("Nuova attività", "\uE710", () => EditTask(null)) }),
+                ("Mostra", new[]
+                {
+                    new RibbonItem("Da fare", "\uE73A", View("active")),
+                    new RibbonItem("Prossimi 7 giorni", "\uE787", View("next7Days"), Small: true),
+                    new RibbonItem("Scadute", "\uE7BA", View("overdue"), Small: true),
+                    new RibbonItem("Completate", "\uE73E", View("completed"), Small: true),
+                    new RibbonItem("Tutte", "\uE8FD", View("all")),
+                }),
+                ("Cerca", new[] { new RibbonItem("", "", Custom: _taskSearch) }),
+                ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintTasks, Tip: "Salva le attività in PDF") }),
+            }),
+            ("Note", new[]
+            {
+                ("Nuovo", new[] { new RibbonItem("Nuova nota", "\uE70B", () => EditNote(null)) }),
+                ("Cerca", new[] { new RibbonItem("", "", Custom: _noteSearch) }),
+            }),
+        }, async i =>
+        {
+            _tasksTab = i;
+            if (_tasksBody is not null) { _tasksBody.Visibility = i == 0 ? Visibility.Visible : Visibility.Collapsed; }
+            if (_notesBody is not null) { _notesBody.Visibility = i == 1 ? Visibility.Visible : Visibility.Collapsed; }
+            if (i == 1) { await LoadNotes(); } else { await LoadTasks(); }
+        });
+        root.Children.Add(ribbon);
+        _tasksTabs = RibbonTabs(ribbon);
         _taskLines = new StackPanel { Spacing = 2, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
-        var scroll = new ScrollViewer { Content = _taskLines };
-        Grid.SetRow(scroll, 2);
-        root.Children.Add(scroll);
+        _tasksBody = new ScrollViewer { Content = _taskLines };
+        _notesBody = BuildNotesBody();
+        _notesBody.Visibility = Visibility.Collapsed;
+        foreach (var body in new[] { _tasksBody, _notesBody })
+        {
+            Grid.SetRow(body, 1);
+            root.Children.Add(body);
+        }
         return root;
     }
 
@@ -196,6 +223,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
         var name = title.Text.Trim();

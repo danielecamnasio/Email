@@ -230,6 +230,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text : null;
     }
@@ -367,6 +368,7 @@ public sealed partial class MainWindow
         {
             Relayout(panel, classic);
         }
+        RelayoutModuleRibbons(classic);
     }
 
     /// <summary>One ribbon tab's buttons laid out for the size chosen.</summary>

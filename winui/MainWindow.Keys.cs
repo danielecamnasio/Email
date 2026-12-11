@@ -102,6 +102,7 @@ public sealed partial class MainWindow
             Content = new Microsoft.UI.Xaml.Controls.ScrollViewer { Content = grid, MaxHeight = 480 },
             CloseButtonText = "Chiudi",
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         await dialog.ShowAsync();
     }

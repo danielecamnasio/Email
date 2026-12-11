@@ -29,19 +29,9 @@ public sealed partial class MainWindow
     {
         var root = new Grid { RowSpacing = 8 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var bar = new Grid { ColumnSpacing = 8 };
-        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        bar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var left = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        left.Children.Add(ToolButton("", "Nuovo evento", () => EditEvent(null, _calDay.Date.AddHours(9)), accent: true));
-        left.Children.Add(ToolButton("", "Oggi", () => { _calDay = DateTime.Today; return LoadCalendar(); }));
-        left.Children.Add(ToolButton("", "", () => { _calDay = Step(-1); return LoadCalendar(); }));
-        left.Children.Add(ToolButton("", "", () => { _calDay = Step(1); return LoadCalendar(); }));
-        left.Children.Add(ToolButton("", "Stampa", PrintCalendar));
-        var others = new DropDownButton { Content = "Altri calendari" };
         var menu = new MenuFlyout();
         var shared = new MenuFlyoutItem { Text = "Apri il calendario di un'altra persona…", Icon = new FontIcon { Glyph = "\uE716" } };
         shared.Click += async (_, _) => await OpenSharedCalendar();
@@ -49,31 +39,36 @@ public sealed partial class MainWindow
         web.Click += async (_, _) => await SubscribeCalendar();
         menu.Items.Add(shared);
         menu.Items.Add(web);
-        others.Flyout = menu;
-        left.Children.Add(others);
-        bar.Children.Add(left);
-        _calTitle = new TextBlock { Style = TextStyle("SubtitleTextBlockStyle"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-        Grid.SetColumn(_calTitle, 1);
-        bar.Children.Add(_calTitle);
-        var modes = new SelectorBar();
-        foreach (var (code, label) in new[] { ("day", "Giorno"), ("workWeek", "Settimana lavorativa"), ("week", "Settimana"), ("month", "Mese") })
+        Func<Task> Mode(string code) => () => { _calMode = code; return LoadCalendar(); };
+        var ribbon = ModuleRibbon(new[]
         {
-            modes.Items.Add(new SelectorBarItem { Text = label, Tag = code, IsSelected = code == _calMode });
-        }
-        modes.SelectionChanged += async (m, _) =>
-        {
-            if (m.SelectedItem?.Tag is string code && code != _calMode)
+            ("Home", new[]
             {
-                _calMode = code;
-                await LoadCalendar();
-            }
-        };
-        Grid.SetColumn(modes, 2);
-        bar.Children.Add(modes);
-        root.Children.Add(bar);
+                ("Nuovo", new[] { new RibbonItem("Nuovo evento", "\uE710", () => EditEvent(null, _calDay.Date.AddHours(9))) }),
+                ("Vai a", new[]
+                {
+                    new RibbonItem("Oggi", "\uE8D1", () => { _calDay = DateTime.Today; return LoadCalendar(); }),
+                    new RibbonItem("Precedente", "\uE76B", () => { _calDay = Step(-1); return LoadCalendar(); }, Small: true),
+                    new RibbonItem("Successivo", "\uE76C", () => { _calDay = Step(1); return LoadCalendar(); }, Small: true),
+                }),
+                ("Disposizione", new[]
+                {
+                    new RibbonItem("Giorno", "\uE8BF", Mode("day")),
+                    new RibbonItem("Settimana lavorativa", "\uE8C0", Mode("workWeek")),
+                    new RibbonItem("Settimana", "\uE8C0", Mode("week")),
+                    new RibbonItem("Mese", "\uE787", Mode("month")),
+                }),
+                ("Altri calendari", new[] { new RibbonItem("", "", Custom: RibbonMenu("Apri calendario", "\uE8F4", menu, "Il calendario di un'altra persona o uno su Internet")) }),
+                ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintCalendar, Tip: "Salva i giorni mostrati in PDF") }),
+            }),
+        });
+        root.Children.Add(ribbon);
+        _calTitle = new TextBlock { Style = TextStyle("SubtitleTextBlockStyle"), Margin = new Thickness(4, 0, 0, 0) };
+        Grid.SetRow(_calTitle, 1);
+        root.Children.Add(_calTitle);
 
         _calBody = new Grid();
-        Grid.SetRow(_calBody, 1);
+        Grid.SetRow(_calBody, 2);
         root.Children.Add(_calBody);
         return root;
     }
@@ -453,6 +448,7 @@ public sealed partial class MainWindow
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
+            RequestedTheme = DialogTheme,
         };
         _eventDialog = dialog;
         _afterEvent = null;
@@ -532,6 +528,7 @@ public sealed partial class MainWindow
                 SecondaryButtonText = "Tutta la serie",
                 CloseButtonText = "Annulla",
                 XamlRoot = Content.XamlRoot,
+                RequestedTheme = DialogTheme,
             };
             var r = await choice.ShowAsync();
             if (r == ContentDialogResult.None) { return; }

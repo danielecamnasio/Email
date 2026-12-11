@@ -34,11 +34,12 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - **Scorciatoie da tastiera** in tutta la finestra (F1 le elenca)
 
 **Calendario, Persone, Attività**
-- Barra a sinistra per passare tra **Posta, Calendario, Persone e Attività**
+- Barra a sinistra per passare tra **Posta, Persone, Calendario e Attività**
+- Ogni modulo ha la sua **barra multifunzione**, estesa o compatta come quella della posta
 - **Calendario** giorno, settimana e mese: nuovi eventi, modifiche, inviti (accetta, forse, rifiuta)
 - **Persone**: contatti con ricerca, scheda, nuovo, modifica, scrivi un messaggio
 - **Attività**: da fare, prossimi 7 giorni, scadute, completate; scadenza e priorità
-- **Note**: foglietti colorati con ricerca
+- **Note**: foglietti colorati con ricerca, nella scheda Note di Attività
 - **Altri calendari**: quello di un'altra persona e i calendari Internet (iCal)
 
 **Avvio**
@@ -55,11 +56,15 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 
 **Account**
 - Barra **estesa** o **compatta**, a scelta con il pulsante in alto a destra
+- Barra del titolo e barra laterale in **acrilico**; le finestre delle impostazioni seguono il tema
 - **Menu del tasto destro** su messaggi, cartelle e nome dell'account
 
 **Account**
-- **Aggiungi account** con nome, indirizzo e password: i server vengono cercati da soli
-  dall'indirizzo, e prima di salvare l'app verifica l'accesso a ognuno
+- **Aggiungi account** a pagina intera in tre passi (provider, accesso, personalizza): i server
+  vengono cercati da soli dall'indirizzo, e prima di salvare l'app verifica l'accesso a ognuno;
+  alla fine scegli nome, colore e firma dell'account
+- Nella colonna delle cartelle, una **freccia** per mostrare o nascondere le cartelle di ogni
+  account e un **semaforo** sullo stato: Connesso, In collegamento, Disconnesso
 - **Rimuovi account**: clic destro sul nome dell'account nella colonna delle cartelle (la posta sul server non viene toccata)
 - Password nel **Gestore credenziali** di Windows (sotto il nome `Email`), mai nei file dell'app
 - Avviso **Accedi di nuovo** quando il server rifiuta la password salvata

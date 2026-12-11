@@ -7,7 +7,7 @@
     Title="Email">
 
     <Window.SystemBackdrop>
-        <MicaBackdrop />
+        <DesktopAcrylicBackdrop />
     </Window.SystemBackdrop>
 
     <Grid>
@@ -83,11 +83,17 @@
         </Grid>
 
         <!-- The ribbon: tabs, and under them the commands in named groups. -->
+        <!-- The work area on a solid ground: the title bar and the modules rail around it show the
+             window's acrylic. -->
+        <Border Grid.Row="1" Grid.RowSpan="3" Margin="56,0,0,0" CornerRadius="8,0,0,0"
+                Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,0" />
+
         <!-- The modules: Mail, Calendar, People, Tasks (MainWindow.Modules.cs). -->
         <StackPanel x:Name="ModuleRail" Grid.Row="1" Grid.RowSpan="2" Width="48" Margin="4,8,0,8" Spacing="4"
                     HorizontalAlignment="Left" VerticalAlignment="Top" />
 
-        <StackPanel x:Name="RibbonArea" Grid.Row="1" Margin="56,0,8,0">
+        <StackPanel x:Name="RibbonArea" Grid.Row="1" Margin="64,4,8,0">
             <Grid>
                 <SelectorBar x:Name="RibbonTabs" SelectionChanged="RibbonTabs_SelectionChanged">
                 <SelectorBarItem Text="Home" Tag="RibbonHome" IsSelected="True" />
@@ -347,10 +353,10 @@
         </StackPanel>
 
         <!-- Calendar, People and Tasks, drawn in code (MainWindow.Calendar.cs, .People.cs, .Tasks.cs). -->
-        <Grid x:Name="ModuleHost" Grid.Row="1" Grid.RowSpan="2" Margin="56,4,8,8" Visibility="Collapsed" />
+        <Grid x:Name="ModuleHost" Grid.Row="1" Grid.RowSpan="2" Margin="64,4,8,8" Visibility="Collapsed" />
 
         <!-- Folders, messages, the open message. -->
-        <Grid x:Name="MailView" Grid.Row="2" Margin="56,4,8,8" ColumnSpacing="4">
+        <Grid x:Name="MailView" Grid.Row="2" Margin="64,4,8,8" ColumnSpacing="4">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="240" MinWidth="180" />
                 <ColumnDefinition Width="380" MinWidth="280" />
@@ -365,12 +371,28 @@
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="views:FolderItem">
                         <Grid MinHeight="32">
-                            <StackPanel Visibility="{x:Bind HeaderVisibility}" VerticalAlignment="Center" Padding="0,6,0,4">
-                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{x:Bind Status, Mode=OneWay}" Visibility="{x:Bind StatusVisibility, Mode=OneWay}"
-                                           Opacity="{x:Bind StatusOpacity, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
-                                           TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
+                            <Grid Visibility="{x:Bind HeaderVisibility}" VerticalAlignment="Center" Padding="0,6,0,4" ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Button Tag="{x:Bind Account}" Click="AccountFold_Click" Width="24" Height="24" Padding="0"
+                                        Background="Transparent" BorderThickness="0" VerticalAlignment="Top"
+                                        ToolTipService.ToolTip="Mostra o nascondi le cartelle" AutomationProperties.Name="Mostra o nascondi le cartelle">
+                                    <FontIcon Glyph="{x:Bind Chevron, Mode=OneWay}" FontSize="10" />
+                                </Button>
+                                <StackPanel Grid.Column="1">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Ellipse Width="10" Height="10" Fill="{x:Bind Dot, Mode=OneWay}" Visibility="{x:Bind DotVisibility, Mode=OneWay}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind Label, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind StatusVisibility, Mode=OneWay}">
+                                        <Ellipse Width="8" Height="8" Fill="{x:Bind Light, Mode=OneWay}" Visibility="{x:Bind LightVisibility, Mode=OneWay}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind Status, Mode=OneWay}" Opacity="{x:Bind StatusOpacity, Mode=OneWay}"
+                                                   Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
                             <Grid Visibility="{x:Bind FolderVisibility}" ColumnSpacing="12" Padding="8,0,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />

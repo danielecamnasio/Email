@@ -67,6 +67,8 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/CalendarRail.png` | Daniele Camnasio | Rendered from `winui/Assets/CalendarRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/PeopleRail.svg` | Daniele Camnasio | Drawn for Email: People's icon without the square and the P, for the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/PeopleRail.png` | Daniele Camnasio | Rendered from `winui/Assets/PeopleRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/TasksRail.svg` | Daniele Camnasio | Drawn for Email: a card with a checklist, Attività in the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/TasksRail.png` | Daniele Camnasio | Rendered from `winui/Assets/TasksRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `docs/email/Le tappe di Email con WinUI.pdf` | Daniele Camnasio | The guide to the stages, made by `docs/email/genera.py` from `docs/email/contenuto.js` | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email (the stamps alone) | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |

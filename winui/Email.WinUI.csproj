@@ -43,6 +43,7 @@
     <Content Include="Assets\MailRail.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\CalendarRail.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\PeopleRail.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\TasksRail.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The engine, built by cargo (the release build of mailcraft-host), goes beside Email.exe. -->
