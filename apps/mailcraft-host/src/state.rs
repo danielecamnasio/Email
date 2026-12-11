@@ -56,3 +56,9 @@ fn row(s: &Session, m: &Summary) -> Value {
         "importance": m.importance,
     })
 }
+
+/// A message just come, as a notification says it: who from, its subject, its first words.
+pub(crate) fn notice_row(m: &Summary) -> Value {
+    let from = if m.from.name.is_empty() { m.from.email.clone() } else { m.from.name.clone() };
+    json!({"key": m.key.to_id(), "from": from, "subject": m.subject, "preview": m.preview})
+}

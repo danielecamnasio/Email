@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppNotifications;
 
 namespace Email;
 
@@ -15,6 +16,26 @@ public partial class App : Application
     {
         var sample = Environment.GetCommandLineArgs().Any(a => a == "--sample");
         _window = new MainWindow(sample);
+        // Windows notifications for new mail: clicking one opens its message.
+        try
+        {
+            AppNotificationManager.Default.NotificationInvoked += (_, e) =>
+            {
+                if (e.Arguments.TryGetValue("key", out var key))
+                {
+                    _window.DispatcherQueue.TryEnqueue(() => _window.OpenMessage(key));
+                }
+            };
+            AppNotificationManager.Default.Register();
+        }
+        catch (Exception)
+        {
+            // Notifications are a convenience: without them the window still says what came.
+        }
+        _window.Closed += (_, _) =>
+        {
+            try { AppNotificationManager.Default.Unregister(); } catch (Exception) { }
+        };
         _window.Activate();
     }
 }

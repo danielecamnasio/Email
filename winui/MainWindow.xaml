@@ -47,6 +47,12 @@
             </AppBarButton>
             <AppBarSeparator />
             <AppBarButton Icon="Delete" Label="Elimina" Tag="mail.delete" Click="Command_Click" ToolTipService.ToolTip="Elimina (Canc)" />
+            <AppBarButton Label="Sposta in" x:Name="MoveButton">
+                <AppBarButton.Icon><FontIcon Glyph="&#xE8DE;" /></AppBarButton.Icon>
+                <AppBarButton.Flyout>
+                    <MenuFlyout x:Name="MoveMenu" Opening="MoveMenu_Opening" Placement="Bottom" />
+                </AppBarButton.Flyout>
+            </AppBarButton>
             <AppBarButton Label="Archivia" Tag="mail.archive" Click="Command_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE7B8;" /></AppBarButton.Icon>
             </AppBarButton>
@@ -70,6 +76,7 @@
 
             <!-- Folder pane -->
             <ListView x:Name="FolderList" Grid.Column="0" SelectionMode="Single" SelectionChanged="FolderList_SelectionChanged"
+                      AllowDrop="True" DragOver="FolderList_DragOver" Drop="FolderList_Drop"
                       ItemsSource="{x:Bind Folders}">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="views:FolderItem">
@@ -102,6 +109,7 @@
                 </Grid.RowDefinitions>
                 <TextBlock x:Name="ListTitle" Style="{StaticResource SubtitleTextBlockStyle}" Margin="16,12,16,8" TextTrimming="CharacterEllipsis" />
                 <ListView x:Name="MessageList" Grid.Row="1" SelectionMode="Extended" ItemsSource="{x:Bind Messages}"
+                          CanDragItems="True" DragItemsStarting="MessageList_DragItemsStarting"
                           SelectionChanged="MessageList_SelectionChanged" KeyDown="MessageList_KeyDown">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="views:MessageRow">
@@ -191,7 +199,7 @@
                             </ItemsRepeater.ItemTemplate>
                         </ItemsRepeater>
                         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                        <TextBlock x:Name="ReadBody" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                        <RichTextBlock x:Name="ReadBody" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                     </StackPanel>
                 </ScrollViewer>
 

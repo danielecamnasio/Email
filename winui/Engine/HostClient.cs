@@ -21,6 +21,8 @@ public sealed class HostClient : IAsyncDisposable
     public event Action? Changed;
     /// <summary>What the status bar says: its text, and whether it's an error.</summary>
     public event Action<string, bool>? Notice;
+    /// <summary>Mail that just came: how many, and the first few (key, from, subject, preview).</summary>
+    public event Action<int, JsonArray>? NewMail;
     /// <summary>A page to open in the browser (signing in with Google or Microsoft).</summary>
     public event Action<string>? OpenUrl;
     /// <summary>The engine stopped: why, as it said on stderr.</summary>
@@ -101,6 +103,9 @@ public sealed class HostClient : IAsyncDisposable
                 switch (ev)
                 {
                     case "changed": Changed?.Invoke(); break;
+                    case "newMail":
+                        NewMail?.Invoke(o["count"]?.GetValue<int>() ?? 0, o["messages"]?.AsArray() is { } list ? (JsonArray)list.DeepClone() : new JsonArray());
+                        break;
                     case "openUrl":
                         if (o["url"]?.GetValue<string>() is { } url) { OpenUrl?.Invoke(url); }
                         break;

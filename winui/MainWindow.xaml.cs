@@ -78,6 +78,7 @@ public sealed partial class MainWindow : Window
         WindowTitle.Text = _sample ? "Email – Casella di esempio" : "Email";
         _host.Changed += () => _ui.TryEnqueue(() => _ = Refresh());
         _host.Notice += (text, error) => _ui.TryEnqueue(() => Say(text, error));
+        _host.NewMail += (count, messages) => _ui.TryEnqueue(() => Notify(count, messages));
         _host.OpenUrl += url => _ui.TryEnqueue(() => _ = Launcher.LaunchUriAsync(new Uri(url)));
         _host.Exited += why => _ui.TryEnqueue(() => Say(string.IsNullOrEmpty(why) ? "Il motore di posta si è fermato." : why, true));
         await Refresh();
@@ -241,7 +242,7 @@ public sealed partial class MainWindow : Window
         ReadTo.Text = "A: " + to + (cc.Length > 0 ? $"   Cc: {cc}" : "");
         ReadWhen.Text = m["when"]?.GetValue<string>() ?? "";
         var downloaded = m["downloaded"]?.GetValue<bool>() ?? false;
-        ReadBody.Text = downloaded ? m["text"]?.GetValue<string>() ?? "" : "Il messaggio non è ancora stato scaricato.";
+        ShowText(downloaded ? m["text"]?.GetValue<string>() ?? "" : "Il messaggio non è ancora stato scaricato.");
         Attachments.Clear();
         foreach (var a in m["attachments"]?.AsArray() ?? new JsonArray())
         {
@@ -601,6 +602,147 @@ public sealed partial class MainWindow : Window
     {
         var clean = new string(name.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch).ToArray()).Trim();
         return clean.Length == 0 ? "allegato" : clean;
+    }
+
+    // ---- Links in the text ----
+
+    private static readonly System.Text.RegularExpressions.Regex Link = new(
+        @"(https?://[^\s<>""]+[^\s<>"".,;:!?)\]]|mailto:[^\s<>""]+|www\.[^\s<>""]+[^\s<>"".,;:!?)\]])",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    /// <summary>The message's text, its web and mail addresses as links (opened only when clicked).</summary>
+    private void ShowText(string text)
+    {
+        ReadBody.Blocks.Clear();
+        var p = new Microsoft.UI.Xaml.Documents.Paragraph();
+        var last = 0;
+        foreach (System.Text.RegularExpressions.Match m in Link.Matches(text))
+        {
+            if (m.Index > last) { p.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = text[last..m.Index] }); }
+            var target = m.Value.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? "https://" + m.Value : m.Value;
+            if (Uri.TryCreate(target, UriKind.Absolute, out var uri))
+            {
+                var link = new Microsoft.UI.Xaml.Documents.Hyperlink { NavigateUri = uri };
+                link.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = m.Value });
+                p.Inlines.Add(link);
+            }
+            else
+            {
+                p.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = m.Value });
+            }
+            last = m.Index + m.Length;
+        }
+        if (last < text.Length) { p.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = text[last..] }); }
+        ReadBody.Blocks.Add(p);
+    }
+
+    // ---- New mail ----
+
+    private void Notify(int count, JsonArray messages)
+    {
+        try
+        {
+            if (count > 3)
+            {
+                var b = new Microsoft.Windows.AppNotifications.Builder.AppNotificationBuilder()
+                    .AddText($"{count} nuovi messaggi")
+                    .AddText(string.Join(", ", messages.Select(m => m?["from"]?.GetValue<string>()).Where(f => !string.IsNullOrEmpty(f)).Distinct().Take(3)));
+                Microsoft.Windows.AppNotifications.AppNotificationManager.Default.Show(b.BuildNotification());
+                return;
+            }
+            foreach (var m in messages)
+            {
+                if (m is null) { continue; }
+                var b = new Microsoft.Windows.AppNotifications.Builder.AppNotificationBuilder()
+                    .AddArgument("key", m["key"]?.GetValue<string>() ?? "")
+                    .AddText(m["from"]?.GetValue<string>() ?? "")
+                    .AddText(m["subject"]?.GetValue<string>() is { Length: > 0 } subject ? subject : "(nessun oggetto)")
+                    .AddText(m["preview"]?.GetValue<string>() ?? "");
+                Microsoft.Windows.AppNotifications.AppNotificationManager.Default.Show(b.BuildNotification());
+            }
+        }
+        catch (Exception)
+        {
+            // No notifications on this system: the list shows the new mail anyway.
+        }
+    }
+
+    /// <summary>Opens the message <paramref name="key"/> (a notification was clicked).</summary>
+    public async void OpenMessage(string key)
+    {
+        Activate();
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } p) { p.Restore(); }
+        await Run("list.open", new JsonObject { ["key"] = key });
+    }
+
+    // ---- Moving mail ----
+
+    private void MoveMenu_Opening(object? sender, object e)
+    {
+        MoveMenu.Items.Clear();
+        var account = Folders.FirstOrDefault(f => !f.IsHeader && ReferenceEquals(f, FolderList.SelectedItem))?.Account
+            ?? Folders.FirstOrDefault(f => f.IsHeader)?.Account;
+        foreach (var f in Folders.Where(f => !f.IsHeader && f.Account == account))
+        {
+            var item = new MenuFlyoutItem { Text = f.Name, Icon = new FontIcon { Glyph = f.Glyph }, Tag = f };
+            item.Click += async (_, _) => await MoveTo(f);
+            MoveMenu.Items.Add(item);
+        }
+        if (MoveMenu.Items.Count == 0)
+        {
+            MoveMenu.Items.Add(new MenuFlyoutItem { Text = "Nessuna cartella", IsEnabled = false });
+        }
+    }
+
+    private async Task MoveTo(FolderItem folder)
+    {
+        await Run("mail.move", new JsonObject { ["folder"] = folder.Path, ["account"] = folder.Account });
+    }
+
+    private List<string> _dragged = new();
+
+    private void MessageList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
+    {
+        _dragged = e.Items.OfType<MessageRow>().Select(m => m.Key).ToList();
+        e.Data.SetText(string.Join("\n", _dragged));
+        e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+    }
+
+    private static FolderItem? FolderUnder(object source) =>
+        (source as FrameworkElement)?.DataContext as FolderItem;
+
+    private void FolderList_DragOver(object sender, DragEventArgs e)
+    {
+        var target = FolderUnder(e.OriginalSource);
+        if (_dragged.Count > 0 && target is { IsHeader: false })
+        {
+            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+            e.DragUIOverride.Caption = $"Sposta in {target.Name}";
+        }
+        else
+        {
+            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.None;
+        }
+    }
+
+    private async void FolderList_Drop(object sender, DragEventArgs e)
+    {
+        var target = FolderUnder(e.OriginalSource);
+        if (_host is null || target is not { IsHeader: false } || _dragged.Count == 0) { return; }
+        var keys = _dragged;
+        _dragged = new();
+        try
+        {
+            // The messages dragged are the ones moved, whatever was selected before.
+            await _host.Run("list.select", new JsonObject { ["key"] = keys[0] });
+            foreach (var k in keys.Skip(1)) { await _host.Run("list.select", new JsonObject { ["key"] = k, ["add"] = true }); }
+            await _host.Run("mail.move", new JsonObject { ["folder"] = target.Path, ["account"] = target.Account });
+        }
+        catch (EngineException ex)
+        {
+            Say(ex.Message, true);
+        }
+        await Refresh();
     }
 
     // ---- Accounts ----

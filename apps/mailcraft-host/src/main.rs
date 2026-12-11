@@ -147,6 +147,12 @@ fn pump(session: &mut Session, pool: &mut Pool, out: &mut protocol::Out) {
     for url in std::mem::take(&mut session.open_urls) {
         out.event(json!({"event": "openUrl", "url": url}));
     }
+    // Mail that just came: the window shows it as Windows notifications (five at most).
+    let news = session.take_new_mail();
+    if !news.is_empty() {
+        let messages: Vec<serde_json::Value> = news.iter().take(5).map(state::notice_row).collect();
+        out.event(json!({"event": "newMail", "count": news.len(), "messages": messages}));
+    }
     for j in session.take_jobs() {
         pool.submit(j);
     }
