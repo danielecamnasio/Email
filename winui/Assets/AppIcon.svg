@@ -13,6 +13,7 @@
 <linearGradient id="tl" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#A44BF2"/><stop offset="1" stop-color="#4A1FA8"/></linearGradient>
 <filter id="s3" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="4" dy="9" stdDeviation="10" flood-color="#2A0A50" flood-opacity=".5"/></filter>
 </defs>
+<g transform="translate(256 256) scale(1.3714) translate(-288.0 -243.0)">
 <g transform="translate(72 14) scale(.92)">
 <g transform="translate(258 242) rotate(12)" filter="url(#sh)"><path d="M-136.0 -153.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l6.0 0.0a11 11 0 0 0 22 0l6.0 0.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l0.0 6.0a11 11 0 0 0 0 22l0.0 6.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l-6.0 0.0a11 11 0 0 0 -22 0l-6.0 0.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0l0.0 -6.0a11 11 0 0 0 0 -22l0.0 -6.0z" fill="url(#bk)" stroke="url(#bk)" stroke-width="4" stroke-linejoin="round"/></g>
 <g transform="translate(226 266) rotate(-6)">
@@ -30,4 +31,5 @@
 </g></g>
 <g transform="translate(188 306) scale(1.0) translate(-148 -258)"><rect x="74" y="184" width="148" height="148" rx="14" fill="url(#tl)" filter="url(#s3)"/>
 <path d="M119.8 211.0H174.1V227.6H140.4V249.1H170.0V265.9H140.4V288.5H176.2V305.0H119.8Z" fill="#fff"/>
-</g></svg>
+</g></g>
+</svg>
