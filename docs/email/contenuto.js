@@ -61,8 +61,8 @@ module.exports = {
         ["p", "Le stime sono in **sessioni di lavoro** e sono indicative: ogni verifica passa da una build su Windows, che richiede 10-20 minuti."],
         ["table", ["Tappa", "Contenuto", "Stato", "Stima"], [
           ["1. Basi", "Ponte verso il motore, progetto WinUI, build automatica con l'eseguibile", "Completata", "1"],
-          ["2. Lettura", "Finestra Fluent a tre riquadri con la casella di esempio", "In corso", "1-2"],
-          ["3. Posta reale", "Account, password, scrivere, rispondere, inoltrare, allegati, HTML", "Da fare", "2-3"],
+          ["2. Lettura", "Finestra Fluent a tre riquadri con la casella di esempio", "Completata", "1-2"],
+          ["3. Posta reale", "Account, password, scrivere, rispondere, inoltrare, allegati, spostare, notifiche", "In corso", "2-3"],
           ["4. Uso quotidiano", "Comandi completi, categorie, filtri, conversazioni, impostazioni", "Da fare", "3-5"],
           ["5. Il resto", "Calendario, attività, contatti, regole, firme, sicurezza, stampa, PST", "Da fare", "10+"],
         ], [18, 52, 15, 15]],
@@ -107,10 +107,10 @@ module.exports = {
     {
       titolo: "Tappa 2 · Lettura",
       blocchi: [
-        ["stato", "in corso"],
+        ["stato", "completata"],
         ["h2", "Cosa è pronto"],
         ["ul", [
-          "Finestra con sfondo **Mica**, barra del titolo integrata e casella di ricerca dentro.",
+          "Finestra con sfondo **Mica**, barra del titolo integrata e casella di ricerca dentro; si apre **a schermo intero**.",
           "**Riquadro cartelle** con le icone per tipo (Posta in arrivo, Inviata, Bozze, Eliminata…) e il numero dei non letti.",
           "**Elenco dei messaggi**: mittente, oggetto, anteprima, data; i non letti in grassetto con la barra colorata, contrassegno e graffetta degli allegati.",
           "**Riquadro di lettura**: oggetto, foto con le iniziali del mittente, destinatari, data, allegati e testo.",
@@ -121,10 +121,10 @@ module.exports = {
         ["box", "suggerimento", "Build pronta", [
           "Dall'11 dicembre 2026 lo zip **Email-win-x64** contiene `Email.exe`, il motore `mailcraft-host.exe` e le risorse dell'app (`resources.pri`). Se l'avvio non riesce, l'app mostra l'errore e lo salva in `%LOCALAPPDATA%\\Email\\errori.log`.",
         ]],
-        ["h2", "Cosa manca per chiuderla"],
+        ["h2", "Come si è chiusa"],
         ["ul", [
-          "La tua prova sul PC: l'app parte; restano da guardare aspetto, tema chiaro e scuro e ridimensionamento della finestra.",
-          "Le correzioni a quello che non va nella prova.",
+          "Provata sul tuo PC: l'app parte, il tema scuro va bene, i riquadri restano a posto ridimensionando la finestra.",
+          "Unica richiesta: aprirsi a schermo intero, fatto.",
         ]],
         ["h2", "Come provarla"],
         ["ol", [
@@ -144,17 +144,37 @@ module.exports = {
     {
       titolo: "Tappa 3 · Posta reale",
       blocchi: [
-        ["stato", "da fare"],
-        ["p", "La tappa che rende l'app usabile ogni giorno con la tua posta."],
+        ["stato", "in corso"],
+        ["p", "La tappa che rende l'app usabile ogni giorno con la tua posta. È fatta in tre parti, caricate una dopo l'altra."],
+        ["h2", "Account e password"],
         ["ul", [
-          "**Aggiungere un account**: finestra con indirizzo e password e ricerca automatica dei server (IMAP, SMTP, Exchange, JMAP).",
-          "**Password nel Gestore credenziali** di Windows, mai nei file dell'app.",
-          "**Accesso con Microsoft e Google** tramite il browser (OAuth).",
-          "**Sincronizzazione** in background e notifiche di Windows per la posta nuova.",
-          "**Scrivere, rispondere, inoltrare** in una finestra di scrittura, con firma e bozze salvate.",
-          "**Allegati**: aprirli, salvarli, aggiungerli a un messaggio.",
-          "**Messaggi HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
-          "**Spostare** i messaggi tra le cartelle, anche trascinandoli.",
+          "Finestra **Aggiungi account**: nome, indirizzo e password. I server vengono **cercati da soli** dall'indirizzo; se non si trovano, si scrivono nella sezione **Impostazioni server**.",
+          "Prima di salvare, l'app **prova ad accedere** a ogni server: se qualcosa non va, l'errore compare sotto il campo da correggere.",
+          "La password va nel **Gestore credenziali** di Windows, sotto il nome `Email`, mai nei file dell'app.",
+          "Se il server rifiuta la password salvata, compare un avviso con **Accedi di nuovo**.",
+          "Se aggiungi un account mentre sei nella casella di esempio, l'app passa prima alla tua posta.",
+        ]],
+        ["h2", "Scrivere"],
+        ["ul", [
+          "**Nuovo messaggio**, **Rispondi**, **Rispondi a tutti** e **Inoltra** (Ctrl+N, Ctrl+R, Ctrl+F) aprono il riquadro di scrittura al posto di quello di lettura.",
+          "Campi A, Cc, Ccn e Oggetto, testo con il controllo ortografico; quello che scrivi arriva al motore mentre scrivi.",
+          "**Invia** (anche Ctrl+Invio), **Allega**, **Salva bozza** e **Scarta**.",
+          "Prima di inviare l'app chiede conferma se manca l'oggetto, se un indirizzo **somiglia** a uno che conosci senza esserlo, se il testo cita un allegato che non c'è o se molti destinatari vedono gli indirizzi degli altri.",
+          "Gli allegati dei messaggi ricevuti si **aprono** con un clic e si **salvano** con il tasto destro.",
+        ]],
+        ["h2", "Spostare, notifiche, link"],
+        ["ul", [
+          "**Sposta in** nella barra dei comandi, oppure trascina i messaggi su una cartella.",
+          "**Notifiche** di Windows per la posta nuova: cliccandone una si apre il messaggio.",
+          "Indirizzi web e email nel testo diventano **link**, aperti solo se li clicchi.",
+        ]],
+        ["box", "nota", "Accesso con Microsoft e Google", [
+          "L'accesso con il browser (OAuth) richiede un'app registrata presso Microsoft e Google, con un suo codice. Il progetto originale ha i suoi codici, che non sono nel repository. Finché non registri i tuoi, si entra con la password: per Gmail serve una **password per le app**, mentre Outlook.com e Microsoft 365 accettano solo l'accesso con Microsoft.",
+        ]],
+        ["h2", "Cosa manca per chiuderla"],
+        ["ul", [
+          "La build con le tre parti è riuscita; manca la tua prova con un account vero.",
+          "I messaggi in HTML si vedono come testo, con i link cliccabili. La vista formattata (con le immagini esterne caricate solo se lo chiedi) passa alla Tappa 4.",
         ]],
       ],
     },
@@ -164,6 +184,7 @@ module.exports = {
         ["stato", "da fare"],
         ["ul", [
           "Barra dei comandi completa, con i menu Home, Visualizza e Cartella.",
+          "Messaggi **HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
           "**Categorie**, messaggi fissati in alto, **posticipa**, ignora conversazione.",
           "**Filtri** e ordinamento dell'elenco, vista per **conversazioni**, Posta evidenziata e Altra posta.",
           "**Impostazioni**: aspetto, colore di accento, densità, account, firme.",
@@ -192,6 +213,10 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul ramo `winui`, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Notifiche della posta nuova, Sposta in, trascinamento sulle cartelle, link nel testo"],
+          ["11/12/2026", "3", "Scrivere, rispondere, inoltrare, allegati, bozze; conferme prima di inviare"],
+          ["11/12/2026", "3", "Aggiungi account con verifica dei server; password nel Gestore credenziali; Accedi di nuovo"],
+          ["11/12/2026", "2", "Finestra aperta a schermo intero; Tappa 2 completata"],
           ["11/12/2026", "2", "Icona compatta, che riempie il quadrato in Start; icona della barra del titolo a 20 px"],
           ["11/12/2026", "2", "Prima prova sul PC: l'app parte"],
           ["11/12/2026", "2", "Icona dell'app ritagliata sul disegno, più grande in Start"],
