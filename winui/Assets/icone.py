@@ -1,0 +1,35 @@
+"""Le icone dell'app dai suoi SVG, ritagliate sul disegno (senza l'alone delle ombre) e centrate
+in un quadrato, così in Start, sulla barra delle applicazioni e nella barra del titolo il disegno
+riempie lo spazio come quello delle altre app.
+
+    python3 winui/Assets/icone.py
+
+AppIcon.svg   → AppIcon.ico (16-256 px: Email.exe, Start, barra delle applicazioni) e AppIcon.png
+TitleIcon.svg → TitleIcon.png (barra del titolo, mostrata a 20 px: disegnata a 80 per ogni scala)
+Serve rsvg-convert e Pillow."""
+import os, subprocess, tempfile
+from PIL import Image
+
+QUI = os.path.dirname(os.path.abspath(__file__))
+
+def quadrato(svg, margine=0.0):
+    """Il disegno di `svg` in un quadrato, a filo dei suoi bordi più `margine` (frazione del lato)."""
+    with tempfile.TemporaryDirectory() as t:
+        png = os.path.join(t, "a.png")
+        subprocess.run(["rsvg-convert", "-w", "1024", "-h", "1024", svg, "-o", png], check=True)
+        im = Image.open(png).convert("RGBA")
+    l, t_, r, b = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
+    lato = max(r - l, b - t_) * (1 + 2 * margine)
+    cx, cy = (l + r) / 2, (t_ + b) / 2
+    box = [round(cx - lato / 2), round(cy - lato / 2), round(cx + lato / 2), round(cy + lato / 2)]
+    sq = Image.new("RGBA", (box[2] - box[0], box[3] - box[1]))
+    sq.paste(im.crop((max(box[0], 0), max(box[1], 0), min(box[2], 1024), min(box[3], 1024))), (max(0, -box[0]), max(0, -box[1])))
+    return sq
+
+app = quadrato(os.path.join(QUI, "AppIcon.svg"), 0.01)
+misure = [16, 20, 24, 32, 40, 48, 64, 256]
+imgs = [app.resize((s, s), Image.LANCZOS) for s in misure]
+imgs[-1].save(os.path.join(QUI, "AppIcon.ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
+app.resize((48, 48), Image.LANCZOS).save(os.path.join(QUI, "AppIcon.png"))
+quadrato(os.path.join(QUI, "TitleIcon.svg"), 0.0).resize((80, 80), Image.LANCZOS).save(os.path.join(QUI, "TitleIcon.png"))
+print("icone rifatte in", QUI)

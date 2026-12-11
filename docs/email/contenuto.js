@@ -99,7 +99,8 @@ module.exports = {
           ["Errori nel codice generato", "Il codice che WinUI genera per `x:Bind` non sa gestire le proprietà `init` e `required`", "Proprietà assegnate dal costruttore"],
           ["Risorse `.pri` non create", "Il comando `dotnet` non ha gli strumenti di Visual Studio che creano le risorse dell'app", "Compilazione con l'MSBuild di Visual Studio"],
           ["`Email.exe` si chiudeva subito", "Nello zip mancavano le risorse con la finestra compilata: per un'app senza installazione vanno attivate con `EnableMsixTooling`", "Impostazione attivata; la build ora si ferma se le risorse mancano"],
-          ["Icona piccola in Start", "Il disegno lasciava molto margine trasparente intorno", "Icona ritagliata sul disegno, con un filo di margine"],
+          ["Icona piccola in Start", "Il disegno è più largo che alto e lasciava margine trasparente intorno", "Variante compatta del disegno, ritagliata a filo (`winui/Assets/icone.py`)"],
+          ["Icona piccola nel titolo", "Margine dell'SVG e misura di 16 px", "Ritagliata a filo e mostrata a 20 px"],
         ], [24, 40, 36]],
       ],
     },
@@ -122,7 +123,7 @@ module.exports = {
         ]],
         ["h2", "Cosa manca per chiuderla"],
         ["ul", [
-          "La tua prova sul PC: avvio, aspetto, tema chiaro e scuro, ridimensionamento della finestra.",
+          "La tua prova sul PC: l'app parte; restano da guardare aspetto, tema chiaro e scuro e ridimensionamento della finestra.",
           "Le correzioni a quello che non va nella prova.",
         ]],
         ["h2", "Come provarla"],
@@ -191,6 +192,8 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul ramo `winui`, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "2", "Icona compatta, che riempie il quadrato in Start; icona della barra del titolo a 20 px"],
+          ["11/12/2026", "2", "Prima prova sul PC: l'app parte"],
           ["11/12/2026", "2", "Icona dell'app ritagliata sul disegno, più grande in Start"],
           ["11/12/2026", "2", "Risorse dell'app incluse nello zip; errori di avvio mostrati e salvati in un file"],
           ["11/12/2026", "—", "Questa guida delle tappe, in Word, e lo script che la rigenera"],
