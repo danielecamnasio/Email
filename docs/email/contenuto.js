@@ -166,7 +166,7 @@ module.exports = {
         ]],
         ["h2", "Spostare, notifiche, link"],
         ["ul", [
-          "**Sposta in** nella barra dei comandi, oppure trascina i messaggi su una cartella.",
+          "**Sposta in** nella barra multifunzione (scheda Home), oppure trascina i messaggi su una cartella.",
           "**Notifiche** di Windows per la posta nuova: cliccandone una si apre il messaggio.",
           "Indirizzi web e email nel testo diventano **link**, aperti solo se li clicchi.",
         ]],
@@ -186,7 +186,7 @@ module.exports = {
       blocchi: [
         ["stato", "da fare"],
         ["ul", [
-          "Barra dei comandi completa, con i menu Home, Visualizza e Cartella.",
+          "Barra multifunzione completa: alle schede Home, Invia/ricevi e Account si aggiungono Visualizza e Cartella.",
           "Messaggi **HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
           "**Categorie**, messaggi fissati in alto, **posticipa**, ignora conversazione.",
           "**Filtri** e ordinamento dell'elenco, vista per **conversazioni**, Posta evidenziata e Altra posta.",
@@ -216,6 +216,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Barra multifunzione con schede (Home, Invia/ricevi, Account) e gruppi di comandi"],
           ["11/12/2026", "3", "Clic destro sul nome di un account: Invia/ricevi e Rimuovi account"],
           ["11/12/2026", "3", "Il riquadro di scrittura non si sovrappone più al messaggio aperto; date in italiano"],
           ["11/12/2026", "3", "Prima prova con un account vero: Gmail si collega"],

@@ -544,6 +544,19 @@ public sealed partial class MainWindow : Window
 
     // ---- Accounts ----
 
+    /// <summary>A ribbon tab chosen: its panel of commands shows.</summary>
+    private void RibbonTabs_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        // Chosen as the window is built, before the panels are.
+        if (RibbonHome is null || RibbonSync is null || RibbonAccount is null) { return; }
+        var tab = sender.SelectedItem?.Tag as string;
+        foreach (var panel in new[] { RibbonHome, RibbonSync, RibbonAccount })
+        {
+            panel.Visibility = panel.Name == tab ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+
+
     /// <summary>The account a menu item of an account's heading is for.</summary>
     private FolderItem? AccountOf(object sender) =>
         sender is FrameworkElement { DataContext: FolderItem f } ? f
@@ -556,7 +569,26 @@ public sealed partial class MainWindow : Window
 
     private async void AccountRemove_Click(object sender, RoutedEventArgs e)
     {
-        if (AccountOf(sender) is not { } a || _host is null) { return; }
+        if (AccountOf(sender) is { } a) { await RemoveAccount(a); }
+    }
+
+    /// <summary>The ribbon's Remove account: the account of the folder open.</summary>
+    private async void RibbonRemoveAccount_Click(object sender, RoutedEventArgs e)
+    {
+        var open = FolderList.SelectedItem as FolderItem;
+        var a = Folders.FirstOrDefault(f => f.IsHeader && f.Account == open?.Account)
+            ?? (Folders.Count(f => f.IsHeader) == 1 ? Folders.First(f => f.IsHeader) : null);
+        if (a is null)
+        {
+            Say("Apri una cartella dell'account da rimuovere, oppure fai clic destro sul nome dell'account.", false);
+            return;
+        }
+        await RemoveAccount(a);
+    }
+
+    private async Task RemoveAccount(FolderItem a)
+    {
+        if (_host is null) { return; }
         // Removing can't be undone: it's asked first (the mail on the server stays).
         var yes = await Confirm("Rimuovere l'account?",
             $"L'account {a.Name} e la sua posta scaricata verranno tolti da Email, insieme alla password salvata. " +

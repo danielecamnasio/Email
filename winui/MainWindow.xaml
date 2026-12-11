@@ -11,6 +11,55 @@
     </Window.SystemBackdrop>
 
     <Grid>
+        <Grid.Resources>
+            <!-- The ribbon's look: the panel under the tabs, its large and small buttons, the group names. -->
+            <Style x:Key="RibbonPanel" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource LayerFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="4,6,4,4" />
+                <Setter Property="Height" Value="104" />
+            </Style>
+            <Style x:Key="RibbonBig" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Padding" Value="8,6,8,6" />
+                <Setter Property="MinWidth" Value="64" />
+                <Setter Property="MaxWidth" Value="104" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Top" />
+            </Style>
+            <Style x:Key="RibbonDrop" TargetType="DropDownButton" BasedOn="{StaticResource DefaultDropDownButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Padding" Value="8,6,4,6" />
+                <Setter Property="VerticalAlignment" Value="Stretch" />
+            </Style>
+            <Style x:Key="RibbonSmall" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="Padding" Value="6,2,8,2" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Left" />
+            </Style>
+            <Style x:Key="RibbonLabel" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="TextWrapping" Value="WrapWholeWords" />
+                <Setter Property="MaxLines" Value="2" />
+            </Style>
+            <Style x:Key="RibbonGroupName" TargetType="TextBlock" BasedOn="{StaticResource CaptionTextBlockStyle}">
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <Style x:Key="RibbonDivider" TargetType="Rectangle">
+                <Setter Property="Width" Value="1" />
+                <Setter Property="Margin" Value="0,4,0,4" />
+                <Setter Property="Fill" Value="{ThemeResource DividerStrokeColorDefaultBrush}" />
+            </Style>
+        </Grid.Resources>
         <Grid.RowDefinitions>
             <RowDefinition Height="48" />
             <RowDefinition Height="Auto" />
@@ -33,38 +82,129 @@
                             PlaceholderText="Cerca" QueryIcon="Find" QuerySubmitted="Search_QuerySubmitted" TextChanged="Search_TextChanged" />
         </Grid>
 
-        <!-- The commands for the selected mail. -->
-        <CommandBar Grid.Row="1" x:Name="Commands" DefaultLabelPosition="Right" HorizontalAlignment="Left" Margin="8,0,0,0" IsOpen="False">
-            <AppBarButton Icon="Mail" Label="Nuovo messaggio" Tag="mail.new" Click="Command_Click" ToolTipService.ToolTip="Nuovo messaggio (Ctrl+N)">
-                <AppBarButton.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></AppBarButton.KeyboardAccelerators>
-            </AppBarButton>
-            <AppBarButton Icon="MailReply" Label="Rispondi" Tag="mail.reply" Click="Command_Click" ToolTipService.ToolTip="Rispondi (Ctrl+R)">
-                <AppBarButton.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="R" /></AppBarButton.KeyboardAccelerators>
-            </AppBarButton>
-            <AppBarButton Icon="MailReplyAll" Label="Rispondi a tutti" Tag="mail.replyAll" Click="Command_Click" />
-            <AppBarButton Icon="MailForward" Label="Inoltra" Tag="mail.forward" Click="Command_Click" ToolTipService.ToolTip="Inoltra (Ctrl+F)">
-                <AppBarButton.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="F" /></AppBarButton.KeyboardAccelerators>
-            </AppBarButton>
-            <AppBarSeparator />
-            <AppBarButton Icon="Delete" Label="Elimina" Tag="mail.delete" Click="Command_Click" ToolTipService.ToolTip="Elimina (Canc)" />
-            <AppBarButton Label="Sposta in" x:Name="MoveButton">
-                <AppBarButton.Icon><FontIcon Glyph="&#xE8DE;" /></AppBarButton.Icon>
-                <AppBarButton.Flyout>
-                    <MenuFlyout x:Name="MoveMenu" Opening="MoveMenu_Opening" Placement="Bottom" />
-                </AppBarButton.Flyout>
-            </AppBarButton>
-            <AppBarButton Label="Archivia" Tag="mail.archive" Click="Command_Click">
-                <AppBarButton.Icon><FontIcon Glyph="&#xE7B8;" /></AppBarButton.Icon>
-            </AppBarButton>
-            <AppBarSeparator />
-            <AppBarButton Icon="Read" Label="Letto / non letto" Tag="mail.toggleRead" Click="Command_Click" ToolTipService.ToolTip="Letto / non letto (Ctrl+Q)" />
-            <AppBarButton Icon="Flag" Label="Contrassegna" Tag="mail.flag" Click="Command_Click" />
-            <AppBarSeparator />
-            <AppBarButton Icon="Undo" Label="Annulla" Tag="edit.undo" Click="Command_Click" x:Name="UndoButton" ToolTipService.ToolTip="Annulla (Ctrl+Z)" />
-            <AppBarButton Icon="Sync" Label="Invia/ricevi" Tag="mail.sync" Click="Command_Click" />
-            <AppBarSeparator />
-            <AppBarButton Icon="AddFriend" Label="Aggiungi account" Click="AddAccount_Click" />
-        </CommandBar>
+        <!-- The ribbon: tabs, and under them the commands in named groups. -->
+        <StackPanel Grid.Row="1" Margin="8,0,8,0">
+            <SelectorBar x:Name="RibbonTabs" SelectionChanged="RibbonTabs_SelectionChanged">
+                <SelectorBarItem Text="Home" Tag="RibbonHome" IsSelected="True" />
+                <SelectorBarItem Text="Invia/ricevi" Tag="RibbonSync" />
+                <SelectorBarItem Text="Account" Tag="RibbonAccount" />
+            </SelectorBar>
+            <Border Style="{StaticResource RibbonPanel}">
+                <Grid>
+                <StackPanel x:Name="RibbonHome" Orientation="Horizontal" Spacing="4">
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.new" Click="Command_Click" ToolTipService.ToolTip="Nuovo messaggio (Ctrl+N)">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE715;" FontSize="24" /><TextBlock Text="Nuovo messaggio" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></Button.KeyboardAccelerators>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Nuovo" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.delete" Click="Command_Click" ToolTipService.ToolTip="Elimina (Canc)">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE74D;" FontSize="24" /><TextBlock Text="Elimina" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.archive" Click="Command_Click" ToolTipService.ToolTip="Archivia">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7B8;" FontSize="24" /><TextBlock Text="Archivia" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Elimina" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <StackPanel VerticalAlignment="Center" Spacing="0">
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.reply" Click="Command_Click" ToolTipService.ToolTip="Rispondi (Ctrl+R)">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8CA;" FontSize="16" /><TextBlock Text="Rispondi" VerticalAlignment="Center" /></StackPanel>
+                                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="R" /></Button.KeyboardAccelerators>
+                                </Button>
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.replyAll" Click="Command_Click" ToolTipService.ToolTip="Rispondi a tutti">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8C2;" FontSize="16" /><TextBlock Text="Rispondi a tutti" VerticalAlignment="Center" /></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.forward" Click="Command_Click" ToolTipService.ToolTip="Inoltra (Ctrl+F)">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE89C;" FontSize="16" /><TextBlock Text="Inoltra" VerticalAlignment="Center" /></StackPanel>
+                                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="F" /></Button.KeyboardAccelerators>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Rispondi" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <DropDownButton x:Name="MoveButton" Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Sposta in un'altra cartella">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8DE;" FontSize="24" /><TextBlock Text="Sposta in" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout x:Name="MoveMenu" Opening="MoveMenu_Opening" Placement="Bottom" />
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Sposta" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <StackPanel VerticalAlignment="Center" Spacing="0">
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.toggleRead" Click="Command_Click" ToolTipService.ToolTip="Letto / non letto (Ctrl+Q)">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8C3;" FontSize="16" /><TextBlock Text="Letto / non letto" VerticalAlignment="Center" /></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.flag" Click="Command_Click" ToolTipService.ToolTip="Contrassegna">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7C1;" FontSize="16" /><TextBlock Text="Contrassegna" VerticalAlignment="Center" /></StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Contrassegni" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Tag="edit.undo" x:Name="UndoButton" Click="Command_Click" ToolTipService.ToolTip="Annulla (Ctrl+Z)">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7A7;" FontSize="24" /><TextBlock Text="Annulla" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Annulla" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                </StackPanel>
+                <StackPanel x:Name="RibbonSync" Orientation="Horizontal" Spacing="4" Visibility="Collapsed">
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.sync" Click="Command_Click" ToolTipService.ToolTip="Invia/ricevi tutte le cartelle">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE895;" FontSize="24" /><TextBlock Text="Invia/ricevi tutte le cartelle" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Invia e ricevi" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                </StackPanel>
+                <StackPanel x:Name="RibbonAccount" Orientation="Horizontal" Spacing="4" Visibility="Collapsed">
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Click="AddAccount_Click" ToolTipService.ToolTip="Aggiungi account">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8FA;" FontSize="24" /><TextBlock Text="Aggiungi account" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RibbonBig}" Click="RibbonRemoveAccount_Click" ToolTipService.ToolTip="Rimuovi l'account della cartella aperta">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8F8;" FontSize="24" /><TextBlock Text="Rimuovi account" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Account" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
 
         <!-- Folders, messages, the open message. -->
         <Grid Grid.Row="2" Margin="8,4,8,8" ColumnSpacing="4">
