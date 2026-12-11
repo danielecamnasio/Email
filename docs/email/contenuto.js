@@ -225,6 +225,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "5", "Gmail, iCloud e Yahoo portano anche calendario e contatti; barra dei moduli: Posta, Persone, Calendario, Attività"],
           ["11/12/2026", "5", "Barra dei moduli a sinistra con le icone colorate; messaggi \"non disponibile\" in italiano"],
           ["11/12/2026", "5", "Icone di Calendario e Persone; avvio con --calendario, --persone, --nuovo; una sola finestra; jump list"],
           ["11/12/2026", "5", "Regole, stampa in PDF, file PST e OST, S/MIME e OpenPGP"],

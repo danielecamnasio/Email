@@ -107,10 +107,10 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 
 | Provider | Come si accede |
 |---|---|
-| Gmail (`gmail.com`, `googlemail.com`) | Con una **password per le app** (serve la verifica in due passaggi): si crea su `myaccount.google.com/apppasswords`; server riconosciuti subito |
+| Gmail (`gmail.com`, `googlemail.com`) | Con una **password per le app** (serve la verifica in due passaggi): si crea su `myaccount.google.com/apppasswords`; server riconosciuti subito; calendario e contatti tramite i server CalDAV e CardDAV di Google (da verificare con la password per le app) |
 | Libero Mail (`libero.it`, `iol.it`, `inwind.it`, `blu.it`, `giallo.it`) | Con la password dell'account; server riconosciuti subito |
-| Yahoo Mail (`yahoo.com`, `yahoo.it`, `ymail.com`, `rocketmail.com`) | Con una **password per le app**, da creare nelle impostazioni di sicurezza di Yahoo; server riconosciuti subito |
-| iCloud Mail (`icloud.com`, `me.com`, `mac.com`) | Con una **password specifica per le app**, da creare nelle impostazioni del tuo account Apple; server riconosciuti subito |
+| Yahoo Mail (`yahoo.com`, `yahoo.it`, `ymail.com`, `rocketmail.com`) | Con una **password per le app**, da creare nelle impostazioni di sicurezza di Yahoo; server riconosciuti subito, con calendario e contatti |
+| iCloud Mail (`icloud.com`, `me.com`, `mac.com`) | Con una **password specifica per le app**, da creare nelle impostazioni del tuo account Apple; server riconosciuti subito, con calendario e contatti |
 | Aruba, Tiscali, domini propri e altri IMAP | Con la password dell'account; server cercati in rete |
 | Outlook.com, Hotmail, Microsoft 365 | Serve l'accesso con Microsoft (OAuth): non ancora disponibile in questa build, perché richiede un'app registrata presso Microsoft |
 

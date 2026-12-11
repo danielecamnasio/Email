@@ -189,7 +189,17 @@ impl Worker {
     /// those found from the account's address; signed in with their own user name, the mail's password,
     /// or an OAuth Bearer token (Google).
     fn dav_pass(&mut self) -> Result<()> {
-        let given = self.acc.dav.clone().unwrap_or_default();
+        // A known mail service's calendar and contacts servers (iCloud, Yahoo, Gmail) where none
+        // was given: an account added before they were known has them too.
+        let mut given = self.acc.dav.clone().unwrap_or_default();
+        if given.caldav.trim().is_empty()
+            && given.carddav.trim().is_empty()
+            && given.username.is_none()
+            && self.acc.oauth.is_none()
+            && let Some(known) = mailcraft_model::AccountConfig::known(&self.acc.email).and_then(|(c, _)| c.dav)
+        {
+            given = known;
+        }
         let pim = self.pim_taken_in();
         let dav = self.dav_client()?;
         let host = self.acc.pop.as_ref().map_or(self.acc.imap.host.as_str(), |p| p.host.as_str());

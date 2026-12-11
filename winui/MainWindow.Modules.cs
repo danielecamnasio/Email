@@ -11,8 +11,8 @@ public sealed partial class MainWindow
     private static readonly (string Id, string Glyph, string Label, string? Picture)[] Modules =
     [
         ("mail", "\uE715", "Posta", "MailRail.png"),
-        ("calendar", "\uE787", "Calendario", "CalendarRail.png"),
         ("people", "\uE716", "Persone", "PeopleRail.png"),
+        ("calendar", "\uE787", "Calendario", "CalendarRail.png"),
         ("tasks", "\uE9D5", "Attività", null),
     ];
 
