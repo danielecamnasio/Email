@@ -20,6 +20,7 @@ public sealed partial class MainWindow : Window
     public ObservableCollection<FolderItem> Folders { get; } = new();
     public ObservableCollection<MessageRow> Messages { get; } = new();
     private ObservableCollection<AttachmentItem> Attachments { get; } = new();
+    private ObservableCollection<AttachmentItem> ComposeFiles { get; } = new();
 
     private HostClient? _host;
     private readonly DispatcherQueue _ui;
@@ -45,6 +46,11 @@ public sealed partial class MainWindow : Window
             presenter.Maximize();
         }
         ReadAttachments.ItemsSource = Attachments;
+        ComposeAttachments.ItemsSource = ComposeFiles;
+        _composeTimer = _ui.CreateTimer();
+        _composeTimer.Interval = TimeSpan.FromMilliseconds(700);
+        _composeTimer.IsRepeating = false;
+        _composeTimer.Tick += async (_, _) => await SyncCompose();
         Closed += async (_, _) => { if (_host is not null) { await _host.DisposeAsync(); } };
         _ = StartEngine();
     }
@@ -123,6 +129,7 @@ public sealed partial class MainWindow : Window
         {
             _filling = false;
         }
+        ShowCompose(state["compose"]);
         await ShowReading(state["reading"]?["key"]?.GetValue<string>());
     }
 
@@ -239,7 +246,7 @@ public sealed partial class MainWindow : Window
         foreach (var a in m["attachments"]?.AsArray() ?? new JsonArray())
         {
             if (a is null) { continue; }
-            Attachments.Add(new AttachmentItem(a["name"]?.GetValue<string>() ?? "", Size(a["size"]?.GetValue<long>() ?? 0)));
+            Attachments.Add(new AttachmentItem(a["name"]?.GetValue<string>() ?? "", Size(a["size"]?.GetValue<long>() ?? 0), Attachments.Count));
         }
         NothingOpen.Visibility = Visibility.Collapsed;
         ReadingPane.Visibility = Visibility.Visible;
@@ -379,6 +386,221 @@ public sealed partial class MainWindow : Window
         Folders.Clear();
         Messages.Clear();
         await StartEngine();
+    }
+
+    // ---- Writing ----
+
+    /// <summary>The message being written that the fields show, by the engine's id.</summary>
+    private long? _composeId;
+    /// <summary>Set while the fields are filled from the engine, so that isn't sent back.</summary>
+    private bool _fillingCompose;
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer _composeTimer = null!;
+
+    private void ShowCompose(JsonNode? c)
+    {
+        if (c is null)
+        {
+            _composeId = null;
+            ComposePane.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var id = c["id"]?.GetValue<long>() ?? 0;
+        if (id != _composeId)
+        {
+            // Another message being written: its fields. While one is written, what's typed stays.
+            _composeId = id;
+            _fillingCompose = true;
+            ComposeTo.Text = c["to"]?.GetValue<string>() ?? "";
+            ComposeCc.Text = c["cc"]?.GetValue<string>() ?? "";
+            ComposeBcc.Text = c["bcc"]?.GetValue<string>() ?? "";
+            ComposeSubject.Text = c["subject"]?.GetValue<string>() ?? "";
+            ComposeBody.Text = c["body"]?.GetValue<string>() ?? "";
+            var bcc = (c["showBcc"]?.GetValue<bool>() ?? false) || ComposeBcc.Text.Length > 0;
+            ComposeBcc.Visibility = bcc ? Visibility.Visible : Visibility.Collapsed;
+            ShowBcc.Visibility = bcc ? Visibility.Collapsed : Visibility.Visible;
+            _fillingCompose = false;
+            ComposePane.Visibility = Visibility.Visible;
+            // A reply starts in its text; a new message in To.
+            (c["mode"] is null ? ComposeTo : ComposeBody).Focus(FocusState.Programmatic);
+            if (c["mode"] is not null) { ComposeBody.SelectionStart = 0; }
+        }
+        ComposeFiles.Clear();
+        foreach (var a in c["attachments"]?.AsArray() ?? new JsonArray())
+        {
+            ComposeFiles.Add(new AttachmentItem(a?["name"]?.GetValue<string>() ?? "", Size(a?["size"]?.GetValue<long>() ?? 0), ComposeFiles.Count));
+        }
+        var sending = c["sending"]?.GetValue<bool>() ?? false;
+        SendButton.IsEnabled = !sending;
+        ComposeInfo.Text = c["error"]?.GetValue<string>() is { Length: > 0 } err ? "Invio non riuscito: " + err
+            : sending ? "Invio in corso…"
+            : (c["saved"]?.GetValue<bool>() ?? false) ? "Bozza salvata" : "";
+    }
+
+    private void Compose_Changed(object sender, TextChangedEventArgs e)
+    {
+        if (_fillingCompose || _composeId is null) { return; }
+        _composeTimer.Stop();
+        _composeTimer.Start();
+    }
+
+    /// <summary>What's typed, to the engine's message being written.</summary>
+    private async Task SyncCompose()
+    {
+        _composeTimer.Stop();
+        if (_host is null || _composeId is null) { return; }
+        try
+        {
+            await _host.Run("compose.update", new JsonObject
+            {
+                ["to"] = ComposeTo.Text, ["cc"] = ComposeCc.Text, ["bcc"] = ComposeBcc.Text,
+                ["subject"] = ComposeSubject.Text, ["body"] = ComposeBody.Text,
+            });
+        }
+        catch (EngineException e)
+        {
+            Say(e.Message, true);
+        }
+    }
+
+    private void ShowBcc_Click(object sender, RoutedEventArgs e)
+    {
+        ComposeBcc.Visibility = Visibility.Visible;
+        ShowBcc.Visibility = Visibility.Collapsed;
+        ComposeBcc.Focus(FocusState.Programmatic);
+    }
+
+    private async void ComposeBody_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
+            .HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
+        if (ctrl && e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            await Send();
+        }
+    }
+
+    private async void Send_Click(object sender, RoutedEventArgs e) => await Send();
+
+    private async Task Send()
+    {
+        if (_host is null) { return; }
+        await SyncCompose();
+        var parameters = new JsonObject();
+        if (ComposeSubject.Text.Trim().Length == 0)
+        {
+            if (!await Confirm("Messaggio senza oggetto", "Vuoi inviarlo comunque?", "Invia")) { return; }
+            parameters["allowEmptySubject"] = true;
+        }
+        try
+        {
+            var answer = await _host.Run("compose.send", parameters);
+            if (answer?["check"] is JsonArray checks && checks.Count > 0)
+            {
+                var why = string.Join("\n", checks.Select(CheckText));
+                if (!await Confirm("Controlla prima di inviare", why + "\n\nVuoi inviarlo comunque?", "Invia")) { return; }
+                parameters["checked"] = true;
+                await _host.Run("compose.send", parameters);
+            }
+        }
+        catch (EngineException e)
+        {
+            Say(e.Message.Contains("recipient") ? "Aggiungi almeno un destinatario." : e.Message, true);
+        }
+        await Refresh();
+    }
+
+    /// <summary>What a held message's check says, in words.</summary>
+    private static string CheckText(JsonNode? c) => c?["kind"]?.GetValue<string>() switch
+    {
+        "lookalike" => $"• {c["address"]?.GetValue<string>()} somiglia a {c["like"]?.GetValue<string>()}, ma non è lo stesso indirizzo.",
+        "exposed" => $"• {c["count"]?.GetValue<int>()} destinatari vedranno gli indirizzi degli altri: puoi metterli in Ccn.",
+        "noAttachment" => $"• Il testo parla di un allegato («{c["word"]?.GetValue<string>()}»), ma non c'è nessun file allegato.",
+        _ => "• " + c?.ToJsonString(),
+    };
+
+    private async Task<bool> Confirm(string title, string text, string yes)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = title,
+            Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = yes,
+            CloseButtonText = "Annulla",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = Content.XamlRoot,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    private async void Attach_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker();
+        picker.FileTypeFilter.Add("*");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+        var files = await picker.PickMultipleFilesAsync();
+        foreach (var f in files)
+        {
+            await Run("compose.attach", new JsonObject { ["path"] = f.Path });
+        }
+    }
+
+    private async void RemoveAttachment_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: int index })
+        {
+            await Run("compose.removeAttachment", new JsonObject { ["index"] = index });
+        }
+    }
+
+    private async void SaveDraft_Click(object sender, RoutedEventArgs e)
+    {
+        await SyncCompose();
+        await Run("compose.saveDraft");
+    }
+
+    private async void Discard_Click(object sender, RoutedEventArgs e)
+    {
+        if (!await Confirm("Scartare il messaggio?", "Quello che hai scritto andrà perso.", "Scarta")) { return; }
+        _composeTimer.Stop();
+        await Run("compose.discard");
+    }
+
+    // ---- The open message's attachments ----
+
+    private async void OpenAttachment_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: int index } || index >= Attachments.Count) { return; }
+        var folder = Path.Combine(Path.GetTempPath(), "Email");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, SafeName(Attachments[index].Name));
+        await Run("attachment.save", new JsonObject { ["index"] = index, ["path"] = path, ["open"] = true });
+        if (File.Exists(path))
+        {
+            await Launcher.LaunchFileAsync(await Windows.Storage.StorageFile.GetFileFromPathAsync(path));
+        }
+    }
+
+    private async void SaveAttachment_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: int index } || index >= Attachments.Count) { return; }
+        var name = SafeName(Attachments[index].Name);
+        var picker = new Windows.Storage.Pickers.FileSavePicker { SuggestedFileName = Path.GetFileNameWithoutExtension(name) };
+        var ext = Path.GetExtension(name);
+        picker.FileTypeChoices.Add(ext.Length > 0 ? ext.TrimStart('.').ToUpperInvariant() : "File", new List<string> { ext.Length > 0 ? ext : "." });
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
+        if (await picker.PickSaveFileAsync() is { } file)
+        {
+            await Run("attachment.save", new JsonObject { ["index"] = index, ["path"] = file.Path });
+            Say($"Salvato in {file.Path}", false);
+        }
+    }
+
+    /// <summary>A file name with nothing a path could be made of.</summary>
+    private static string SafeName(string name)
+    {
+        var clean = new string(name.Select(ch => Path.GetInvalidFileNameChars().Contains(ch) ? '_' : ch).ToArray()).Trim();
+        return clean.Length == 0 ? "allegato" : clean;
     }
 
     // ---- Accounts ----

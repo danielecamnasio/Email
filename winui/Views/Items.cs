@@ -101,5 +101,6 @@ public sealed class MessageRow(string key) : Bindable
     }
 }
 
-/// <summary>An attachment of the open message.</summary>
-public sealed record AttachmentItem(string Name, string Size);
+/// <summary>An attachment of the open message, or of the one being written: its place in the
+/// message's list is how the engine names it.</summary>
+public sealed record AttachmentItem(string Name, string Size, int Index);

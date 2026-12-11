@@ -106,4 +106,22 @@ mod tests {
         assert!(read["ok"]["subject"].is_string(), "{read}");
         let _ = std::fs::remove_dir_all(dir);
     }
+
+    #[test]
+    fn a_reply_is_written_through_the_state() {
+        let (mut s, dir) = sample();
+        let st = answer(&mut s, r#"{"id":1,"method":"state"}"#);
+        let key = st["ok"]["rows"][0]["key"].as_str().unwrap_or_default().to_string();
+        answer(&mut s, &json!({"id": 2, "method": "run", "command": "list.open", "params": {"key": key}}).to_string());
+        let r = answer(&mut s, r#"{"id":3,"method":"run","command":"mail.reply"}"#);
+        assert!(r.get("ok").is_some(), "{r}");
+        let up = answer(&mut s, r#"{"id":4,"method":"run","command":"compose.update","params":{"body":"Grazie!"}}"#);
+        assert!(up.get("ok").is_some(), "{up}");
+        let st = answer(&mut s, r#"{"id":5,"method":"state"}"#);
+        let c = &st["ok"]["compose"];
+        assert_eq!(c["mode"], "reply", "{c}");
+        assert!(c["to"].as_str().is_some_and(|t| !t.is_empty()), "{c}");
+        assert!(c["body"].as_str().is_some_and(|b| b.starts_with("Grazie!")), "{c}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

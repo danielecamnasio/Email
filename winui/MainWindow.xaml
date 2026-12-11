@@ -35,6 +35,17 @@
 
         <!-- The commands for the selected mail. -->
         <CommandBar Grid.Row="1" x:Name="Commands" DefaultLabelPosition="Right" HorizontalAlignment="Left" Margin="8,0,0,0" IsOpen="False">
+            <AppBarButton Icon="Mail" Label="Nuovo messaggio" Tag="mail.new" Click="Command_Click" ToolTipService.ToolTip="Nuovo messaggio (Ctrl+N)">
+                <AppBarButton.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></AppBarButton.KeyboardAccelerators>
+            </AppBarButton>
+            <AppBarButton Icon="MailReply" Label="Rispondi" Tag="mail.reply" Click="Command_Click" ToolTipService.ToolTip="Rispondi (Ctrl+R)">
+                <AppBarButton.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="R" /></AppBarButton.KeyboardAccelerators>
+            </AppBarButton>
+            <AppBarButton Icon="MailReplyAll" Label="Rispondi a tutti" Tag="mail.replyAll" Click="Command_Click" />
+            <AppBarButton Icon="MailForward" Label="Inoltra" Tag="mail.forward" Click="Command_Click" ToolTipService.ToolTip="Inoltra (Ctrl+F)">
+                <AppBarButton.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="F" /></AppBarButton.KeyboardAccelerators>
+            </AppBarButton>
+            <AppBarSeparator />
             <AppBarButton Icon="Delete" Label="Elimina" Tag="mail.delete" Click="Command_Click" ToolTipService.ToolTip="Elimina (Canc)" />
             <AppBarButton Label="Archivia" Tag="mail.archive" Click="Command_Click">
                 <AppBarButton.Icon><FontIcon Glyph="&#xE7B8;" /></AppBarButton.Icon>
@@ -162,14 +173,20 @@
                             </ItemsRepeater.Layout>
                             <ItemsRepeater.ItemTemplate>
                                 <DataTemplate x:DataType="views:AttachmentItem">
-                                    <Border Background="{ThemeResource ControlFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                            BorderThickness="1" CornerRadius="4" Padding="10,6">
+                                    <Button Tag="{x:Bind Index}" Click="OpenAttachment_Click" Padding="10,6"
+                                            ToolTipService.ToolTip="Apri (tasto destro per salvare)">
+                                        <Button.ContextFlyout>
+                                            <MenuFlyout>
+                                                <MenuFlyoutItem Text="Apri" Tag="{x:Bind Index}" Click="OpenAttachment_Click" />
+                                                <MenuFlyoutItem Text="Salva con nome…" Tag="{x:Bind Index}" Click="SaveAttachment_Click" />
+                                            </MenuFlyout>
+                                        </Button.ContextFlyout>
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <FontIcon Glyph="&#xE723;" FontSize="14" />
                                             <TextBlock Text="{x:Bind Name}" />
                                             <TextBlock Text="{x:Bind Size}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                         </StackPanel>
-                                    </Border>
+                                    </Button>
                                 </DataTemplate>
                             </ItemsRepeater.ItemTemplate>
                         </ItemsRepeater>
@@ -177,6 +194,82 @@
                         <TextBlock x:Name="ReadBody" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                     </StackPanel>
                 </ScrollViewer>
+
+                <!-- Writing a message: in place of the reading pane, as Outlook does. -->
+                <Grid x:Name="ComposePane" Visibility="Collapsed" Padding="16,12,16,16" RowSpacing="8"
+                      Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="SendButton" Style="{StaticResource AccentButtonStyle}" Click="Send_Click" ToolTipService.ToolTip="Invia (Ctrl+Invio)">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE724;" FontSize="14" />
+                                <TextBlock Text="Invia" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="Attach_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE723;" FontSize="14" />
+                                <TextBlock Text="Allega" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="SaveDraft_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE74E;" FontSize="14" />
+                                <TextBlock Text="Salva bozza" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="Discard_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                                <TextBlock Text="Scarta" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel Grid.Row="1" Spacing="6">
+                        <TextBox x:Name="ComposeTo" Header="A" TextChanged="Compose_Changed" />
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ComposeCc" Header="Cc" TextChanged="Compose_Changed" />
+                            <HyperlinkButton x:Name="ShowBcc" Grid.Column="1" Content="Ccn" VerticalAlignment="Bottom" Click="ShowBcc_Click" />
+                        </Grid>
+                        <TextBox x:Name="ComposeBcc" Header="Ccn" Visibility="Collapsed" TextChanged="Compose_Changed" />
+                        <TextBox x:Name="ComposeSubject" Header="Oggetto" TextChanged="Compose_Changed" />
+                    </StackPanel>
+                    <ItemsRepeater x:Name="ComposeAttachments" Grid.Row="2">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Orientation="Horizontal" Spacing="8" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="views:AttachmentItem">
+                                <Border Background="{ThemeResource ControlFillColorDefaultBrush}" BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
+                                        BorderThickness="1" CornerRadius="4" Padding="10,2,2,2">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon Glyph="&#xE723;" FontSize="14" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind Name}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind Size}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                                        <Button Tag="{x:Bind Index}" Click="RemoveAttachment_Click" Background="Transparent" BorderThickness="0" Padding="6"
+                                                ToolTipService.ToolTip="Togli l'allegato">
+                                            <FontIcon Glyph="&#xE711;" FontSize="10" />
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                    <TextBox x:Name="ComposeBody" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" IsSpellCheckEnabled="True"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" TextChanged="Compose_Changed" KeyDown="ComposeBody_KeyDown" />
+                    <TextBlock x:Name="ComposeInfo" Grid.Row="4" Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Grid>
             </Grid>
         </Grid>
 

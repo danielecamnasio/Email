@@ -14,8 +14,9 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
     let accounts = s.run("account.list", &json!({})).unwrap_or_else(|_| json!([]));
     let rows: Vec<Value> = s.list.iter().take(ROWS_MAX).map(|m| row(s, m)).collect();
     let compose = s.compose.as_ref().map(|c| {
-        json!({"id": c.id, "account": c.account, "to": c.to, "cc": c.cc, "bcc": c.bcc, "subject": c.subject, "body": c.body,
-               "attachments": c.attachments.iter().map(|a| json!({"name": a.name})).collect::<Vec<_>>()})
+        json!({"id": c.id, "account": c.account, "from": c.from, "to": c.to, "cc": c.cc, "bcc": c.bcc, "subject": c.subject, "body": c.body,
+               "attachments": c.attachments.iter().map(|a| json!({"name": a.name, "size": a.data.len()})).collect::<Vec<_>>(),
+               "mode": c.mode, "sending": c.sending, "error": c.error, "showBcc": c.show_bcc, "saved": c.draft.is_some()})
     });
     json!({
         "revision": s.revision,
