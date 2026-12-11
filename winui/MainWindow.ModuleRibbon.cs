@@ -15,7 +15,7 @@ public sealed partial class MainWindow
     /// <summary>Every module ribbon's tab panels and frames, laid out again when the size changes.</summary>
     private readonly List<Panel> _moduleRibbonTabs = new();
     private readonly List<Border> _moduleRibbonFrames = new();
-    private readonly List<StackPanel> _moduleRibbonToggles = new();
+    private readonly List<Button> _moduleRibbonToggles = new();
 
     private Style RibbonStyle(string key) => (Style)((FrameworkElement)Content).Resources[key];
 
@@ -30,15 +30,6 @@ public sealed partial class MainWindow
             bar.Items.Add(new SelectorBarItem { Text = tabs[t].Tab, Tag = t, IsSelected = t == 0 });
         }
         top.Children.Add(bar);
-        var size = new Button { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Background = null, BorderBrush = null, Padding = new Thickness(8, 4, 8, 4) };
-        size.Click += (s, e) => RibbonLayout_Click(s, e);
-        ToolTipService.SetToolTip(size, "Passa dalla barra estesa a quella compatta");
-        var sizeFace = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        sizeFace.Children.Add(new FontIcon { FontSize = 12 });
-        sizeFace.Children.Add(new TextBlock { Style = TextStyle("CaptionTextBlockStyle") });
-        size.Content = sizeFace;
-        _moduleRibbonToggles.Add(sizeFace);
-        top.Children.Add(size);
 
         var host = new Grid();
         foreach (var (_, groups) in tabs)
@@ -91,6 +82,12 @@ public sealed partial class MainWindow
             for (var p = 0; p < panels.Count; p++) { panels[p].Visibility = p == i ? Visibility.Visible : Visibility.Collapsed; }
             onTab?.Invoke(i);
         }
+        // The ribbon's size: the small arrow at its bottom right, as Mail's.
+        var size = new Button { Style = RibbonStyle("RibbonSizeButton"), Content = new FontIcon { FontSize = 10 } };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(size, "Barra estesa o compatta");
+        size.Click += (s, e) => RibbonLayout_Click(s, e);
+        host.Children.Add(size);
+        _moduleRibbonToggles.Add(size);
         bar.SelectionChanged += (b, _) => { if (b.SelectedItem?.Tag is int i) { Pick(i); } };
         for (var p = 1; p < panels.Count; p++) { panels[p].Visibility = Visibility.Collapsed; }
 
@@ -98,7 +95,7 @@ public sealed partial class MainWindow
         _moduleRibbonFrames.Add(frame);
         var classic = _classicRibbon ?? SettingOn("classicRibbon");
         SizeFrame(frame, classic);
-        ToggleText(sizeFace, classic);
+        ToggleText(size, classic);
         foreach (var tab in panels) { Relayout(tab, classic); }
 
         var all = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -146,10 +143,10 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The size switch says what it turns the ribbon into, as Mail's does.</summary>
-    private static void ToggleText(StackPanel face, bool classic)
+    private static void ToggleText(Button size, bool classic)
     {
-        if (face.Children.OfType<FontIcon>().FirstOrDefault() is { } icon) { icon.Glyph = classic ? "\uE70E" : "\uE70D"; }
-        if (face.Children.OfType<TextBlock>().FirstOrDefault() is { } text) { text.Text = classic ? "Barra compatta" : "Barra estesa"; }
+        if (size.Content is FontIcon icon) { icon.Glyph = classic ? "\uE70E" : "\uE70D"; }
+        ToolTipService.SetToolTip(size, classic ? "Barra compatta" : "Barra estesa");
     }
 
     private static void SizeFrame(Border frame, bool classic)

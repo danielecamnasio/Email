@@ -229,7 +229,7 @@ public sealed partial class MainWindow
             PrimaryButtonText = yes,
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Content.XamlRoot,
+            XamlRoot = DialogRoot,
             RequestedTheme = DialogTheme,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text : null;
@@ -362,7 +362,7 @@ public sealed partial class MainWindow
         _classicRibbon = classic;
         RibbonPanel.Height = classic ? 104 : 48;
         RibbonPanel.Padding = classic ? new Thickness(4, 6, 4, 4) : new Thickness(4, 4, 4, 4);
-        RibbonLayoutText.Text = classic ? "Barra compatta" : "Barra estesa";
+        ToolTipService.SetToolTip(RibbonLayoutButton, classic ? "Barra compatta" : "Barra estesa");
         RibbonLayoutIcon.Glyph = classic ? "\uE70E" : "\uE70D";
         foreach (var panel in new[] { RibbonHome, RibbonSync, RibbonFolder, RibbonView, RibbonAccount })
         {

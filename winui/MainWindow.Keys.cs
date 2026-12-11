@@ -101,7 +101,7 @@ public sealed partial class MainWindow
             Title = "Scorciatoie da tastiera",
             Content = new Microsoft.UI.Xaml.Controls.ScrollViewer { Content = grid, MaxHeight = 480 },
             CloseButtonText = "Chiudi",
-            XamlRoot = Content.XamlRoot,
+            XamlRoot = DialogRoot,
             RequestedTheme = DialogTheme,
         };
         await dialog.ShowAsync();

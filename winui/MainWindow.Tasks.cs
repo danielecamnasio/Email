@@ -222,7 +222,7 @@ public sealed partial class MainWindow
             PrimaryButtonText = "Salva",
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Content.XamlRoot,
+            XamlRoot = DialogRoot,
             RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }

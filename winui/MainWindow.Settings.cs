@@ -17,67 +17,233 @@ public sealed partial class MainWindow
     /// own, which doesn't take the theme chosen in Settings by itself).</summary>
     private ElementTheme DialogTheme => (Content as FrameworkElement)?.ActualTheme ?? ElementTheme.Default;
 
-    /// <summary>The Settings dialog while it's open, and what to do once it closes: one dialog
-    /// shows at a time, so adding or removing an account closes it first.</summary>
-    private ContentDialog? _settingsDialog;
-    private Func<Task>? _afterSettings;
+    /// <summary>The Settings window while it's open, and the page it shows. It's a window of its
+    /// own, moved and sized as the user likes; the dialogs its pages ask with open in it.</summary>
+    private Window? _settingsWindow;
+    private bool _settingsActive;
+    private Func<Task>? _settingsReload;
 
-    private void AfterSettings(Func<Task> act)
+    /// <summary>Where a dialog opens: in Settings while it's the window in use, else in this one.</summary>
+    private XamlRoot DialogRoot => _settingsActive && _settingsWindow?.Content?.XamlRoot is { } r ? r : Content.XamlRoot;
+
+    /// <summary>What a page asks of the main window (a dialog, a file to pick), and the page shown again after.</summary>
+    private async void AfterSettings(Func<Task> act)
     {
-        _afterSettings = act;
-        _settingsDialog?.Hide();
+        await act();
+        if (_settingsReload is { } reload) { await reload(); }
     }
+
+    /// <summary>Settings' sections, each a list of pages, as the left column and the middle one show them.</summary>
+    private (string Id, string Glyph, string Label, (string Id, string Label)[] Pages)[] SettingsSections =>
+    [
+        ("account", "\uE77B", "Account", [("accounts", "Account di posta"), ("signatures", "Firme")]),
+        ("data", "\uE8A5", "File di dati", [("data", "File PST e OST")]),
+        ("general", "\uE713", "Generale", [("look", "Aspetto"), ("security", "Sicurezza")]),
+        ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
+        ("calendar", "\uE787", "Calendario", [("calendars", "Altri calendari")]),
+        ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
+    ];
+
+    private async Task<FrameworkElement> SettingsPage(string id) => id switch
+    {
+        "accounts" => AccountsPage(),
+        "signatures" => await SignaturesPage(),
+        "data" => DataPage(),
+        "security" => await SecurityPage(),
+        "list" => ListPage(),
+        "rules" => await RulesPage(),
+        "steps" => await QuickStepsPage(),
+        "vacation" => await VacationPage(),
+        "calendars" => CalendarsPage(),
+        "contacts" => ContactsPage(),
+        _ => LookPage(),
+    };
 
     private async Task ShowSettings(string page = "look")
     {
         if (_host is null) { return; }
-        var pages = new Dictionary<string, FrameworkElement>
+        if (_settingsWindow is not null)
         {
-            ["look"] = LookPage(),
-            ["list"] = ListPage(),
-            ["accounts"] = AccountsPage(),
-            ["signatures"] = await SignaturesPage(),
-            ["rules"] = await RulesPage(),
-            ["steps"] = await QuickStepsPage(),
-            ["vacation"] = await VacationPage(),
-            ["data"] = DataPage(),
-            ["security"] = await SecurityPage(),
+            _settingsWindow.Activate();
+            await _settingsGo!(page);
+            return;
+        }
+        var w = new Window { Title = "Impostazioni" };
+        w.SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
+        w.ExtendsContentIntoTitleBar = true;
+        w.AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
+        w.AppWindow.SetIcon(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
+        w.AppWindow.Resize(new Windows.Graphics.SizeInt32(1240, 840));
+
+        var root = new Grid { RequestedTheme = DialogTheme };
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var title = new Grid { Padding = new Thickness(16, 0, 0, 0), Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+        title.Children.Add(new TextBlock { Text = "Impostazioni", Style = TextStyle("CaptionTextBlockStyle"), VerticalAlignment = VerticalAlignment.Center });
+        root.Children.Add(title);
+
+        var body = new Grid();
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(270) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(250) });
+        body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(body, 1);
+        root.Children.Add(body);
+
+        // Left: the search and the sections.
+        var left = new StackPanel { Spacing = 4, Padding = new Thickness(20, 20, 20, 20) };
+        var search = new AutoSuggestBox { PlaceholderText = "Cerca impostazioni", QueryIcon = new SymbolIcon(Symbol.Find), Margin = new Thickness(0, 0, 0, 16) };
+        left.Children.Add(search);
+        var sections = new StackPanel { Spacing = 2 };
+        left.Children.Add(sections);
+        body.Children.Add(left);
+
+        // Middle: the section's pages.
+        var middle = new StackPanel { Spacing = 2, Padding = new Thickness(4, 20, 16, 20) };
+        var middleBox = new Border { Child = middle, BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(1, 0, 0, 0) };
+        Grid.SetColumn(middleBox, 1);
+        body.Children.Add(middleBox);
+
+        // Right: the page, under its title.
+        var right = new Grid
+        {
+            Background = Res("LayerFillColorDefaultBrush"),
+            BorderBrush = Res("CardStrokeColorDefaultBrush"),
+            BorderThickness = new Thickness(1, 1, 0, 0),
+            CornerRadius = new CornerRadius(8, 0, 0, 0),
         };
-        var bar = new SelectorBar();
-        foreach (var (tag, label) in new[] { ("look", "Aspetto"), ("list", "Elenco"), ("accounts", "Account"), ("signatures", "Firme"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche"), ("data", "File PST"), ("security", "Sicurezza") })
+        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var pageTitle = new TextBlock { Style = TextStyle("SubtitleTextBlockStyle") };
+        right.Children.Add(new Border { Child = pageTitle, Padding = new Thickness(26, 22, 26, 20), BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 0, 0, 1) });
+        var pageHost = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+        var scroll = new ScrollViewer { Content = new Border { Child = pageHost, Padding = new Thickness(26, 20, 26, 26) } };
+        Grid.SetRow(scroll, 1);
+        right.Children.Add(scroll);
+        Grid.SetColumn(right, 2);
+        body.Children.Add(right);
+
+        // A row of the left or middle column: the accent mark before the one chosen.
+        Button Row(string label, string? glyph, bool on, Func<Task> act)
         {
-            bar.Items.Add(new SelectorBarItem { Text = label, Tag = tag, IsSelected = tag == page });
+            var g = new Grid { ColumnSpacing = 12 };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.Children.Add(new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(1.5), Background = on ? Res("AccentFillColorDefaultBrush") : null, VerticalAlignment = VerticalAlignment.Center });
+            if (glyph is not null)
+            {
+                var icon = new FontIcon { Glyph = glyph, FontSize = 16, Foreground = on ? Res("AccentTextFillColorPrimaryBrush") : Res("TextFillColorPrimaryBrush") };
+                Grid.SetColumn(icon, 1);
+                g.Children.Add(icon);
+            }
+            var t = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, FontWeight = on ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal, TextTrimming = TextTrimming.CharacterEllipsis };
+            Grid.SetColumn(t, 2);
+            g.Children.Add(t);
+            var b = new Button
+            {
+                Content = g,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Padding = new Thickness(0, 8, 8, 8),
+                Background = on ? Res("SubtleFillColorSecondaryBrush") : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                BorderThickness = new Thickness(0),
+            };
+            b.Click += async (_, _) => await act();
+            return b;
         }
-        var host = new Grid { MinHeight = 380 };
-        foreach (var p in pages.Values) { host.Children.Add(p); }
-        void Show(string tag)
+
+        var section = SettingsSections.First(x => x.Pages.Any(p => p.Id == page)).Id;
+        var shown = page;
+        async Task Draw()
         {
-            foreach (var (k, p) in pages) { p.Visibility = k == tag ? Visibility.Visible : Visibility.Collapsed; }
+            sections.Children.Clear();
+            foreach (var x in SettingsSections)
+            {
+                var id = x.Id;
+                sections.Children.Add(Row(x.Label, x.Glyph, id == section, async () =>
+                {
+                    section = id;
+                    shown = SettingsSections.First(y => y.Id == id).Pages[0].Id;
+                    search.Text = "";
+                    await Draw();
+                }));
+            }
+            var query = search.Text.Trim();
+            var pages = query.Length > 0
+                ? SettingsSections.SelectMany(x => x.Pages.Select(p => (p.Id, Label: p.Label, Section: x.Label)))
+                    .Where(p => p.Label.Contains(query, StringComparison.CurrentCultureIgnoreCase) || p.Section.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+                    .ToList()
+                : SettingsSections.First(x => x.Id == section).Pages.Select(p => (p.Id, p.Label, Section: "")).ToList();
+            middle.Children.Clear();
+            foreach (var p in pages)
+            {
+                var id = p.Id;
+                middle.Children.Add(Row(p.Label, null, id == shown, async () => { shown = id; await Draw(); }));
+            }
+            if (pages.Count == 0) { middle.Children.Add(new TextBlock { Text = "Nessuna impostazione trovata.", Opacity = 0.7, Margin = new Thickness(15, 8, 0, 0) }); }
+            pageTitle.Text = SettingsSections.SelectMany(x => x.Pages).FirstOrDefault(p => p.Id == shown).Label ?? "";
+            pageHost.Content = await SettingsPage(shown);
         }
-        Show(page);
-        bar.SelectionChanged += (b, _) => Show(b.SelectedItem?.Tag as string ?? "look");
-        var body = new StackPanel { Spacing = 16, Width = 700 };
-        body.Children.Add(bar);
-        body.Children.Add(new ScrollViewer { Content = host, MaxHeight = 520 });
-        var dialog = new ContentDialog
+        search.TextChanged += async (_, _) => await Draw();
+        _settingsReload = Draw;
+        _settingsGo = async p =>
         {
-            Title = "Impostazioni",
-            Content = body,
-            CloseButtonText = "Chiudi",
-            DefaultButton = ContentDialogButton.Close,
-            XamlRoot = Content.XamlRoot,
-            RequestedTheme = DialogTheme,
+            shown = p;
+            section = SettingsSections.First(x => x.Pages.Any(y => y.Id == p)).Id;
+            await Draw();
         };
-        dialog.Resources["ContentDialogMaxWidth"] = 760.0;
-        _settingsDialog = dialog;
-        _afterSettings = null;
-        await dialog.ShowAsync();
-        _settingsDialog = null;
-        if (_afterSettings is { } then)
+
+        w.Content = root;
+        w.SetTitleBar(title);
+        w.Activated += (_, e) => _settingsActive = e.WindowActivationState != WindowActivationState.Deactivated;
+        w.Closed += (_, _) =>
         {
-            _afterSettings = null;
-            await then();
+            _settingsWindow = null;
+            _settingsActive = false;
+            _settingsReload = null;
+            _settingsGo = null;
+        };
+        _settingsWindow = w;
+        await Draw();
+        w.Activate();
+    }
+
+    private Func<string, Task>? _settingsGo;
+
+    /// <summary>Calendario: the calendars of others and those on the Internet.</summary>
+    private FrameworkElement CalendarsPage()
+    {
+        var panel = new StackPanel { Spacing = 10 };
+        panel.Children.Add(Note("Aggiungi al calendario quello di un'altra persona del tuo account, o un calendario pubblicato su Internet (iCal)."));
+        var shared = new Button { Content = "Apri il calendario di un'altra persona…" };
+        shared.Click += (_, _) => AfterSettings(OpenSharedCalendar);
+        var web = new Button { Content = "Iscriviti a un calendario Internet…" };
+        web.Click += (_, _) => AfterSettings(SubscribeCalendar);
+        panel.Children.Add(shared);
+        panel.Children.Add(web);
+        return panel;
+    }
+
+    /// <summary>Persone: where each account's contacts and calendar come from.</summary>
+    private FrameworkElement ContactsPage()
+    {
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(Note("Gmail, iCloud e Yahoo portano contatti e calendario da soli. Per gli altri account indica qui i loro server CalDAV e CardDAV."));
+        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        if (accounts.Count == 0) { panel.Children.Add(Note("Nessun account.")); }
+        foreach (var a in accounts)
+        {
+            var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 4, 0, 4) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(new TextBlock { Text = a.Label, VerticalAlignment = VerticalAlignment.Center });
+            var dav = new Button { Content = "Calendario e contatti…" };
+            dav.Click += (_, _) => AfterSettings(() => EditDav(a));
+            Grid.SetColumn(dav, 1);
+            row.Children.Add(dav);
+            panel.Children.Add(row);
         }
+        return panel;
     }
 
     private static TextBlock Heading(string text) =>
@@ -111,8 +277,8 @@ public sealed partial class MainWindow
                 ui.Theme = code;
                 ui.Save();
                 if (Content is FrameworkElement root) { root.RequestedTheme = ui.ElementTheme; }
-                // The Settings dialog itself follows at once.
-                if (_settingsDialog is not null) { _settingsDialog.RequestedTheme = DialogTheme; }
+                // The Settings window itself follows at once.
+                if (_settingsWindow?.Content is FrameworkElement sw) { sw.RequestedTheme = DialogTheme; }
                 _look = Interfaccia.Load();
             }
         };
@@ -167,7 +333,6 @@ public sealed partial class MainWindow
     private FrameworkElement AccountsPage()
     {
         var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(Heading("Account"));
         var accounts = Folders.Where(f => f.IsHeader).ToList();
         if (accounts.Count == 0) { panel.Children.Add(Note("Nessun account.")); }
         foreach (var a in accounts)
@@ -191,11 +356,7 @@ public sealed partial class MainWindow
             panel.Children.Add(row);
         }
         var add = new Button { Content = "Aggiungi account", Margin = new Thickness(0, 8, 0, 0) };
-        add.Click += (s, e) => AfterSettings(() =>
-        {
-            AddAccount_Click(s, e);
-            return Task.CompletedTask;
-        });
+        add.Click += (s, e) => AddAccount_Click(s, e);
         panel.Children.Add(add);
         panel.Children.Add(Note("Rimuovendo un account vengono tolte da Email la posta scaricata e la password salvata; la posta sul server resta com'è."));
         return panel;
@@ -347,7 +508,7 @@ public sealed partial class MainWindow
             PrimaryButtonText = "Salva",
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Content.XamlRoot,
+            XamlRoot = DialogRoot,
             RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }

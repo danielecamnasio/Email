@@ -55,7 +55,9 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - **S/MIME e OpenPGP**: importa certificato e chiavi, firma e cifratura
 
 **Account**
-- Barra **estesa** o **compatta**, a scelta con il pulsante in alto a destra; le **Impostazioni** sono l’ingranaggio nella barra del titolo
+- Barra **estesa** o **compatta**, a scelta con la freccetta in basso a destra della barra
+- **Impostazioni** dall'ingranaggio nella barra del titolo: una finestra a parte, con le sezioni
+  (Account, File di dati, Generale, Posta, Calendario, Persone), le loro pagine e la ricerca
 - Barra del titolo e barra laterale in **acrilico**; le finestre delle impostazioni seguono il tema
 - **Menu del tasto destro** su messaggi, cartelle e nome dell'account
 

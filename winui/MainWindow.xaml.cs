@@ -45,6 +45,8 @@ public sealed partial class MainWindow : Window
         _sample = sample;
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(TitleBar);
+        // The window's buttons as tall as the title bar, level with the gear and the search box.
+        AppWindow.TitleBar.PreferredHeightOption = Microsoft.UI.Windowing.TitleBarHeightOption.Tall;
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1400, 860));
         // Opens full screen (maximised); restored, it keeps the size above.
@@ -62,7 +64,11 @@ public sealed partial class MainWindow : Window
         _composeTimer.Interval = TimeSpan.FromMilliseconds(700);
         _composeTimer.IsRepeating = false;
         _composeTimer.Tick += async (_, _) => await SyncCompose();
-        Closed += async (_, _) => { if (_host is not null) { await _host.DisposeAsync(); } };
+        Closed += async (_, _) =>
+        {
+            _settingsWindow?.Close();
+            if (_host is not null) { await _host.DisposeAsync(); }
+        };
         _ = StartEngine();
     }
 
@@ -647,7 +653,7 @@ public sealed partial class MainWindow : Window
             PrimaryButtonText = yes,
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Close,
-            XamlRoot = Content.XamlRoot,
+            XamlRoot = DialogRoot,
             RequestedTheme = DialogTheme,
         };
         return await dialog.ShowAsync() == ContentDialogResult.Primary;
@@ -939,7 +945,7 @@ public sealed partial class MainWindow : Window
 
     private async void AddAccount_Click(object sender, RoutedEventArgs e)
     {
-        _settingsDialog?.Hide();
+        _settingsWindow?.Close();
         await ShowAddAccount();
     }
 
@@ -960,7 +966,7 @@ public sealed partial class MainWindow : Window
             PrimaryButtonText = "Accedi",
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Content.XamlRoot,
+            XamlRoot = DialogRoot,
             RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && box.Password.Length > 0)

@@ -54,6 +54,16 @@
                 <Setter Property="HorizontalAlignment" Value="Center" />
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
             </Style>
+            <Style x:Key="RibbonSizeButton" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0,0,2,0" />
+                <Setter Property="HorizontalAlignment" Value="Right" />
+                <Setter Property="VerticalAlignment" Value="Bottom" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+            </Style>
             <Style x:Key="RibbonDivider" TargetType="Rectangle">
                 <Setter Property="Width" Value="1" />
                 <Setter Property="Margin" Value="0,4,0,4" />
@@ -108,13 +118,6 @@
                 <SelectorBarItem Text="Visualizza" Tag="RibbonView" />
                 <SelectorBarItem Text="Account" Tag="RibbonAccount" />
             </SelectorBar>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
-                <Button x:Name="RibbonLayoutButton" VerticalAlignment="Center" Click="RibbonLayout_Click"
-                        Background="Transparent" BorderBrush="Transparent" Padding="8,4,8,4" ToolTipService.ToolTip="Passa dalla barra estesa a quella compatta">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon x:Name="RibbonLayoutIcon" Glyph="&#xE70E;" FontSize="12" />
-                        <TextBlock x:Name="RibbonLayoutText" Text="Barra compatta" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
-                    </StackPanel>
                 </Button>
                 </StackPanel>
             </Grid>
@@ -348,6 +351,11 @@
                     </Grid>
                     <Rectangle Style="{StaticResource RibbonDivider}" />
                 </StackPanel>
+                <!-- The ribbon's size: the small arrow at its bottom right, as in Office. -->
+                <Button x:Name="RibbonLayoutButton" Style="{StaticResource RibbonSizeButton}" Click="RibbonLayout_Click"
+                        ToolTipService.ToolTip="Barra compatta" AutomationProperties.Name="Barra estesa o compatta">
+                    <FontIcon x:Name="RibbonLayoutIcon" Glyph="&#xE70E;" FontSize="10" />
+                </Button>
                 </Grid>
             </Border>
         </StackPanel>

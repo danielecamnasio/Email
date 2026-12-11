@@ -111,7 +111,7 @@ public sealed partial class MainWindow
             SecondaryButtonText = n is null ? "" : "Elimina",
             CloseButtonText = "Annulla",
             DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = Content.XamlRoot,
+            XamlRoot = DialogRoot,
             RequestedTheme = DialogTheme,
         };
         var result = await dialog.ShowAsync();
