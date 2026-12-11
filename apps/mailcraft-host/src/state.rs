@@ -57,7 +57,7 @@ fn row(s: &Session, m: &Summary) -> Value {
         "subject": m.subject,
         "preview": m.preview,
         "date": m.date,
-        "when": list_time(m.date, &s.clock),
+        "when": italiano::date(&list_time(m.date, &s.clock)),
         "unread": !m.flags.seen,
         "flagged": m.flags.flagged,
         "answered": m.flags.answered,

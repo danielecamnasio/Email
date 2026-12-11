@@ -209,7 +209,7 @@
 
                 <!-- Writing a message: in place of the reading pane, as Outlook does. -->
                 <Grid x:Name="ComposePane" Visibility="Collapsed" Padding="16,12,16,16" RowSpacing="8"
-                      Background="{ThemeResource LayerFillColorDefaultBrush}" CornerRadius="8">
+                      Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" CornerRadius="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />

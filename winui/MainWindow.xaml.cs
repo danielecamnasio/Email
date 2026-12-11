@@ -30,6 +30,8 @@ public sealed partial class MainWindow : Window
     private bool _filling;
     private bool _refreshing, _refreshAgain;
     private string? _readingKey;
+    /// <summary>A message is shown in the reading pane (hidden while one is written).</summary>
+    private bool _readingShown;
 
     public MainWindow(bool sample)
     {
@@ -226,8 +228,8 @@ public sealed partial class MainWindow : Window
         _readingKey = key;
         if (key is null || _host is null)
         {
-            ReadingPane.Visibility = Visibility.Collapsed;
-            NothingOpen.Visibility = Visibility.Visible;
+            _readingShown = false;
+            ShowPanes();
             return;
         }
         JsonNode? m;
@@ -258,8 +260,8 @@ public sealed partial class MainWindow : Window
             if (a is null) { continue; }
             Attachments.Add(new AttachmentItem(a["name"]?.GetValue<string>() ?? "", Size(a["size"]?.GetValue<long>() ?? 0), Attachments.Count));
         }
-        NothingOpen.Visibility = Visibility.Collapsed;
-        ReadingPane.Visibility = Visibility.Visible;
+        _readingShown = true;
+        ShowPanes();
         ReadingPane.ChangeView(null, 0, null, true);
     }
 
@@ -411,7 +413,7 @@ public sealed partial class MainWindow : Window
         if (c is null)
         {
             _composeId = null;
-            ComposePane.Visibility = Visibility.Collapsed;
+            ShowPanes();
             return;
         }
         var id = c["id"]?.GetValue<long>() ?? 0;
@@ -429,7 +431,7 @@ public sealed partial class MainWindow : Window
             ComposeBcc.Visibility = bcc ? Visibility.Visible : Visibility.Collapsed;
             ShowBcc.Visibility = bcc ? Visibility.Collapsed : Visibility.Visible;
             _fillingCompose = false;
-            ComposePane.Visibility = Visibility.Visible;
+            ShowPanes();
             // A reply starts in its text; a new message in To.
             (c["mode"] is null ? ComposeTo : ComposeBody).Focus(FocusState.Programmatic);
             if (c["mode"] is not null) { ComposeBody.SelectionStart = 0; }
@@ -444,6 +446,17 @@ public sealed partial class MainWindow : Window
         ComposeInfo.Text = c["error"]?.GetValue<string>() is { Length: > 0 } err ? "Invio non riuscito: " + err
             : sending ? "Invio in corso…"
             : (c["saved"]?.GetValue<bool>() ?? false) ? "Bozza salvata" : "";
+    }
+
+    /// <summary>One of the three in the right-hand pane: the message being written, the open
+    /// message, or the hint to pick one. Never two at once (the writing pane hid nothing before,
+    /// and the open message showed through it).</summary>
+    private void ShowPanes()
+    {
+        var writing = _composeId is not null;
+        ComposePane.Visibility = writing ? Visibility.Visible : Visibility.Collapsed;
+        ReadingPane.Visibility = !writing && _readingShown ? Visibility.Visible : Visibility.Collapsed;
+        NothingOpen.Visibility = !writing && !_readingShown ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Compose_Changed(object sender, TextChangedEventArgs e)

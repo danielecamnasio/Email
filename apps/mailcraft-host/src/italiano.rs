@@ -202,6 +202,42 @@ pub(crate) fn folder(name: &str) -> String {
     c.contexted.get(&("folder".to_string(), name.to_string())).or_else(|| c.plain.get(name)).cloned().unwrap_or_else(|| name.to_string())
 }
 
+/// A date as the engine writes it (`Thu 20:06`, `Fri Nov 27`, `Wed 2026-10-14 14:05`), its
+/// weekdays and months in Italian.
+pub(crate) fn date(s: &str) -> String {
+    const NAMES: [(&str, &str); 19] = [
+        ("Mon", "lun"),
+        ("Tue", "mar"),
+        ("Wed", "mer"),
+        ("Thu", "gio"),
+        ("Fri", "ven"),
+        ("Sat", "sab"),
+        ("Sun", "dom"),
+        ("Jan", "gen"),
+        ("Feb", "feb"),
+        ("Apr", "apr"),
+        ("May", "mag"),
+        ("Jun", "giu"),
+        ("Jul", "lug"),
+        ("Aug", "ago"),
+        ("Sep", "set"),
+        ("Oct", "ott"),
+        ("Nov", "nov"),
+        ("Dec", "dic"),
+        ("Mar", "mar"),
+    ];
+    s.split(' ')
+        .map(|w| {
+            let bare = w.trim_end_matches(',');
+            match NAMES.iter().find(|(en, _)| *en == bare) {
+                Some((_, it)) => format!("{it}{}", &w[bare.len()..]),
+                None => t(w),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -243,6 +279,14 @@ mod tests {
             checked += 1;
         }
         assert!(checked > 50, "only {checked} templates");
+    }
+
+    #[test]
+    fn dates_are_italian() {
+        assert_eq!(date("Thu 20:06"), "gio 20:06");
+        assert_eq!(date("Fri Nov 27"), "ven nov 27");
+        assert_eq!(date("Wed 2026-10-14 14:05"), "mer 2026-10-14 14:05");
+        assert_eq!(date("20:06"), "20:06");
     }
 
     #[test]

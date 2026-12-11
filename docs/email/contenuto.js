@@ -176,7 +176,7 @@ module.exports = {
         ]],
         ["h2", "Cosa manca per chiuderla"],
         ["ul", [
-          "Prima prova con un account vero: **Gmail si collega** (con la password per le app). Da verificare: invio, cartelle, notifiche, e l'account Libero, che ancora non si collega.",
+          "Prima prova con un account vero: **Gmail si collega** (con la password per le app) e scarica cartelle e messaggi. Libero invece non si collega: il server chiude la connessione (\"interrotta dall'host remoto\"); se ne sta cercando il motivo.",
           "I messaggi in HTML si vedono come testo, con i link cliccabili. La vista formattata (con le immagini esterne caricate solo se lo chiedi) passa alla Tappa 4.",
         ]],
       ],
@@ -216,6 +216,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Il riquadro di scrittura non si sovrappone più al messaggio aperto; date in italiano"],
           ["11/12/2026", "3", "Prima prova con un account vero: Gmail si collega"],
           ["11/12/2026", "3", "Gmail riconosciuto subito, come Libero e Yahoo"],
           ["11/12/2026", "3", "Messaggi, errori, stati e nomi delle cartelle speciali in italiano (catalogo italiano del progetto)"],

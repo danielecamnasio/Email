@@ -45,7 +45,14 @@ pub(crate) fn answer(session: &mut Session, line: &str) -> Value {
         // A command by id, as the ribbon, shortcuts and the CLI run them.
         "run" => session.run(text(&request, "command"), params("params")).map_err(|e| e.to_string()),
         // What agents read (a message's text, the calendar…), changing nothing.
-        "read" => session.agent_read(text(&request, "tool"), params("args")),
+        "read" => session.agent_read(text(&request, "tool"), params("args")).map(|mut v| {
+            // A message's date in Italian, as the list writes it.
+            if let Some(when) = v.get("when").and_then(Value::as_str) {
+                let it = italiano::date(when);
+                v["when"] = Value::String(it);
+            }
+            v
+        }),
         "commands" => Ok(session.registry().describe()),
         other => Err(format!("no method `{other}`")),
     };
