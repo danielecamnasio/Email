@@ -213,6 +213,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul ramo `winui`, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Icona della barra del titolo: i due francobolli, senza il quadrato e la E"],
           ["11/12/2026", "3", "Notifiche della posta nuova, Sposta in, trascinamento sulle cartelle, link nel testo"],
           ["11/12/2026", "3", "Scrivere, rispondere, inoltrare, allegati, bozze; conferme prima di inviare"],
           ["11/12/2026", "3", "Aggiungi account con verifica dei server; password nel Gestore credenziali; Accedi di nuovo"],
