@@ -25,8 +25,8 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 
 **Account**
 - **Aggiungi account** con nome, indirizzo e password: i server vengono cercati da soli
-- **Rimuovi account**: clic destro sul nome dell'account nella colonna delle cartelle (la posta sul server non viene toccata)
   dall'indirizzo, e prima di salvare l'app verifica l'accesso a ognuno
+- **Rimuovi account**: clic destro sul nome dell'account nella colonna delle cartelle (la posta sul server non viene toccata)
 - Password nel **Gestore credenziali** di Windows (sotto il nome `Email`), mai nei file dell'app
 - Avviso **Accedi di nuovo** quando il server rifiuta la password salvata
 
