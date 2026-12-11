@@ -118,8 +118,6 @@
                 <SelectorBarItem Text="Visualizza" Tag="RibbonView" />
                 <SelectorBarItem Text="Account" Tag="RibbonAccount" />
             </SelectorBar>
-                </Button>
-                </StackPanel>
             </Grid>
             <Border x:Name="RibbonPanel" Style="{StaticResource RibbonPanel}">
                 <Grid>
