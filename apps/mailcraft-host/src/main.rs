@@ -105,7 +105,7 @@ fn run() -> Result<(), String> {
     }));
     read_stdin(tx);
 
-    let mut out = protocol::Out::default();
+    let mut out = protocol::Out;
     let mut seen = (session.revision, session.notices.len());
     out.event(json!({"event": "ready", "version": env!("CARGO_PKG_VERSION")}));
     loop {

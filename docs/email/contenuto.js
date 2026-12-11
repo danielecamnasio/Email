@@ -26,7 +26,7 @@ module.exports = {
         ["p", "Il lavoro sta sul ramo `main` del tuo repository, quello che GitHub mostra nella pagina principale. Fino all'11 dicembre 2026 è stato fatto sul ramo `winui`, poi unito in `main` e cancellato. Gli aggiornamenti dell'autore originale si possono ancora prendere dal suo repository, unendoli a mano."],
         ["table", ["Cosa", "Dove"], [
           ["Repository", "`github.com/danielecamnasio/Email`"],
-          ["Ramo di lavoro", "`main`"],
+          ["Rami", "`main` (stabile) e `beta` (per le prove); tutti e due producono lo zip"],
           ["Build automatiche", "Scheda **Actions** del repository, flusso **WinUI app**"],
           ["Eseguibile", "Zip **Email-win-x64** in fondo a ogni build riuscita"],
           ["Posta e impostazioni", "`%LOCALAPPDATA%\\Email` sul tuo PC"],
@@ -213,6 +213,8 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "—", "Superati i controlli del progetto originale: clippy, attribuzione delle icone, strati del codice"],
+          ["11/12/2026", "—", "Nuovo ramo `beta`, con la sua build dello zip"],
           ["11/12/2026", "—", "Ramo `winui` unito in `main` e cancellato: si lavora su `main`"],
           ["11/12/2026", "3", "README aggiornato: funzioni, account supportati, scorciatoie, compilazione con MSBuild"],
           ["11/12/2026", "3", "Icona della barra del titolo: i due francobolli, senza il quadrato e la E"],

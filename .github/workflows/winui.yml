@@ -4,7 +4,7 @@ name: WinUI app
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     paths:
       - "winui/**"
       - "apps/mailcraft-host/**"
