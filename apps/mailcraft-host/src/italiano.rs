@@ -190,6 +190,7 @@ fn reason(why: &str) -> String {
         "the event isn't in your calendar" | "the meeting isn't in your calendar" => "l'evento non è nel tuo calendario",
         "the draft is still downloading" => "la bozza si sta ancora scaricando",
         "nothing is being imported" => "non c'è nessuna importazione in corso",
+        "this account has no mail server" => "questo account non ha un server di posta",
         other => return t(other),
     };
     it.to_string()

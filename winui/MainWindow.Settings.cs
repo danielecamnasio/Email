@@ -34,11 +34,13 @@ public sealed partial class MainWindow
             ["accounts"] = AccountsPage(),
             ["signatures"] = await SignaturesPage(),
             ["rules"] = await RulesPage(),
+            ["steps"] = await QuickStepsPage(),
+            ["vacation"] = await VacationPage(),
             ["data"] = DataPage(),
             ["security"] = await SecurityPage(),
         };
         var bar = new SelectorBar();
-        foreach (var (tag, label) in new[] { ("look", "Aspetto"), ("list", "Elenco"), ("accounts", "Account"), ("signatures", "Firme"), ("rules", "Regole"), ("data", "File PST"), ("security", "Sicurezza") })
+        foreach (var (tag, label) in new[] { ("look", "Aspetto"), ("list", "Elenco"), ("accounts", "Account"), ("signatures", "Firme"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche"), ("data", "File PST"), ("security", "Sicurezza") })
         {
             bar.Items.Add(new SelectorBarItem { Text = label, Tag = tag, IsSelected = tag == page });
         }
@@ -50,7 +52,7 @@ public sealed partial class MainWindow
         }
         Show(page);
         bar.SelectionChanged += (b, _) => Show(b.SelectedItem?.Tag as string ?? "look");
-        var body = new StackPanel { Spacing = 16, Width = 660 };
+        var body = new StackPanel { Spacing = 16, Width = 700 };
         body.Children.Add(bar);
         body.Children.Add(new ScrollViewer { Content = host, MaxHeight = 520 });
         var dialog = new ContentDialog
@@ -61,7 +63,7 @@ public sealed partial class MainWindow
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = Content.XamlRoot,
         };
-        dialog.Resources["ContentDialogMaxWidth"] = 720.0;
+        dialog.Resources["ContentDialogMaxWidth"] = 760.0;
         _settingsDialog = dialog;
         _afterSettings = null;
         await dialog.ShowAsync();

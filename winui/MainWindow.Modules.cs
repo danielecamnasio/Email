@@ -14,6 +14,7 @@ public sealed partial class MainWindow
         ("people", "\uE716", "Persone", "PeopleRail.png"),
         ("calendar", "\uE787", "Calendario", "CalendarRail.png"),
         ("tasks", "\uE9D5", "Attività", null),
+        ("notes", "\uE70B", "Note", null),
     ];
 
     private string _module = "mail";
@@ -79,6 +80,7 @@ public sealed partial class MainWindow
             {
                 "calendar" => BuildCalendar(),
                 "people" => BuildPeople(),
+                "notes" => BuildNotes(),
                 _ => BuildTasks(),
             };
             _moduleViews[id] = view;
@@ -100,6 +102,7 @@ public sealed partial class MainWindow
             case "calendar": await LoadCalendar(); break;
             case "people": await LoadPeople(); break;
             case "tasks": await LoadTasks(); break;
+            case "notes": await LoadNotes(); break;
         }
     }
 

@@ -210,13 +210,17 @@ module.exports = {
           "**Regole** (Home › Strumenti, o Impostazioni › Regole): «se il mittente, il destinatario, l'oggetto o il testo contengono…, se ha allegati o è una newsletter» allora sposta in una cartella, segna come letto, contrassegna, fissa, assegna una categoria o elimina; **Applica ora** sulla posta già arrivata.",
           "**Stampa**: messaggio, calendario, persone e attività diventano un **PDF** che si apre da solo, pronto da stampare.",
           "**File PST e OST** (Impostazioni › File PST): importa un file di Outlook come account su questo computer, senza mai scrivere nell'originale; esporta un account in un file .pst.",
+          "**Note** (quinto modulo della barra a sinistra): foglietti colorati, cerca, nuova nota, modifica, elimina.",
+          "**Passaggi rapidi** (Home › Strumenti): più azioni insieme sui messaggi selezionati, per esempio segna come letto e archivia; si creano in Impostazioni › Passaggi rapidi.",
+          "**Risposte automatiche** (Impostazioni): il server risponde da solo quando sei via, con oggetto, testo e date; funzionano con i server che lo permettono.",
+          "**Altri calendari** (Calendario): il calendario di un'altra persona (libero/occupato) e i calendari Internet (iCal, webcal://).",
           "**Sicurezza** (Impostazioni › Sicurezza): importa il certificato **S/MIME** (.p12, .pfx), firma tutti i messaggi, cifra quando i destinatari possono; importa la tua chiave **OpenPGP** e le chiavi pubbliche degli altri.",
         ]],
         ["p", "**Avvio diretto**: `Email.exe --calendario`, `--persone`, `--attivita` o `--nuovo` aprono Email sul modulo giusto. Se Email è già aperta, la richiesta passa alla finestra aperta invece di aprirne un'altra. Con il clic destro sull'icona di Email nella barra delle applicazioni (la **jump list**) ci sono Nuovo messaggio, Calendario e Persone, ognuno con la sua icona. Le icone di Calendario e Persone sono anche nella barra dei moduli."],
         ["h2", "Cosa resta per dopo"],
         ["ul", [
           "Programma di **installazione** per Windows (oggi l'app si scompatta da uno zip), con tre collegamenti nel menu Start: Email, Calendario e Persone.",
-          "Risposte automatiche, passaggi rapidi, note e calendari condivisi: il motore li ha, l'interfaccia non ancora.",
+          "Accesso con Google e Microsoft (OAuth), dopo la registrazione dell'app presso di loro.",
         ]],
       ],
     },
@@ -225,6 +229,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "5", "Note, passaggi rapidi, risposte automatiche, calendari condivisi e calendari Internet"],
           ["11/12/2026", "5", "Infomaniak riconosciuto subito; Impostazioni › Account › Calendario e contatti per server e accesso propri"],
           ["11/12/2026", "5", "Gmail, iCloud e Yahoo portano anche calendario e contatti; barra dei moduli: Posta, Persone, Calendario, Attività"],
           ["11/12/2026", "5", "Barra dei moduli a sinistra con le icone colorate; messaggi \"non disponibile\" in italiano"],

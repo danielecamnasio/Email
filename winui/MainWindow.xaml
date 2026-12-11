@@ -209,6 +209,10 @@
                             <Button Style="{StaticResource RibbonBig}" Click="MessagePdf_Click" ToolTipService.ToolTip="Salva il messaggio aperto come PDF e aprilo per stamparlo">
                                 <StackPanel Spacing="4"><FontIcon Glyph="&#xE749;" FontSize="24" /><TextBlock Text="Stampa" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
+                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Più azioni insieme sui messaggi selezionati">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE945;" FontSize="24" /><TextBlock Text="Passaggi rapidi" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout><MenuFlyout x:Name="QuickStepsMenu" Opening="QuickStepsMenu_Opening" Placement="Bottom" /></DropDownButton.Flyout>
+                            </DropDownButton>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Strumenti" Style="{StaticResource RibbonGroupName}" />
                     </Grid>

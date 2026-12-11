@@ -46,6 +46,13 @@ pub(crate) fn answer(session: &mut Session, line: &str) -> Value {
         "html" => Ok(crate::html::open_message(session)),
         // A command by id, as the ribbon, shortcuts and the CLI run them.
         "run" => session.run(text(&request, "command"), params("params")).map_err(|e| e.to_string()).map(|mut v| {
+            // Why the server can't say or take automatic replies, in Italian.
+            if text(&request, "command") == "account.vacation"
+                && let Some(e) = v.get("error").and_then(Value::as_str)
+            {
+                let it = italiano::error(e);
+                v["error"] = Value::String(it);
+            }
             // The task list's headings (Overdue, Today, Next week…) in Italian.
             if text(&request, "command") == "task.lines"
                 && let Some(lines) = v.get_mut("lines").and_then(Value::as_array_mut)

@@ -38,6 +38,8 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - **Calendario** giorno, settimana e mese: nuovi eventi, modifiche, inviti (accetta, forse, rifiuta)
 - **Persone**: contatti con ricerca, scheda, nuovo, modifica, scrivi un messaggio
 - **Attività**: da fare, prossimi 7 giorni, scadute, completate; scadenza e priorità
+- **Note**: foglietti colorati con ricerca
+- **Altri calendari**: quello di un'altra persona e i calendari Internet (iCal)
 
 **Avvio**
 - `Email.exe --calendario`, `--persone`, `--attivita`, `--nuovo` aprono direttamente quel modulo; una sola finestra alla volta
@@ -45,6 +47,8 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 
 **Strumenti**
 - **Regole** per smistare la posta che arriva, con Applica ora
+- **Passaggi rapidi**: più azioni insieme in un clic
+- **Risposte automatiche** quando sei via (se il server lo permette)
 - **Stampa**: messaggi, calendario, persone e attività in PDF
 - **File PST e OST** di Outlook: importa ed esporta
 - **S/MIME e OpenPGP**: importa certificato e chiavi, firma e cifratura

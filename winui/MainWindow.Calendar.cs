@@ -41,6 +41,16 @@ public sealed partial class MainWindow
         left.Children.Add(ToolButton("", "", () => { _calDay = Step(-1); return LoadCalendar(); }));
         left.Children.Add(ToolButton("", "", () => { _calDay = Step(1); return LoadCalendar(); }));
         left.Children.Add(ToolButton("", "Stampa", PrintCalendar));
+        var others = new DropDownButton { Content = "Altri calendari" };
+        var menu = new MenuFlyout();
+        var shared = new MenuFlyoutItem { Text = "Apri il calendario di un'altra persona…", Icon = new FontIcon { Glyph = "\uE716" } };
+        shared.Click += async (_, _) => await OpenSharedCalendar();
+        var web = new MenuFlyoutItem { Text = "Iscriviti a un calendario Internet…", Icon = new FontIcon { Glyph = "\uE774" } };
+        web.Click += async (_, _) => await SubscribeCalendar();
+        menu.Items.Add(shared);
+        menu.Items.Add(web);
+        others.Flyout = menu;
+        left.Children.Add(others);
         bar.Children.Add(left);
         _calTitle = new TextBlock { Style = TextStyle("SubtitleTextBlockStyle"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
         Grid.SetColumn(_calTitle, 1);
