@@ -213,6 +213,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "—", "Guida in stile Word semplice, anche in PDF"],
           ["11/12/2026", "—", "Superati i controlli del progetto originale: clippy, attribuzione delle icone, strati del codice"],
           ["11/12/2026", "—", "Nuovo ramo `beta`, con la sua build dello zip"],
           ["11/12/2026", "—", "Ramo `winui` unito in `main` e cancellato: si lavora su `main`"],
@@ -226,7 +227,7 @@ module.exports = {
           ["11/12/2026", "2", "Prima prova sul PC: l'app parte"],
           ["11/12/2026", "2", "Icona dell'app ritagliata sul disegno, più grande in Start"],
           ["11/12/2026", "2", "Risorse dell'app incluse nello zip; errori di avvio mostrati e salvati in un file"],
-          ["11/12/2026", "—", "Questa guida delle tappe, in Word, e lo script che la rigenera"],
+          ["11/12/2026", "—", "La guida delle tappe e lo script che la rigenera"],
           ["11/12/2026", "1", "Prima build completa riuscita: zip con `Email.exe` pronto"],
           ["11/12/2026", "1", "Build con l'MSBuild di Visual Studio, che crea le risorse dell'app"],
           ["11/12/2026", "1", "Proprietà degli elementi degli elenchi assegnate dal costruttore"],

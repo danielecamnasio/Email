@@ -57,7 +57,3 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/AppIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/AppIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email (the stamps alone) | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
-| `docs/email/grafica/copertina.png` | Daniele Camnasio | The "Design & Codice" cover, drawn by `docs/email/grafica.py` | MIT OR Apache-2.0 |
-| `docs/email/grafica/testata.png` | Daniele Camnasio | The "Design & Codice" header, drawn by `docs/email/grafica.py` | MIT OR Apache-2.0 |
-| `docs/email/grafica/piede.png` | Daniele Camnasio | The "Design & Codice" footer, drawn by `docs/email/grafica.py` | MIT OR Apache-2.0 |
-| `docs/email/grafica/lineetta.png` | Daniele Camnasio | The "Design & Codice" footer's rule, drawn by `docs/email/grafica.py` | MIT OR Apache-2.0 |
