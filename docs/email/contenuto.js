@@ -212,9 +212,10 @@ module.exports = {
           "**File PST e OST** (Impostazioni › File PST): importa un file di Outlook come account su questo computer, senza mai scrivere nell'originale; esporta un account in un file .pst.",
           "**Sicurezza** (Impostazioni › Sicurezza): importa il certificato **S/MIME** (.p12, .pfx), firma tutti i messaggi, cifra quando i destinatari possono; importa la tua chiave **OpenPGP** e le chiavi pubbliche degli altri.",
         ]],
+        ["p", "**Avvio diretto**: `Email.exe --calendario`, `--persone`, `--attivita` o `--nuovo` aprono Email sul modulo giusto. Se Email è già aperta, la richiesta passa alla finestra aperta invece di aprirne un'altra. Con il clic destro sull'icona di Email nella barra delle applicazioni (la **jump list**) ci sono Nuovo messaggio, Calendario e Persone, ognuno con la sua icona. Le icone di Calendario e Persone sono anche nella barra dei moduli."],
         ["h2", "Cosa resta per dopo"],
         ["ul", [
-          "Programma di **installazione** per Windows (oggi l'app si scompatta da uno zip).",
+          "Programma di **installazione** per Windows (oggi l'app si scompatta da uno zip), con tre collegamenti nel menu Start: Email, Calendario e Persone.",
           "Risposte automatiche, passaggi rapidi, note e calendari condivisi: il motore li ha, l'interfaccia non ancora.",
         ]],
       ],
@@ -224,6 +225,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "5", "Icone di Calendario e Persone; avvio con --calendario, --persone, --nuovo; una sola finestra; jump list"],
           ["11/12/2026", "5", "Regole, stampa in PDF, file PST e OST, S/MIME e OpenPGP"],
           ["11/12/2026", "5", "Barra dei moduli: Calendario, Persone e Attività"],
           ["11/12/2026", "4", "Conversazioni e titoli nell'elenco; Impostazioni (aspetto, elenco, account, firme); scorciatoie da tastiera (F1)"],

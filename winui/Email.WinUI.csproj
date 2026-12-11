@@ -36,6 +36,10 @@
     <Content Include="Assets\AppIcon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\TitleIcon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\CalendarIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\CalendarIcon.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\PeopleIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\PeopleIcon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The engine, built by cargo (the release build of mailcraft-host), goes beside Email.exe. -->

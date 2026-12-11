@@ -39,5 +39,13 @@ public partial class App : Application
             try { AppNotificationManager.Default.Unregister(); } catch (Exception) { }
         };
         _window.Activate();
+        _window.OpenFromLaunch(Launch.Request(Environment.CommandLine));
+        Launch.JumpList();
+    }
+
+    /// <summary>Another start of Email (from the jump list, a shortcut): its request shown in this window.</summary>
+    public static void Redirected(string? request)
+    {
+        if (Current is App { _window: { } w }) { w.DispatcherQueue.TryEnqueue(() => w.OpenFromLaunch(request, bringForward: true)); }
     }
 }

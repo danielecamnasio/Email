@@ -24,8 +24,12 @@ public sealed partial class MainWindow
 
     private void BuildRail()
     {
-        foreach (var (id, glyph, label) in Modules)
+        foreach (var (id, glyph, label, picture) in Modules)
         {
+            // The app's own icons where it has one (Email, Calendario, Persone), else a symbol.
+            UIElement face = picture is null
+                ? new FontIcon { Glyph = glyph, FontSize = 20 }
+                : new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/" + picture)), Width = 28, Height = 28 };
             var b = new Button
             {
                 Width = 44,
@@ -33,7 +37,7 @@ public sealed partial class MainWindow
                 Padding = new Thickness(0),
                 Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 BorderThickness = new Thickness(0),
-                Content = new FontIcon { Glyph = glyph, FontSize = 20 },
+                Content = face,
                 Tag = id,
             };
             ToolTipService.SetToolTip(b, label);
@@ -112,4 +116,32 @@ public sealed partial class MainWindow
     }
 
     private static Style TextStyle(string name) => (Style)Application.Current.Resources[name];
+
+    /// <summary>A new message asked for before the engine was ready: written once it is.</summary>
+    private bool _pendingNew;
+
+    /// <summary>What Email was started for (<see cref="Launch.Request"/>): a module, or a new message.</summary>
+    public async void OpenFromLaunch(string? request, bool bringForward = false)
+    {
+        if (bringForward)
+        {
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } p) { p.Restore(); }
+            Activate();
+            SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
+        }
+        switch (request)
+        {
+            case null: return;
+            case "new":
+                await SwitchModule("mail");
+                if (_host is null) { _pendingNew = true; } else { await Run("mail.new"); }
+                return;
+            default:
+                await SwitchModule(request);
+                return;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
 }

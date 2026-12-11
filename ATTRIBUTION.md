@@ -55,5 +55,12 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/AppIcon-originale.svg` | Daniele Camnasio | Drawn for Email (the first version) | MIT OR Apache-2.0 |
 | `winui/Assets/AppIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/AppIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/AppIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/AppIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/CalendarIcon.svg` | Daniele Camnasio | Drawn for Email: Calendar's icon (the fanned cards, the red C) | MIT OR Apache-2.0 |
+| `winui/Assets/CalendarIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/CalendarIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/CalendarIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/CalendarIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/PeopleIcon.svg` | Daniele Camnasio | Drawn for Email: People's icon (the card, the orange P) | MIT OR Apache-2.0 |
+| `winui/Assets/PeopleIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/PeopleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/PeopleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/PeopleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `docs/email/Le tappe di Email con WinUI.pdf` | Daniele Camnasio | The guide to the stages, made by `docs/email/genera.py` from `docs/email/contenuto.js` | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email (the stamps alone) | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |

@@ -17,6 +17,9 @@ public static class Program
         try
         {
             WinRT.ComWrappersSupport.InitializeComWrappers();
+            Launch.SetAppId();
+            // Email already open: what this start asks for goes to its window, and this one ends.
+            if (!Launch.IsFirst(App.Redirected)) { return 0; }
             Application.Start(_ =>
             {
                 var context = new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread());

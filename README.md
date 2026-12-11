@@ -39,6 +39,10 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - **Persone**: contatti con ricerca, scheda, nuovo, modifica, scrivi un messaggio
 - **Attività**: da fare, prossimi 7 giorni, scadute, completate; scadenza e priorità
 
+**Avvio**
+- `Email.exe --calendario`, `--persone`, `--attivita`, `--nuovo` aprono direttamente quel modulo; una sola finestra alla volta
+- Clic destro sull'icona nella barra delle applicazioni: Nuovo messaggio, Calendario, Persone
+
 **Strumenti**
 - **Regole** per smistare la posta che arriva, con Applica ora
 - **Stampa**: messaggi, calendario, persone e attività in PDF

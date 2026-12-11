@@ -91,6 +91,11 @@ public sealed partial class MainWindow : Window
         _host.OpenUrl += url => _ui.TryEnqueue(() => _ = Launcher.LaunchUriAsync(new Uri(url)));
         _host.Exited += why => _ui.TryEnqueue(() => Say(string.IsNullOrEmpty(why) ? "Il motore di posta si è fermato." : why, true));
         await Refresh();
+        if (_pendingNew)
+        {
+            _pendingNew = false;
+            await Run("mail.new");
+        }
     }
 
     // ---- From the engine's state to the panes ----
