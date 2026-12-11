@@ -167,6 +167,6 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A module ribbon's tabs, to choose one from outside (Note from the jump list).</summary>
-    private static SelectorBar? RibbonTabs(FrameworkElement ribbon) =>
+    private static SelectorBar? ModuleTabsOf(FrameworkElement ribbon) =>
         ((ribbon as Panel)?.Children.FirstOrDefault() as Panel)?.Children.OfType<SelectorBar>().FirstOrDefault();
 }

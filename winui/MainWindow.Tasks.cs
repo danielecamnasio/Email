@@ -65,7 +65,7 @@ public sealed partial class MainWindow
             if (i == 1) { await LoadNotes(); } else { await LoadTasks(); }
         });
         root.Children.Add(ribbon);
-        _tasksTabs = RibbonTabs(ribbon);
+        _tasksTabs = ModuleTabsOf(ribbon);
         _taskLines = new StackPanel { Spacing = 2, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
         _tasksBody = new ScrollViewer { Content = _taskLines };
         _notesBody = BuildNotesBody();

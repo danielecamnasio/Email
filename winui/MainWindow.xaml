@@ -80,6 +80,12 @@
             </StackPanel>
             <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" MaxWidth="560" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                             PlaceholderText="Cerca" QueryIcon="Find" QuerySubmitted="Search_QuerySubmitted" TextChanged="Search_TextChanged" />
+            <!-- Settings: the gear before the window's own buttons. -->
+            <Button Grid.Column="2" Click="Settings_Click" Width="40" Height="32" Padding="0" VerticalAlignment="Center"
+                    Background="Transparent" BorderBrush="Transparent"
+                    ToolTipService.ToolTip="Impostazioni" AutomationProperties.Name="Impostazioni">
+                <FontIcon Glyph="&#xE713;" FontSize="16" />
+            </Button>
         </Grid>
 
         <!-- The ribbon: tabs, and under them the commands in named groups. -->
@@ -108,12 +114,6 @@
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon x:Name="RibbonLayoutIcon" Glyph="&#xE70E;" FontSize="12" />
                         <TextBlock x:Name="RibbonLayoutText" Text="Barra compatta" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-                <Button Click="Settings_Click" Background="Transparent" BorderBrush="Transparent" Padding="8,4,8,4" ToolTipService.ToolTip="Impostazioni">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon Glyph="&#xE713;" FontSize="12" />
-                        <TextBlock Text="Impostazioni" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 </StackPanel>
