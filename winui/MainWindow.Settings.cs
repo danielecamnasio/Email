@@ -341,10 +341,14 @@ public sealed partial class MainWindow
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var who = new StackPanel();
-            who.Children.Add(new TextBlock { Text = a.Name, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
+            who.Children.Add(new TextBlock { Text = a.Label, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
+            if (a.Label != a.Name) { who.Children.Add(Note(a.Name)); }
             who.Children.Add(Note(a.Status));
             row.Children.Add(who);
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var rename = new Button { Content = "Rinomina…" };
+            rename.Click += (_, _) => AfterSettings(() => RenameAccount(a));
+            buttons.Children.Add(rename);
             var dav = new Button { Content = "Calendario e contatti…" };
             dav.Click += (_, _) => AfterSettings(() => EditDav(a));
             var remove = new Button { Content = "Rimuovi" };

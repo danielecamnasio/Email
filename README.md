@@ -65,6 +65,8 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - **Aggiungi account** a pagina intera in tre passi (provider, accesso, personalizza): i server
   vengono cercati da soli dall'indirizzo, e prima di salvare l'app verifica l'accesso a ognuno;
   alla fine scegli nome, colore e firma dell'account
+- Le tre colonne (cartelle, elenco, lettura) si **allargano e stringono** trascinando il bordo tra l'una e l'altra
+- **Rinomina account** dal tasto destro sul nome o dalle Impostazioni
 - Nella colonna delle cartelle, una **freccia** per mostrare o nascondere le cartelle di ogni
   account e un **semaforo** sullo stato: Connesso, In connessione, Disconnesso
 - **Rimuovi account**: clic destro sul nome dell'account nella colonna delle cartelle (la posta sul server non viene toccata)

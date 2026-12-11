@@ -56,6 +56,7 @@ public sealed partial class MainWindow : Window
         }
         AddShortcuts();
         BuildRail();
+        BuildSplitters();
         // The theme chosen in Settings (Windows' own unless one was).
         if (Content is FrameworkElement root) { root.RequestedTheme = Views.Interfaccia.Load().ElementTheme; }
         ReadAttachments.ItemsSource = Attachments;

@@ -494,4 +494,31 @@ public sealed partial class MainWindow
         await Run("message.exportPdf", new JsonObject { ["path"] = path });
         await OpenFile(path);
     }
+
+    /// <summary>An account's name as the folder pane shows it: kept in the window's own file,
+    /// the address when left empty. The account itself and its sender's name don't change.</summary>
+    private async Task RenameAccount(FolderItem f)
+    {
+        var box = new TextBox { Header = "Nome dell'account", Text = _look.AccountLabels.GetValueOrDefault(f.Account, ""), PlaceholderText = f.Name };
+        box.SelectAll();
+        var panel = new StackPanel { Spacing = 8, Width = 360 };
+        panel.Children.Add(box);
+        panel.Children.Add(new TextBlock { Text = "Lascialo vuoto per vedere l'indirizzo email.", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8 });
+        var dialog = new ContentDialog
+        {
+            Title = "Rinomina account",
+            Content = panel,
+            PrimaryButtonText = "Rinomina",
+            CloseButtonText = "Annulla",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = DialogRoot,
+            RequestedTheme = DialogTheme,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
+        var name = box.Text.Trim();
+        if (name.Length > 0) { _look.AccountLabels[f.Account] = name; } else { _look.AccountLabels.Remove(f.Account); }
+        _look.Save();
+        f.Label = name;
+        if (_settingsReload is { } reload) { await reload(); }
+    }
 }

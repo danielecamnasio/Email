@@ -17,6 +17,10 @@ public sealed class Interfaccia
     /// <summary>Each account's colour in the folder pane, as <c>#rrggbb</c>, by its id.</summary>
     public Dictionary<string, string> AccountColors { get; set; } = new();
 
+    /// <summary>The folder pane's and the message list's widths, as last dragged (0: as at first).</summary>
+    public double FolderWidth { get; set; }
+    public double ListWidth { get; set; }
+
     /// <summary>The accounts whose folders are folded away in the folder pane, by their ids.</summary>
     public List<string> FoldedAccounts { get; set; } = new();
 
