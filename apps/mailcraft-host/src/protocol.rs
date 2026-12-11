@@ -5,7 +5,7 @@ use std::io::Write;
 use mailcraft_engine::Session;
 use serde_json::{Value, json};
 
-use crate::{state, text};
+use crate::{italiano, state, text};
 
 /// The longest request line taken: a message with its attachments as a list of bytes fits; one
 /// bigger is refused, not read into the session.
@@ -51,7 +51,7 @@ pub(crate) fn answer(session: &mut Session, line: &str) -> Value {
     };
     match result {
         Ok(v) => json!({"id": id, "ok": v}),
-        Err(e) => json!({"id": id, "error": e}),
+        Err(e) => json!({"id": id, "error": italiano::error(&e)}),
     }
 }
 

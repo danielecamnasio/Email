@@ -10,6 +10,7 @@
 //! and the window outlives anything that goes wrong in here.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+mod italiano;
 mod keychain;
 mod protocol;
 mod state;
@@ -164,7 +165,7 @@ fn tell_changes(session: &Session, seen: (u64, usize), out: &mut protocol::Out) 
     // The list of notices may have been trimmed: then all of it is news.
     let start = if session.notices.len() < notices { 0 } else { notices };
     for n in session.notices.iter().skip(start) {
-        out.event(json!({"event": "notice", "text": n.text, "error": n.error}));
+        out.event(json!({"event": "notice", "text": italiano::notice(&n.text), "error": n.error}));
     }
     if session.revision != revision {
         out.event(json!({"event": "changed", "revision": session.revision}));

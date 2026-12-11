@@ -1,0 +1,254 @@
+//! What the engine says, in Italian: its notices, errors, connection states and special folders'
+//! names, translated with MailCraft's own Italian catalog (`crates/ui-egui/src/i18n/it.tsv`),
+//! as the egui window translates them (`crates/ui-egui/src/i18n.rs`). A sentence with values in
+//! it ("{n} messages moved") is matched to its English template and written in the Italian one.
+
+use std::collections::HashMap;
+use std::sync::OnceLock;
+
+use mailcraft_engine::model::{GOOGLE_APP_PASSWORD_NEEDED, SHARED_MAILBOX_DENIED, SHARED_MAILBOX_EMPTY, SHARED_MAILBOX_REFUSED};
+
+const CATALOG: &str = include_str!("../../../crates/ui-egui/src/i18n/it.tsv");
+
+/// The catalog: plain sentences, those with a context (`folder`), and the templates with
+/// `{values}` in them, as (English parts, Italian).
+struct Catalog {
+    plain: HashMap<String, String>,
+    contexted: HashMap<(String, String), String>,
+    templates: Vec<(Vec<Part>, String)>,
+}
+
+#[derive(Debug, PartialEq)]
+enum Part {
+    Text(String),
+    Value(String),
+}
+
+fn unescape(s: &str) -> Option<String> {
+    let mut out = String::with_capacity(s.len());
+    let mut chars = s.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next()? {
+            'n' => out.push('\n'),
+            't' => out.push('\t'),
+            '\\' => out.push('\\'),
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
+/// `template`'s literal text and `{name}` values, in order; `None` where two values touch
+/// (nothing tells where one ends) or there is no value at all.
+fn parts(template: &str) -> Option<Vec<Part>> {
+    let mut out = Vec::new();
+    let mut rest = template;
+    while let Some(open) = rest.find('{') {
+        let close = rest.get(open..)?.find('}')? + open;
+        let name = rest.get(open + 1..close)?;
+        if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+            return None;
+        }
+        if open > 0 {
+            out.push(Part::Text(rest.get(..open)?.to_string()));
+        } else if matches!(out.last(), Some(Part::Value(_))) {
+            return None;
+        }
+        out.push(Part::Value(name.to_string()));
+        rest = rest.get(close + 1..)?;
+    }
+    if !rest.is_empty() {
+        out.push(Part::Text(rest.to_string()));
+    }
+    out.iter().any(|p| matches!(p, Part::Value(_))).then_some(out)
+}
+
+fn catalog() -> &'static Catalog {
+    static C: OnceLock<Catalog> = OnceLock::new();
+    C.get_or_init(|| {
+        let mut c = Catalog { plain: HashMap::new(), contexted: HashMap::new(), templates: Vec::new() };
+        for line in CATALOG.lines() {
+            if line.trim().is_empty() || line.starts_with('#') {
+                continue;
+            }
+            let mut cols = line.split('\t');
+            let (Some(ctx), Some(en), Some(it), None) = (cols.next(), cols.next(), cols.next(), cols.next()) else { continue };
+            let (Some(en), Some(it)) = (unescape(en), unescape(it)) else { continue };
+            if en.is_empty() || it.is_empty() {
+                continue;
+            }
+            if ctx.is_empty() {
+                if let Some(p) = parts(&en) {
+                    c.templates.push((p, it.clone()));
+                }
+                c.plain.entry(en).or_insert(it);
+            } else {
+                c.contexted.entry((ctx.to_string(), en)).or_insert(it);
+            }
+        }
+        // The longest first: a template that says more is the better match.
+        c.templates.sort_by_key(|(p, _)| std::cmp::Reverse(p.iter().map(|x| if let Part::Text(t) = x { t.len() } else { 0 }).sum::<usize>()));
+        c
+    })
+}
+
+/// `text`'s values where it is said as `template` says it, by name.
+fn matched(template: &[Part], text: &str) -> Option<Vec<(String, String)>> {
+    let mut values = Vec::new();
+    let mut at = 0;
+    for (i, part) in template.iter().enumerate() {
+        match part {
+            Part::Text(t) => {
+                if !text.get(at..)?.starts_with(t.as_str()) {
+                    return None;
+                }
+                at += t.len();
+            }
+            Part::Value(name) => {
+                // Up to the next literal text: at the template's end, the text's own end.
+                let end = match template.get(i + 1) {
+                    Some(Part::Text(next)) if i + 2 == template.len() => {
+                        let e = text.len().checked_sub(next.len())?;
+                        (e >= at && text.get(e..) == Some(next.as_str())).then_some(e)?
+                    }
+                    Some(Part::Text(next)) => at + text.get(at..)?.find(next.as_str())?,
+                    _ => text.len(),
+                };
+                let value = text.get(at..end)?;
+                if value.is_empty() {
+                    return None;
+                }
+                values.push((name.clone(), value.to_string()));
+                at = end;
+            }
+        }
+    }
+    (at == text.len()).then_some(values)
+}
+
+fn fill(template: &str, values: &[(String, String)]) -> String {
+    let mut out = template.to_string();
+    for (name, value) in values {
+        out = out.replace(&format!("{{{name}}}"), value);
+    }
+    out
+}
+
+/// `s` in Italian: as the catalog has it, or matched to one of its templates; as it is otherwise.
+pub(crate) fn t(s: &str) -> String {
+    let c = catalog();
+    if let Some(it) = c.plain.get(s) {
+        return it.clone();
+    }
+    for (template, it) in &c.templates {
+        if let Some(values) = matched(template, s) {
+            return fill(it, &values);
+        }
+    }
+    s.to_string()
+}
+
+/// MailCraft's own words for a refusal inside an error (Google asking for an app password…),
+/// in Italian; `None` for a server's own words, which aren't translated.
+fn fixed_reason(error: &str) -> Option<String> {
+    [GOOGLE_APP_PASSWORD_NEEDED, SHARED_MAILBOX_DENIED, SHARED_MAILBOX_EMPTY, SHARED_MAILBOX_REFUSED].into_iter().find(|r| error.contains(r)).map(t)
+}
+
+/// An error as shown: its fixed reason alone where it holds one, else translated where the
+/// catalog has it.
+pub(crate) fn error(e: &str) -> String {
+    fixed_reason(e).unwrap_or_else(|| t(e))
+}
+
+/// A notice as shown, as the egui window shows it (`i18n::notice`).
+pub(crate) fn notice(text: &str) -> String {
+    if let Some(shown) = account_notice(text) {
+        return shown;
+    }
+    match (fixed_reason(text), text.starts_with("Not sent: ")) {
+        (Some(r), true) => t("Not sent: {error}").replace("{error}", &r),
+        (Some(r), false) => r,
+        (None, _) => t(text),
+    }
+}
+
+/// "{email} needs its password" and "{email} needs you to sign in again", with ": " and the
+/// server's reason after it when there is one.
+fn account_notice(text: &str) -> Option<String> {
+    const PASSWORD: &str = " needs its password";
+    const SIGN_IN: &str = " needs you to sign in again";
+    let (at, len, template) = [(PASSWORD, "{email} needs its password"), (SIGN_IN, "{email} needs you to sign in again")]
+        .into_iter()
+        .find_map(|(what, template)| text.find(what).map(|at| (at, what.len(), template)))?;
+    let who = text.get(..at)?;
+    if who.is_empty() || who.contains(char::is_whitespace) {
+        return None;
+    }
+    let shown = t(template).replace("{email}", who);
+    match text.get(at + len..)? {
+        "" => Some(shown),
+        rest => Some(format!("{shown}: {}", error(rest.strip_prefix(": ")?))),
+    }
+}
+
+/// A special folder's name in Italian, where it is MailCraft's English one (a name the server
+/// gives, such as Libero's own Italian ones, stays as it is).
+pub(crate) fn folder(name: &str) -> String {
+    let c = catalog();
+    c.contexted.get(&("folder".to_string(), name.to_string())).or_else(|| c.plain.get(name)).cloned().unwrap_or_else(|| name.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notices_and_folders_are_italian() {
+        assert_eq!(
+            notice("Saved in the Outbox: it will be sent when you're back online"),
+            "Salvato in Posta in uscita: verrà inviato quando sarai di nuovo online"
+        );
+        assert_eq!(folder("Inbox"), "Posta in arrivo");
+        // A name the server gives stays.
+        assert_eq!(folder("Posta inviata"), "Posta inviata");
+        // Not in the catalog: as it is.
+        assert_eq!(t("a server's own words"), "a server's own words");
+    }
+
+    #[test]
+    fn templates_carry_their_values() {
+        let c = catalog();
+        // Every template of the catalog, its values given, comes back with them in Italian.
+        let mut checked = 0;
+        for (template, it) in c.templates.iter().take(400) {
+            let sample: String = template
+                .iter()
+                .map(|p| match p {
+                    Part::Text(t) => t.clone(),
+                    Part::Value(n) => format!("«{n}»"),
+                })
+                .collect();
+            let shown = t(&sample);
+            for p in template {
+                if let Part::Value(n) = p
+                    && it.contains(&format!("{{{n}}}"))
+                {
+                    assert!(shown.contains(&format!("«{n}»")), "{sample:?} → {shown:?}");
+                }
+            }
+            checked += 1;
+        }
+        assert!(checked > 50, "only {checked} templates");
+    }
+
+    #[test]
+    fn a_password_notice_keeps_its_address() {
+        let shown = notice("mario@libero.it needs its password");
+        assert!(shown.starts_with("mario@libero.it"), "{shown}");
+        assert_ne!(shown, "mario@libero.it needs its password");
+    }
+}

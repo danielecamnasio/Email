@@ -170,6 +170,7 @@ module.exports = {
           "**Notifiche** di Windows per la posta nuova: cliccandone una si apre il messaggio.",
           "Indirizzi web e email nel testo diventano **link**, aperti solo se li clicchi.",
         ]],
+        ["p", "I messaggi del motore (avvisi, errori, stato degli account, nomi delle cartelle speciali) arrivano all'interfaccia **in italiano**: il ponte li traduce con il catalogo italiano del progetto originale (`crates/ui-egui/src/i18n/it.tsv`), circa 2.500 frasi, riconoscendo anche quelle con parti variabili. Restano in originale solo le parole dei server."],
         ["box", "nota", "Accesso con Microsoft e Google", [
           "L'accesso con il browser (OAuth) richiede un'app registrata presso Microsoft e Google, con un suo codice. Il progetto originale ha i suoi codici, che non sono nel repository. Finché non registri i tuoi, si entra con la password: per Gmail serve una **password per le app**, mentre Outlook.com e Microsoft 365 accettano solo l'accesso con Microsoft.",
         ]],
@@ -215,6 +216,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Messaggi, errori, stati e nomi delle cartelle speciali in italiano (catalogo italiano del progetto)"],
           ["11/12/2026", "3", "Stato del collegamento di ogni account e motivo dell'errore, con Riprova"],
           ["11/12/2026", "3", "Libero Mail e Yahoo Mail riconosciuti subito, senza ricerca in rete"],
           ["11/12/2026", "—", "Icone di Email con le stesse proporzioni di Calendario e Persone (disegno al 94% del riquadro)"],
