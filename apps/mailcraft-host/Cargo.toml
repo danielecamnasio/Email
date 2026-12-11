@@ -21,3 +21,6 @@ mailcraft-net = { workspace = true }
 serde_json = { workspace = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 iana-time-zone = "0.1"
+# Passwords in Windows' Credential Manager (the Keychain, the Secret Service elsewhere), as the
+# desktop app keeps them.
+keyring = "4.2"

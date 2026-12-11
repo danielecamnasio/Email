@@ -10,6 +10,7 @@
 //! and the window outlives anything that goes wrong in here.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+mod keychain;
 mod protocol;
 mod state;
 
@@ -22,7 +23,7 @@ use std::time::Duration;
 use mailcraft_engine::Session;
 use mailcraft_engine::model::dates::Clock;
 use mailcraft_engine::store::Store;
-use mailcraft_net::worker::{MemoryCredentials, Pool};
+use mailcraft_net::worker::{Credentials, MemoryCredentials, Pool};
 use serde_json::{Value, json};
 
 /// What wakes the main loop: a request line, the network's news, or stdin closing.
@@ -91,8 +92,11 @@ fn run() -> Result<(), String> {
         mailcraft_engine::sample::seed_if_empty_at(&store, c.now, i64::from(c.offset)).map_err(|e| e.to_string())?;
     }
     let mut session = Session::open(Some(store.clone()), clock());
-    // Passwords in memory for now: the keychain comes with adding accounts in the window.
-    let mut pool = Pool::new(store, Arc::new(MemoryCredentials::default()));
+    // Signing in with the browser, where this build names its Google or Microsoft app.
+    session.oauth_available = mailcraft_net::oauth::available();
+    // Passwords in Windows' Credential Manager; the sample mailbox's, which has none, in memory.
+    let credentials: Arc<dyn Credentials> = if o.sample { Arc::new(MemoryCredentials::default()) } else { Arc::new(keychain::Keychain) };
+    let mut pool = Pool::new(store, credentials);
 
     let (tx, rx) = mpsc::channel();
     let waker = tx.clone();
@@ -113,7 +117,7 @@ fn run() -> Result<(), String> {
             Ok(Wake::Network) | Err(RecvTimeoutError::Timeout) => {}
             Ok(Wake::Closed) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
         }
-        pump(&mut session, &mut pool);
+        pump(&mut session, &mut pool, &mut out);
         seen = tell_changes(&session, seen, &mut out);
     }
 }
@@ -132,16 +136,16 @@ fn read_stdin(tx: Sender<Wake>) {
 }
 
 /// The network's events into the session, the session's jobs to the network, and the clock.
-fn pump(session: &mut Session, pool: &mut Pool) {
+fn pump(session: &mut Session, pool: &mut Pool, out: &mut protocol::Out) {
     let c = clock();
     session.set_clock(c.now, c.offset);
     for e in pool.poll() {
         session.apply(e);
     }
     session.tick();
-    // Sign-in pages aren't opened from here yet: said, so the window can.
+    // Pages to open in the browser (a sign-in with Google or Microsoft): the window opens them.
     for url in std::mem::take(&mut session.open_urls) {
-        session.notice(format!("Open this page to sign in: {url}"), false);
+        out.event(json!({"event": "openUrl", "url": url}));
     }
     for j in session.take_jobs() {
         pool.submit(j);

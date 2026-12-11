@@ -21,6 +21,8 @@ public sealed class HostClient : IAsyncDisposable
     public event Action? Changed;
     /// <summary>What the status bar says: its text, and whether it's an error.</summary>
     public event Action<string, bool>? Notice;
+    /// <summary>A page to open in the browser (signing in with Google or Microsoft).</summary>
+    public event Action<string>? OpenUrl;
     /// <summary>The engine stopped: why, as it said on stderr.</summary>
     public event Action<string>? Exited;
 
@@ -99,6 +101,9 @@ public sealed class HostClient : IAsyncDisposable
                 switch (ev)
                 {
                     case "changed": Changed?.Invoke(); break;
+                    case "openUrl":
+                        if (o["url"]?.GetValue<string>() is { } url) { OpenUrl?.Invoke(url); }
+                        break;
                     case "notice":
                         Notice?.Invoke(o["text"]?.GetValue<string>() ?? "", o["error"]?.GetValue<bool>() ?? false);
                         break;

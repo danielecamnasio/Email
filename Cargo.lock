@@ -4358,6 +4358,7 @@ version = "0.46.0"
 dependencies = [
  "chrono",
  "iana-time-zone",
+ "keyring",
  "mailcraft-engine",
  "mailcraft-net",
  "serde_json",

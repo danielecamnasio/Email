@@ -45,6 +45,8 @@
             <AppBarSeparator />
             <AppBarButton Icon="Undo" Label="Annulla" Tag="edit.undo" Click="Command_Click" x:Name="UndoButton" ToolTipService.ToolTip="Annulla (Ctrl+Z)" />
             <AppBarButton Icon="Sync" Label="Invia/ricevi" Tag="mail.sync" Click="Command_Click" />
+            <AppBarSeparator />
+            <AppBarButton Icon="AddFriend" Label="Aggiungi account" Click="AddAccount_Click" />
         </CommandBar>
 
         <!-- Folders, messages, the open message. -->
@@ -126,9 +128,10 @@
                             VerticalAlignment="Center" HorizontalAlignment="Center">
                     <FontIcon Glyph="&#xE715;" FontSize="40" />
                     <TextBlock Text="Nessun account" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
-                    <TextBlock Text="Aggiungere un account arriva nella prossima tappa. Intanto puoi provare l'app con la casella di esempio."
+                    <TextBlock Text="Aggiungi il tuo account di posta, oppure prova l'app con la casella di esempio."
                                TextWrapping="Wrap" TextAlignment="Center" MaxWidth="280" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <Button Content="Apri la casella di esempio" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center" Click="OpenSample_Click" />
+                    <Button Content="Aggiungi account" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center" Click="AddAccount_Click" />
+                    <HyperlinkButton Content="Apri la casella di esempio" HorizontalAlignment="Center" Click="OpenSample_Click" />
                 </StackPanel>
             </Grid>
 
@@ -177,7 +180,16 @@
             </Grid>
         </Grid>
 
+        <StackPanel Grid.Row="3">
+        <!-- An account whose password the server refused: sign in again. -->
+        <InfoBar x:Name="AccountBar" IsOpen="False" Margin="8,0,8,4" IsClosable="False" Severity="Warning">
+            <InfoBar.ActionButton>
+                <Button Content="Accedi di nuovo" Click="SignInAgain_Click" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
         <!-- What the engine says: the status bar. -->
-        <InfoBar x:Name="Status" Grid.Row="3" IsOpen="False" Margin="8,0,8,8" IsClosable="True" />
+        <InfoBar x:Name="Status" IsOpen="False" Margin="8,0,8,8" IsClosable="True" />
+        </StackPanel>
     </Grid>
 </Window>

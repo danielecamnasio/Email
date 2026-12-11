@@ -30,6 +30,11 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
         "compose": compose,
         "notice": s.notices.last().map(|n| json!({"text": n.text, "error": n.error})),
         "canUndo": !s.undo.is_empty(),
+        "accountCheck": s.account_check().map(|c| json!({
+            "check": c.check, "email": c.email, "incoming": c.incoming, "outgoing": c.outgoing,
+            "done": c.done(), "passed": c.passed(), "mayAddAnyway": c.may_add_anyway(),
+        })),
+        "oauth": s.oauth_available,
     })
 }
 

@@ -39,6 +39,11 @@ public sealed partial class MainWindow : Window
         SetTitleBar(TitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1400, 860));
+        // Opens full screen (maximised); restored, it keeps the size above.
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+        {
+            presenter.Maximize();
+        }
         ReadAttachments.ItemsSource = Attachments;
         Closed += async (_, _) => { if (_host is not null) { await _host.DisposeAsync(); } };
         _ = StartEngine();
@@ -67,6 +72,7 @@ public sealed partial class MainWindow : Window
         WindowTitle.Text = _sample ? "Email – Casella di esempio" : "Email";
         _host.Changed += () => _ui.TryEnqueue(() => _ = Refresh());
         _host.Notice += (text, error) => _ui.TryEnqueue(() => Say(text, error));
+        _host.OpenUrl += url => _ui.TryEnqueue(() => _ = Launcher.LaunchUriAsync(new Uri(url)));
         _host.Exited += why => _ui.TryEnqueue(() => Say(string.IsNullOrEmpty(why) ? "Il motore di posta si è fermato." : why, true));
         await Refresh();
     }
@@ -111,6 +117,7 @@ public sealed partial class MainWindow : Window
             EmptyState.Visibility = accounts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             MessageList.Visibility = accounts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             UndoButton.IsEnabled = state["canUndo"]?.GetValue<bool>() ?? false;
+            ShowAccountTrouble(accounts);
         }
         finally
         {
@@ -372,6 +379,66 @@ public sealed partial class MainWindow : Window
         Folders.Clear();
         Messages.Clear();
         await StartEngine();
+    }
+
+    // ---- Accounts ----
+
+    /// <summary>The account whose password the server refused, if any: asked again.</summary>
+    private string? _needsPassword;
+
+    private void ShowAccountTrouble(JsonArray accounts)
+    {
+        var a = accounts.FirstOrDefault(a => a?["status"]?["state"]?.GetValue<string>() == "needsPassword");
+        _needsPassword = a?["account"]?.GetValue<string>();
+        if (a is null)
+        {
+            AccountBar.IsOpen = false;
+            return;
+        }
+        var who = a["email"]?.GetValue<string>() ?? "";
+        AccountBar.Title = "Accesso non riuscito";
+        AccountBar.Message = $"Il server ha rifiutato la password di {who}.";
+        AccountBar.IsOpen = true;
+    }
+
+    private async void AddAccount_Click(object sender, RoutedEventArgs e)
+    {
+        // The sample mailbox is its own: an account of yours goes with your mail.
+        if (_sample)
+        {
+            _sample = false;
+            _readingKey = null;
+            Folders.Clear();
+            Messages.Clear();
+            await StartEngine();
+        }
+        if (_host is null) { return; }
+        var dialog = new AddAccountDialog(_host) { XamlRoot = Content.XamlRoot };
+        await dialog.ShowAsync();
+        if (dialog.Added is { } id)
+        {
+            Say("Account aggiunto: scarico la posta…", false);
+            await Refresh();
+        }
+    }
+
+    private async void SignInAgain_Click(object sender, RoutedEventArgs e)
+    {
+        if (_host is null || _needsPassword is not { } account) { return; }
+        var box = new PasswordBox { Header = "Password", Width = 360 };
+        var dialog = new ContentDialog
+        {
+            Title = "Accedi di nuovo",
+            Content = box,
+            PrimaryButtonText = "Accedi",
+            CloseButtonText = "Annulla",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Content.XamlRoot,
+        };
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary && box.Password.Length > 0)
+        {
+            await Run("account.setPassword", new JsonObject { ["account"] = account, ["password"] = box.Password });
+        }
     }
 
     private void Say(string text, bool error)
