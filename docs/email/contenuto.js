@@ -213,7 +213,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
-          ["11/12/2026", "3", "Icona dell'app: il quadrato con la E spostato tra il centro e il bordo basso"],
+          ["11/12/2026", "3", "Icona dell'app: il quadrato con la E più piccolo, tra il centro e il bordo basso"],
           ["11/12/2026", "—", "Guida in stile Word semplice, anche in PDF"],
           ["11/12/2026", "—", "Superati i controlli del progetto originale: clippy, attribuzione delle icone, strati del codice"],
           ["11/12/2026", "—", "Nuovo ramo `beta`, con la sua build dello zip"],

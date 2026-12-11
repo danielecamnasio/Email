@@ -28,6 +28,6 @@
 <path d="M80-80L-88-18L-30 15z" fill="url(#w)" stroke="url(#w)"/>
 <path d="M80-80L18 88L-15 30z" fill="#FFD9B0" stroke="#FFD9B0"/>
 </g></g>
-<g transform="translate(188 329) scale(1.12) translate(-148 -258)"><rect x="74" y="184" width="148" height="148" rx="14" fill="url(#tl)" filter="url(#s3)"/>
+<g transform="translate(188 306) scale(1.0) translate(-148 -258)"><rect x="74" y="184" width="148" height="148" rx="14" fill="url(#tl)" filter="url(#s3)"/>
 <path d="M119.8 211.0H174.1V227.6H140.4V249.1H170.0V265.9H140.4V288.5H176.2V305.0H119.8Z" fill="#fff"/>
 </g></svg>
