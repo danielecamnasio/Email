@@ -67,7 +67,9 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 | Provider | Come si accede |
 |---|---|
 | Gmail | Con una **password per le app** (serve la verifica in due passaggi): si crea su `myaccount.google.com/apppasswords` |
-| Libero, Aruba, Tiscali, domini propri e altri IMAP | Con la password dell'account |
+| Libero Mail (`libero.it`, `iol.it`, `inwind.it`, `blu.it`, `giallo.it`) | Con la password dell'account; server riconosciuti subito |
+| Yahoo Mail (`yahoo.com`, `yahoo.it`, `ymail.com`, `rocketmail.com`) | Con una **password per le app**, da creare nelle impostazioni di sicurezza di Yahoo; server riconosciuti subito |
+| Aruba, Tiscali, domini propri e altri IMAP | Con la password dell'account; server cercati in rete |
 | Outlook.com, Hotmail, Microsoft 365 | Serve l'accesso con Microsoft (OAuth): non ancora disponibile in questa build, perché richiede un'app registrata presso Microsoft |
 
 L'accesso con il browser (OAuth) per Microsoft e Google si attiva inserendo i codici di un'app

@@ -907,3 +907,33 @@ fn saved_preferences_keep_what_can_be_read() {
     assert!(crate::Prefs::from_saved(&json!("not preferences")).is_none());
     assert!(crate::Prefs::from_saved(&json!([1, 2])).is_none());
 }
+
+#[test]
+fn libero_mail_is_found_at_once() {
+    let mut s = Session::blank();
+    let found = s.run("account.discover", &json!({"email": "Mario.Rossi@libero.it"})).unwrap();
+    assert_eq!(found["found"], true, "{found}");
+    assert_eq!(found["source"], "Libero Mail");
+    assert_eq!(found["imap"]["host"], "imapmail.libero.it");
+    assert_eq!(found["imap"]["port"], 993);
+    assert_eq!(found["imap"]["security"], "tls");
+    assert_eq!(found["smtp"]["host"], "smtp.libero.it");
+    assert_eq!(found["smtp"]["port"], 465);
+    assert_eq!(found["smtp"]["security"], "tls");
+    assert_eq!(found["username"], "mario.rossi@libero.it");
+    // Nothing was asked of the network.
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Discover { .. })));
+}
+
+#[test]
+fn yahoo_mail_is_found_at_once() {
+    let mut s = Session::blank();
+    let found = s.run("account.discover", &json!({"email": "anna@yahoo.it"})).unwrap();
+    assert_eq!(found["found"], true, "{found}");
+    assert_eq!(found["source"], "Yahoo Mail");
+    assert_eq!(found["imap"]["host"], "imap.mail.yahoo.com");
+    assert_eq!(found["smtp"]["host"], "smtp.mail.yahoo.com");
+    assert_eq!(found["smtp"]["port"], 465);
+    assert_eq!(found["username"], "anna@yahoo.it");
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Discover { .. })));
+}

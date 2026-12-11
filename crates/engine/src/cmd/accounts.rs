@@ -40,6 +40,10 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             if let Some(c) = s.org_account_config(&email) {
                 s.discovered.insert(email.clone(), Some((Some(c), "your organisation".into())));
             }
+            // A mail service known here (Libero Mail, Yahoo Mail): its settings at once, no lookup.
+            else if let Some((c, source)) = mailcraft_model::AccountConfig::known(&email) {
+                s.discovered.insert(email.clone(), Some((Some(c), source.into())));
+            }
             match s.discovered.get(&email) {
                 Some(Some((Some(c), source))) => {
                     Ok(json!({"found": true, "source": source, "imap": c.imap, "smtp": c.smtp, "pop": c.pop, "username": c.username}))

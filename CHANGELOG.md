@@ -16,6 +16,7 @@ Thanks to Peter Páleník for reviewing the Slovak translation (#410).
 
 ### Added
 
+- Libero Mail (`libero.it`, `iol.it`, `inwind.it`, `blu.it`, `giallo.it`) and Yahoo Mail (`yahoo.com`, `yahoo.it`, `ymail.com`, `rocketmail.com`) addresses get their server settings at once when an account is added, with no lookup on the network.
 - A collapsed folder in the folder pane opens when messages or a folder dragged there are held over it for a second, to drop them into a folder inside it, as in Outlook (#437).
 - On a Mac, **File › Close** (⌘W) closes the window in front: a message being written asks first, as its title bar's close does, and the main window closes as its close button does.
 - **Show week numbers**, in **File › Options › Calendar**, puts each week's number (ISO 8601) beside it in the calendar's Month view and its small months. Off at first.

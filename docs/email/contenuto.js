@@ -149,6 +149,7 @@ module.exports = {
         ["h2", "Account e password"],
         ["ul", [
           "Finestra **Aggiungi account**: nome, indirizzo e password. I server vengono **cercati da soli** dall'indirizzo; se non si trovano, si scrivono nella sezione **Impostazioni server**.",
+          "**Libero Mail** e **Yahoo Mail** sono riconosciuti subito, senza ricerca in rete: IMAP `imapmail.libero.it` e `imap.mail.yahoo.com` (993, SSL/TLS), SMTP `smtp.libero.it` e `smtp.mail.yahoo.com` (465, SSL/TLS).",
           "Prima di salvare, l'app **prova ad accedere** a ogni server: se qualcosa non va, l'errore compare sotto il campo da correggere.",
           "La password va nel **Gestore credenziali** di Windows, sotto il nome `Email`, mai nei file dell'app.",
           "Se il server rifiuta la password salvata, compare un avviso con **Accedi di nuovo**.",
@@ -213,6 +214,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Libero Mail e Yahoo Mail riconosciuti subito, senza ricerca in rete"],
           ["11/12/2026", "—", "Icone di Email con le stesse proporzioni di Calendario e Persone (disegno al 94% del riquadro)"],
           ["11/12/2026", "3", "Icona dell'app: il quadrato con la E più piccolo, tra il centro e il bordo basso"],
           ["11/12/2026", "—", "Guida in stile Word semplice, anche in PDF"],

@@ -448,7 +448,30 @@ pub fn microsoft_password_account(a: &AccountConfig) -> bool {
         && (oauth_provider_for(&a.imap.host) == Some("microsoft") || microsoft_consumer(&a.email))
 }
 
+/// Libero Mail's domains: one mail service, IMAP at `imapmail.libero.it` and SMTP at
+/// `smtp.libero.it`, both over TLS (993 and 465), signed in to with the whole address.
+const LIBERO: [&str; 5] = ["libero.it", "iol.it", "inwind.it", "blu.it", "giallo.it"];
+
+/// Yahoo Mail's domains: IMAP at `imap.mail.yahoo.com` and SMTP at `smtp.mail.yahoo.com`, both
+/// over TLS (993 and 465), signed in to with the whole address (and an app password).
+const YAHOO: [&str; 4] = ["yahoo.com", "yahoo.it", "ymail.com", "rocketmail.com"];
+
 impl AccountConfig {
+    /// The settings of a mail service known here, for an address at one of its domains: found at
+    /// once, with no lookup on the network (Libero Mail, Yahoo Mail). `None` for any other
+    /// address, whose servers are discovered.
+    pub fn known(email: &str) -> Option<(AccountConfig, &'static str)> {
+        let domain = lookalike::domain_of(email.trim());
+        let service = if LIBERO.contains(&domain.as_str()) {
+            "Libero Mail"
+        } else if YAHOO.contains(&domain.as_str()) {
+            "Yahoo Mail"
+        } else {
+            return None;
+        };
+        Some((AccountConfig::guess(email), service))
+    }
+
     /// Server settings guessed from an address, the way most hosts are laid out (`mail.<domain>`,
     /// IMAPS 993, SMTPS 465). The account dialog shows them for the user to correct.
     pub fn guess(email: &str) -> AccountConfig {
@@ -457,9 +480,10 @@ impl AccountConfig {
         let (imap_host, smtp_host) = match domain.as_str() {
             "gmail.com" | "googlemail.com" => ("imap.gmail.com".to_string(), "smtp.gmail.com".to_string()),
             _ if microsoft_consumer(email) => ("outlook.office365.com".to_string(), "smtp.office365.com".to_string()),
-            "yahoo.com" => ("imap.mail.yahoo.com".to_string(), "smtp.mail.yahoo.com".to_string()),
+            d if YAHOO.contains(&d) => ("imap.mail.yahoo.com".to_string(), "smtp.mail.yahoo.com".to_string()),
             "icloud.com" | "me.com" => ("imap.mail.me.com".to_string(), "smtp.mail.me.com".to_string()),
             "fastmail.com" => ("imap.fastmail.com".to_string(), "smtp.fastmail.com".to_string()),
+            d if LIBERO.contains(&d) => ("imapmail.libero.it".to_string(), "smtp.libero.it".to_string()),
             "" => (String::new(), String::new()),
             d => (format!("mail.{d}"), format!("mail.{d}")),
         };
@@ -609,5 +633,31 @@ mod tests {
         assert_eq!(AccountConfig::guess("x@Gmail.com.").imap.host, "imap.gmail.com");
         assert_eq!(AccountConfig::guess("x@ÉCOLE.example").imap.host, "mail.école.example");
         assert_eq!(AccountConfig::guess("nonsense").imap.host, "");
+    }
+
+    #[test]
+    fn yahoo_mail_is_known() {
+        for email in ["anna@yahoo.com", "Anna@Yahoo.it", "x@ymail.com", "x@rocketmail.com"] {
+            let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));
+            assert_eq!(source, "Yahoo Mail");
+            assert_eq!(a.imap, ServerConfig { host: "imap.mail.yahoo.com".into(), port: 993, security: Security::Tls }, "{email}");
+            assert_eq!(a.smtp, ServerConfig { host: "smtp.mail.yahoo.com".into(), port: 465, security: Security::Tls }, "{email}");
+            assert_eq!(a.username, email.trim());
+        }
+    }
+
+    #[test]
+    fn libero_mail_is_known() {
+        for email in ["mario@libero.it", "Mario@Libero.IT", "x@iol.it", "x@inwind.it", "x@blu.it", "x@giallo.it"] {
+            let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));
+            assert_eq!(source, "Libero Mail");
+            assert_eq!(a.imap, ServerConfig { host: "imapmail.libero.it".into(), port: 993, security: Security::Tls }, "{email}");
+            assert_eq!(a.smtp, ServerConfig { host: "smtp.libero.it".into(), port: 465, security: Security::Tls }, "{email}");
+            assert_eq!(a.username, email.trim());
+        }
+        // Only their own domains: one ending the same way, or a lookalike, is discovered.
+        for email in ["x@notlibero.it", "x@libero.it.example", "x@libero.com", "x@gmail.com", "x@notyahoo.com", "x@yahoo.com.example"] {
+            assert!(AccountConfig::known(email).is_none(), "{email}");
+        }
     }
 }
