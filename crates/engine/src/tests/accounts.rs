@@ -951,3 +951,17 @@ fn gmail_is_found_at_once() {
     assert_eq!(found["username"], "luca@gmail.com");
     assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Discover { .. })));
 }
+
+#[test]
+fn icloud_mail_is_found_at_once() {
+    let mut s = Session::blank();
+    let found = s.run("account.discover", &json!({"email": "anna@icloud.com"})).unwrap();
+    assert_eq!(found["found"], true, "{found}");
+    assert_eq!(found["source"], "iCloud Mail");
+    assert_eq!(found["imap"]["host"], "imap.mail.me.com");
+    assert_eq!(found["imap"]["port"], 993);
+    assert_eq!(found["smtp"]["host"], "smtp.mail.me.com");
+    assert_eq!(found["smtp"]["port"], 587);
+    assert_eq!(found["username"], "anna@icloud.com");
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Discover { .. })));
+}

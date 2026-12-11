@@ -149,7 +149,7 @@ module.exports = {
         ["h2", "Account e password"],
         ["ul", [
           "Finestra **Aggiungi account**: nome, indirizzo e password. I server vengono **cercati da soli** dall'indirizzo; se non si trovano, si scrivono nella sezione **Impostazioni server**.",
-          "**Gmail**, **Libero Mail** e **Yahoo Mail** sono riconosciuti subito, senza ricerca in rete: IMAP `imap.gmail.com`, `imapmail.libero.it` e `imap.mail.yahoo.com` (993, SSL/TLS), SMTP `smtp.gmail.com`, `smtp.libero.it` e `smtp.mail.yahoo.com` (465, SSL/TLS).",
+          "**Gmail**, **Libero Mail**, **Yahoo Mail** e **iCloud Mail** sono riconosciuti subito, senza ricerca in rete: IMAP `imap.gmail.com`, `imapmail.libero.it`, `imap.mail.yahoo.com` e `imap.mail.me.com` (993, SSL/TLS), SMTP `smtp.gmail.com`, `smtp.libero.it` e `smtp.mail.yahoo.com` (465, SSL/TLS) e `smtp.mail.me.com` (587, STARTTLS).",
           "Prima di salvare, l'app **prova ad accedere** a ogni server: se qualcosa non va, l'errore compare sotto il campo da correggere.",
           "La password va nel **Gestore credenziali** di Windows, sotto il nome `Email`, mai nei file dell'app.",
           "Se il server rifiuta la password salvata, compare un avviso con **Accedi di nuovo**.",
@@ -217,6 +217,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "4", "iCloud Mail riconosciuto subito (icloud.com, me.com, mac.com)"],
           ["11/12/2026", "4", "Barra multifunzione estesa o compatta, a scelta (pulsante in alto a destra)"],
           ["11/12/2026", "4", "Schede Cartella e Visualizza; categorie, fissa in alto, posticipa, ignora; menu del tasto destro su messaggi, cartelle e account"],
           ["11/12/2026", "3", "Barra multifunzione con schede (Home, Invia/ricevi, Account) e gruppi di comandi"],

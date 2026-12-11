@@ -460,9 +460,13 @@ const YAHOO: [&str; 4] = ["yahoo.com", "yahoo.it", "ymail.com", "rocketmail.com"
 /// 465), signed in to with the whole address (and an app password, or Google sign-in).
 const GMAIL: [&str; 2] = ["gmail.com", "googlemail.com"];
 
+/// iCloud Mail's domains: IMAP at `imap.mail.me.com` over TLS (993), SMTP at `smtp.mail.me.com`
+/// with STARTTLS (587), both signed in to with the whole address (and an app-specific password).
+const ICLOUD: [&str; 3] = ["icloud.com", "me.com", "mac.com"];
+
 impl AccountConfig {
     /// The settings of a mail service known here, for an address at one of its domains: found at
-    /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail). `None` for any
+    /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail, iCloud Mail). `None` for any
     /// other address, whose servers are discovered.
     pub fn known(email: &str) -> Option<(AccountConfig, &'static str)> {
         let domain = lookalike::domain_of(email.trim());
@@ -472,6 +476,8 @@ impl AccountConfig {
             "Libero Mail"
         } else if YAHOO.contains(&domain.as_str()) {
             "Yahoo Mail"
+        } else if ICLOUD.contains(&domain.as_str()) {
+            "iCloud Mail"
         } else {
             return None;
         };
@@ -487,7 +493,7 @@ impl AccountConfig {
             d if GMAIL.contains(&d) => ("imap.gmail.com".to_string(), "smtp.gmail.com".to_string()),
             _ if microsoft_consumer(email) => ("outlook.office365.com".to_string(), "smtp.office365.com".to_string()),
             d if YAHOO.contains(&d) => ("imap.mail.yahoo.com".to_string(), "smtp.mail.yahoo.com".to_string()),
-            "icloud.com" | "me.com" => ("imap.mail.me.com".to_string(), "smtp.mail.me.com".to_string()),
+            d if ICLOUD.contains(&d) => ("imap.mail.me.com".to_string(), "smtp.mail.me.com".to_string()),
             "fastmail.com" => ("imap.fastmail.com".to_string(), "smtp.fastmail.com".to_string()),
             d if LIBERO.contains(&d) => ("imapmail.libero.it".to_string(), "smtp.libero.it".to_string()),
             "" => (String::new(), String::new()),
@@ -663,6 +669,18 @@ mod tests {
             assert_eq!(a.smtp, ServerConfig { host: "smtp.mail.yahoo.com".into(), port: 465, security: Security::Tls }, "{email}");
             assert_eq!(a.username, email.trim());
         }
+    }
+
+    #[test]
+    fn icloud_mail_is_known() {
+        for email in ["anna@icloud.com", "Anna@iCloud.com", "x@me.com", "x@mac.com"] {
+            let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));
+            assert_eq!(source, "iCloud Mail");
+            assert_eq!(a.imap, ServerConfig { host: "imap.mail.me.com".into(), port: 993, security: Security::Tls }, "{email}");
+            assert_eq!(a.smtp, ServerConfig { host: "smtp.mail.me.com".into(), port: 587, security: Security::StartTls }, "{email}");
+            assert_eq!(a.username, email.trim());
+        }
+        assert!(AccountConfig::known("x@icloud.com.example").is_none());
     }
 
     #[test]
