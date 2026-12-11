@@ -456,13 +456,19 @@ const LIBERO: [&str; 5] = ["libero.it", "iol.it", "inwind.it", "blu.it", "giallo
 /// over TLS (993 and 465), signed in to with the whole address (and an app password).
 const YAHOO: [&str; 4] = ["yahoo.com", "yahoo.it", "ymail.com", "rocketmail.com"];
 
+/// Gmail's domains: IMAP at `imap.gmail.com` and SMTP at `smtp.gmail.com`, both over TLS (993 and
+/// 465), signed in to with the whole address (and an app password, or Google sign-in).
+const GMAIL: [&str; 2] = ["gmail.com", "googlemail.com"];
+
 impl AccountConfig {
     /// The settings of a mail service known here, for an address at one of its domains: found at
-    /// once, with no lookup on the network (Libero Mail, Yahoo Mail). `None` for any other
-    /// address, whose servers are discovered.
+    /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail). `None` for any
+    /// other address, whose servers are discovered.
     pub fn known(email: &str) -> Option<(AccountConfig, &'static str)> {
         let domain = lookalike::domain_of(email.trim());
-        let service = if LIBERO.contains(&domain.as_str()) {
+        let service = if GMAIL.contains(&domain.as_str()) {
+            "Gmail"
+        } else if LIBERO.contains(&domain.as_str()) {
             "Libero Mail"
         } else if YAHOO.contains(&domain.as_str()) {
             "Yahoo Mail"
@@ -478,7 +484,7 @@ impl AccountConfig {
         let email = email.trim();
         let domain = lookalike::domain_of(email);
         let (imap_host, smtp_host) = match domain.as_str() {
-            "gmail.com" | "googlemail.com" => ("imap.gmail.com".to_string(), "smtp.gmail.com".to_string()),
+            d if GMAIL.contains(&d) => ("imap.gmail.com".to_string(), "smtp.gmail.com".to_string()),
             _ if microsoft_consumer(email) => ("outlook.office365.com".to_string(), "smtp.office365.com".to_string()),
             d if YAHOO.contains(&d) => ("imap.mail.yahoo.com".to_string(), "smtp.mail.yahoo.com".to_string()),
             "icloud.com" | "me.com" => ("imap.mail.me.com".to_string(), "smtp.mail.me.com".to_string()),
@@ -636,6 +642,19 @@ mod tests {
     }
 
     #[test]
+    fn gmail_is_known() {
+        for email in ["luca@gmail.com", "Luca@GMail.com", "x@googlemail.com"] {
+            let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));
+            assert_eq!(source, "Gmail");
+            assert_eq!(a.imap, ServerConfig { host: "imap.gmail.com".into(), port: 993, security: Security::Tls }, "{email}");
+            assert_eq!(a.smtp, ServerConfig { host: "smtp.gmail.com".into(), port: 465, security: Security::Tls }, "{email}");
+            assert_eq!(a.username, email.trim());
+        }
+        // A Google Workspace domain isn't Gmail's own: its settings are discovered.
+        assert!(AccountConfig::known("x@studio.example").is_none());
+    }
+
+    #[test]
     fn yahoo_mail_is_known() {
         for email in ["anna@yahoo.com", "Anna@Yahoo.it", "x@ymail.com", "x@rocketmail.com"] {
             let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));
@@ -656,7 +675,7 @@ mod tests {
             assert_eq!(a.username, email.trim());
         }
         // Only their own domains: one ending the same way, or a lookalike, is discovered.
-        for email in ["x@notlibero.it", "x@libero.it.example", "x@libero.com", "x@gmail.com", "x@notyahoo.com", "x@yahoo.com.example"] {
+        for email in ["x@notlibero.it", "x@libero.it.example", "x@libero.com", "x@notgmail.com", "x@notyahoo.com", "x@yahoo.com.example"] {
             assert!(AccountConfig::known(email).is_none(), "{email}");
         }
     }

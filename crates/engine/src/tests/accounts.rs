@@ -937,3 +937,17 @@ fn yahoo_mail_is_found_at_once() {
     assert_eq!(found["username"], "anna@yahoo.it");
     assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Discover { .. })));
 }
+
+#[test]
+fn gmail_is_found_at_once() {
+    let mut s = Session::blank();
+    let found = s.run("account.discover", &json!({"email": "luca@gmail.com"})).unwrap();
+    assert_eq!(found["found"], true, "{found}");
+    assert_eq!(found["source"], "Gmail");
+    assert_eq!(found["imap"]["host"], "imap.gmail.com");
+    assert_eq!(found["imap"]["port"], 993);
+    assert_eq!(found["smtp"]["host"], "smtp.gmail.com");
+    assert_eq!(found["smtp"]["port"], 465);
+    assert_eq!(found["username"], "luca@gmail.com");
+    assert!(s.take_jobs().iter().all(|j| !matches!(j, Job::Discover { .. })));
+}
