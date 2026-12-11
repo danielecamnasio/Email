@@ -18,73 +18,127 @@ XAML, con l'aspetto di Windows 11: sfondo Mica, barra del titolo integrata, cont
 
 La posta viene conservata sul computer, quindi si può leggere anche senza connessione.
 
-> **Stato:** in sviluppo. Questa è la prima versione dell'interfaccia WinUI: legge la posta, ma
-> non permette ancora di aggiungere un account né di scrivere messaggi (vedi [Tappe](#tappe)).
+> **Stato:** in sviluppo. Si possono già aggiungere account, leggere, scrivere, rispondere e
+> spostare la posta; la Tappa 3 aspetta la prova con un account vero (vedi [Tappe](#tappe)).
 
 ## Cosa fa oggi
 
-- Finestra a tre riquadri: **cartelle**, **elenco dei messaggi** e **riquadro di lettura**
+**Account**
+- **Aggiungi account** con nome, indirizzo e password: i server vengono cercati da soli
+  dall'indirizzo, e prima di salvare l'app verifica l'accesso a ognuno
+- Password nel **Gestore credenziali** di Windows (sotto il nome `Email`), mai nei file dell'app
+- Avviso **Accedi di nuovo** quando il server rifiuta la password salvata
+
+**Leggere**
+- Finestra a tre riquadri, aperta a schermo intero: **cartelle**, **elenco dei messaggi** e
+  **riquadro di lettura**
 - Messaggi non letti evidenziati, con contrassegno e indicatore degli allegati
+- Indirizzi web ed email nel testo come **link**, aperti solo se li clicchi
+- **Allegati**: si aprono con un clic, si salvano con il tasto destro
 - **Ricerca** dalla barra del titolo (`from:`, `subject:`, `has:attachment`, `is:unread` e altri)
-- Comandi: **Elimina**, **Archivia**, **Letto / non letto**, **Contrassegna**, **Annulla**, **Invia/ricevi**
-- Scorciatoie: `Canc` elimina, `Ctrl+Q` letto/non letto, `Ctrl+Z` annulla
+- **Notifiche** di Windows per la posta nuova; cliccandone una si apre il messaggio
+
+**Scrivere**
+- **Nuovo messaggio**, **Rispondi**, **Rispondi a tutti**, **Inoltra**, nel riquadro di scrittura
+- **Invia**, **Allega**, **Salva bozza**, **Scarta**
+- Conferma prima di inviare se manca l'oggetto, se un indirizzo somiglia a uno che conosci senza
+  esserlo, se il testo cita un allegato che non c'è o se molti destinatari vedono gli indirizzi
+  degli altri
+
+**Organizzare**
+- **Elimina**, **Archivia**, **Sposta in** (anche trascinando i messaggi su una cartella),
+  **Letto / non letto**, **Contrassegna**, **Annulla**, **Invia/ricevi**
 - **Casella di esempio** per provare l'app senza un account vero
+
+**Scorciatoie**
+
+| Tasti | Azione |
+|---|---|
+| `Ctrl+N` | Nuovo messaggio |
+| `Ctrl+R` | Rispondi |
+| `Ctrl+F` | Inoltra |
+| `Ctrl+Invio` | Invia (mentre scrivi) |
+| `Canc` | Elimina |
+| `Ctrl+Q` | Letto / non letto |
+| `Ctrl+Z` | Annulla |
+
+## Account supportati
+
+| Provider | Come si accede |
+|---|---|
+| Gmail | Con una **password per le app** (serve la verifica in due passaggi): si crea su `myaccount.google.com/apppasswords` |
+| Libero, Aruba, Tiscali, domini propri e altri IMAP | Con la password dell'account |
+| Outlook.com, Hotmail, Microsoft 365 | Serve l'accesso con Microsoft (OAuth): non ancora disponibile in questa build, perché richiede un'app registrata presso Microsoft |
+
+L'accesso con il browser (OAuth) per Microsoft e Google si attiva inserendo i codici di un'app
+registrata come secrets del repository (`MAILCRAFT_MICROSOFT_CLIENT_ID`,
+`MAILCRAFT_GOOGLE_CLIENT_ID`, `MAILCRAFT_GOOGLE_CLIENT_SECRET`).
 
 ## Scaricare e avviare
 
 1. Apri la scheda **[Actions](../../actions)** del repository e scegli l'ultima esecuzione
-   riuscita di **WinUI app**.
+   riuscita di **WinUI app** (serve essere collegati a GitHub).
 2. In fondo alla pagina scarica **Email-win-x64** ed estrai lo zip in una cartella.
-3. Avvia **`Email.exe`**.
+3. Avvia **`Email.exe`**. Al primo avvio Windows SmartScreen può bloccarlo, perché l'eseguibile
+   non è firmato: scegli **Ulteriori informazioni**, poi **Esegui comunque**.
 
 Non serve installare niente: la cartella contiene tutto. Per partire direttamente con la casella
 di esempio, avvia `Email.exe --sample`.
 
-La posta e le impostazioni sono salvate in `%LOCALAPPDATA%\Email`.
+La posta e le impostazioni sono salvate in `%LOCALAPPDATA%\Email`. Se l'app non riesce ad
+avviarsi, mostra l'errore e lo scrive in `%LOCALAPPDATA%\Email\errori.log`.
 
 **Requisiti:** Windows 10 versione 1809 o successiva, oppure Windows 11, a 64 bit (x64).
 
 ## Compilare da sorgente
 
-Servono [Rust](https://rustup.rs) (stabile) e il [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0),
-su Windows.
+Servono, su Windows, [Rust](https://rustup.rs) (stabile), il
+[.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) e **Visual Studio 2022** (anche
+Build Tools) con il carico di lavoro per lo sviluppo di app Windows.
 
 ```powershell
 # 1. Il motore
 cargo build --release -p mailcraft-host
 
-# 2. L'interfaccia (prende il motore da target\release e lo mette accanto a Email.exe)
-dotnet publish winui\Email.WinUI.csproj -c Release -r win-x64 -p:Platform=x64 -o out\Email
+# 2. L'interfaccia, con l'MSBuild di Visual Studio (crea anche le risorse dell'app, resources.pri);
+#    prende il motore da target\release e lo mette accanto a Email.exe
+msbuild winui\Email.WinUI.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:PublishDir=out\Email\
 
 # 3. Avvio
-out\Email\Email.exe --sample
+winui\out\Email\Email.exe --sample
 ```
 
 Lo stesso processo gira in automatico su GitHub Actions a ogni modifica
-(`.github/workflows/winui.yml`).
+(`.github/workflows/winui.yml`) e si ferma se lo zip non contiene le risorse dell'app.
+
+Le icone si rifanno dagli SVG in `winui/Assets/` con `python3 winui/Assets/icone.py`.
 
 ## Come è fatto
 
 | Parte | Cartella | Linguaggio | Compito |
 |---|---|---|---|
-| Interfaccia | `winui/` | C#, XAML (WinUI 3) | Finestra, riquadri, comandi |
-| Ponte | `apps/mailcraft-host/` | Rust | Tiene aperto il motore e dialoga con l'interfaccia |
+| Interfaccia | `winui/` | C#, XAML (WinUI 3) | Finestra, riquadri, comandi, finestre di dialogo |
+| Ponte | `apps/mailcraft-host/` | Rust | Tiene aperto il motore, conserva le password e dialoga con l'interfaccia |
 | Motore | `crates/` | Rust | Account, sincronizzazione IMAP/SMTP/JMAP/Exchange, cache, ricerca, sicurezza |
 
 L'interfaccia avvia il ponte come processo separato e gli parla in JSON, un oggetto per riga,
 sull'input e l'output standard. Ogni azione è un **comando** con un identificativo (`mail.delete`,
-`folder.open`…). Dopo ogni modifica, l'interfaccia rilegge lo stato e aggiorna i riquadri.
+`folder.open`…). Dopo ogni modifica, l'interfaccia rilegge lo stato e aggiorna i riquadri; il
+ponte la avvisa da solo quando arriva posta o quando una pagina va aperta nel browser.
 Avere due processi separati evita codice `unsafe` tra Rust e C#, e un errore del motore non chiude
 la finestra.
+
+La guida delle tappe, in Word, è in `docs/email/` insieme allo script che la rigenera
+(`python3 docs/email/genera.py`).
 
 ## Tappe
 
 | | Tappa | Contenuto |
 |---|---|---|
 | ✅ | 1. Basi | Ponte verso il motore, progetto WinUI, eseguibile da GitHub Actions |
-| 🔄 | 2. Lettura | Finestra Fluent a tre riquadri con la casella di esempio |
-| ⬜ | 3. Posta reale | Aggiungere un account, password nel Gestore credenziali, scrivere, rispondere, inoltrare, spostare |
-| ⬜ | 4. Uso quotidiano | Barra dei comandi completa, categorie, filtri, impostazioni |
+| ✅ | 2. Lettura | Finestra Fluent a tre riquadri, aperta a schermo intero, con la casella di esempio |
+| 🔄 | 3. Posta reale | Account, password nel Gestore credenziali, scrivere, rispondere, inoltrare, allegati, spostare, notifiche |
+| ⬜ | 4. Uso quotidiano | Barra dei comandi completa, messaggi HTML formattati, categorie, filtri, impostazioni |
 | ⬜ | 5. Il resto | Calendario, attività, contatti, regole, firme, S/MIME e OpenPGP, stampa, file PST |
 
 ## Licenza
