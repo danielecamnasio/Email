@@ -64,7 +64,7 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
   vengono cercati da soli dall'indirizzo, e prima di salvare l'app verifica l'accesso a ognuno;
   alla fine scegli nome, colore e firma dell'account
 - Nella colonna delle cartelle, una **freccia** per mostrare o nascondere le cartelle di ogni
-  account e un **semaforo** sullo stato: Connesso, In collegamento, Disconnesso
+  account e un **semaforo** sullo stato: Connesso, In connessione, Disconnesso
 - **Rimuovi account**: clic destro sul nome dell'account nella colonna delle cartelle (la posta sul server non viene toccata)
 - Password nel **Gestore credenziali** di Windows (sotto il nome `Email`), mai nei file dell'app
 - Avviso **Accedi di nuovo** quando il server rifiuta la password salvata

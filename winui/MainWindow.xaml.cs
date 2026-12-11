@@ -873,7 +873,7 @@ public sealed partial class MainWindow : Window
     private static string StatusText(JsonNode? status) => status?["state"]?.GetValue<string>() switch
     {
         "online" => "Connesso",
-        "connecting" => "In collegamento",
+        "connecting" => "In connessione",
         "syncing" => $"Connesso · sincronizzo {status["folder"]?.GetValue<string>()}",
         "needsPassword" => "Disconnesso · password rifiutata",
         "error" => "Disconnesso · errore di collegamento",
