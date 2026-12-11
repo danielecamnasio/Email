@@ -169,10 +169,15 @@ public sealed partial class MainWindow
             who.Children.Add(new TextBlock { Text = a.Name, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
             who.Children.Add(Note(a.Status));
             row.Children.Add(who);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            var dav = new Button { Content = "Calendario e contatti…" };
+            dav.Click += (_, _) => AfterSettings(() => EditDav(a));
             var remove = new Button { Content = "Rimuovi" };
             remove.Click += (_, _) => AfterSettings(() => RemoveAccount(a));
-            Grid.SetColumn(remove, 1);
-            row.Children.Add(remove);
+            buttons.Children.Add(dav);
+            buttons.Children.Add(remove);
+            Grid.SetColumn(buttons, 1);
+            row.Children.Add(buttons);
             panel.Children.Add(row);
         }
         var add = new Button { Content = "Aggiungi account", Margin = new Thickness(0, 8, 0, 0) };
@@ -298,5 +303,56 @@ public sealed partial class MainWindow
         panel.Children.Add(Note("La firma scelta viene aggiunta da sola in fondo ai messaggi nuovi, alle risposte e agli inoltri."));
         account.SelectedIndex = 0;
         return panel;
+    }
+
+    /// An account's calendar and contacts servers, and their own sign-in when it isn't the
+    /// mail's (Infomaniak's: the account's short user name and an app password).
+    private async Task EditDav(FolderItem a)
+    {
+        var infomaniak = a.Name.EndsWith("@ik.me", StringComparison.OrdinalIgnoreCase)
+            || a.Name.EndsWith("@ikmail.com", StringComparison.OrdinalIgnoreCase)
+            || a.Name.EndsWith("@etik.com", StringComparison.OrdinalIgnoreCase)
+            || a.Name.EndsWith("@infomaniak.ch", StringComparison.OrdinalIgnoreCase);
+        var server = infomaniak ? "https://sync.infomaniak.com/" : "";
+        var caldav = new TextBox { Header = "Indirizzo del calendario (CalDAV)", Text = server, PlaceholderText = "https://… (vuoto: trovato dall'indirizzo)" };
+        var carddav = new TextBox { Header = "Indirizzo dei contatti (CardDAV)", Text = server, PlaceholderText = "https://… (vuoto: trovato dall'indirizzo)" };
+        var own = new CheckBox { Content = "Accesso diverso da quello della posta", IsChecked = infomaniak };
+        var user = new TextBox { Header = "Nome utente", PlaceholderText = infomaniak ? "per esempio AB12345" : "" };
+        var password = new PasswordBox { Header = "Password" };
+        void Sign() => user.Visibility = password.Visibility = own.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        own.Checked += (_, _) => Sign();
+        own.Unchecked += (_, _) => Sign();
+        Sign();
+        var form = new StackPanel { Spacing = 10, Width = 440 };
+        form.Children.Add(Note($"Account: {a.Name}"));
+        if (infomaniak)
+        {
+            form.Children.Add(Note("Infomaniak usa per calendario e contatti un nome utente breve (come AB12345) e una password per le app: li trovi su config.infomaniak.com, scegliendo un dispositivo Linux e poi \"Sincronizzazione manuale\"."));
+        }
+        foreach (var x in new FrameworkElement[] { caldav, carddav, own, user, password }) { form.Children.Add(x); }
+        var dialog = new ContentDialog
+        {
+            Title = "Calendario e contatti",
+            Content = new ScrollViewer { Content = form, MaxHeight = 560 },
+            PrimaryButtonText = "Salva",
+            CloseButtonText = "Annulla",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Content.XamlRoot,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
+        var args = new JsonObject { ["account"] = a.Account, ["caldav"] = caldav.Text.Trim(), ["carddav"] = carddav.Text.Trim() };
+        if (own.IsChecked == true)
+        {
+            if (user.Text.Trim().Length == 0) { Say("Scrivi il nome utente di calendario e contatti.", true); return; }
+            args["username"] = user.Text.Trim();
+            args["password"] = password.Password;
+        }
+        else
+        {
+            args["username"] = null;
+        }
+        await Run("account.dav", args);
+        Say("Calendario e contatti impostati: si sincronizzano al prossimo Invia/ricevi.", false);
+        await Run("mail.sync", new JsonObject { ["account"] = a.Account });
     }
 }

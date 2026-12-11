@@ -111,6 +111,7 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 | Libero Mail (`libero.it`, `iol.it`, `inwind.it`, `blu.it`, `giallo.it`) | Con la password dell'account; server riconosciuti subito |
 | Yahoo Mail (`yahoo.com`, `yahoo.it`, `ymail.com`, `rocketmail.com`) | Con una **password per le app**, da creare nelle impostazioni di sicurezza di Yahoo; server riconosciuti subito, con calendario e contatti |
 | iCloud Mail (`icloud.com`, `me.com`, `mac.com`) | Con una **password specifica per le app**, da creare nelle impostazioni del tuo account Apple; server riconosciuti subito, con calendario e contatti |
+| Infomaniak (`ik.me`, `ikmail.com`, `etik.com`) | Posta riconosciuta subito (`mail.infomaniak.com`). Calendario e contatti: Impostazioni › Account › **Calendario e contatti…**, con il nome utente breve (come `AB12345`) e la password per le app presi da `config.infomaniak.com` |
 | Aruba, Tiscali, domini propri e altri IMAP | Con la password dell'account; server cercati in rete |
 | Outlook.com, Hotmail, Microsoft 365 | Serve l'accesso con Microsoft (OAuth): non ancora disponibile in questa build, perché richiede un'app registrata presso Microsoft |
 

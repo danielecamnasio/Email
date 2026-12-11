@@ -464,6 +464,12 @@ const GMAIL: [&str; 2] = ["gmail.com", "googlemail.com"];
 /// with STARTTLS (587), both signed in to with the whole address (and an app-specific password).
 const ICLOUD: [&str; 3] = ["icloud.com", "me.com", "mac.com"];
 
+/// Infomaniak's own mail domains (kSuite): IMAP and SMTP at `mail.infomaniak.com`, over TLS
+/// (993 and 465), signed in to with the whole address. Its calendars and contacts are signed in
+/// to with the Infomaniak account's short user name (`AB12345`), not the address: they're set in
+/// Settings, not guessed.
+const INFOMANIAK: [&str; 4] = ["ik.me", "ikmail.com", "etik.com", "infomaniak.ch"];
+
 /// The calendar (CalDAV) and contacts (CardDAV) servers of a mail service known here, signed
 /// in to as its mail is (the address and the same app password): iCloud's and Yahoo's own,
 /// and Google's for an account signed in with a password (one signed in with Google uses
@@ -497,6 +503,8 @@ impl AccountConfig {
             "Yahoo Mail"
         } else if ICLOUD.contains(&domain.as_str()) {
             "iCloud Mail"
+        } else if INFOMANIAK.contains(&domain.as_str()) {
+            "Infomaniak"
         } else {
             return None;
         };
@@ -517,6 +525,7 @@ impl AccountConfig {
             d if ICLOUD.contains(&d) => ("imap.mail.me.com".to_string(), "smtp.mail.me.com".to_string()),
             "fastmail.com" => ("imap.fastmail.com".to_string(), "smtp.fastmail.com".to_string()),
             d if LIBERO.contains(&d) => ("imapmail.libero.it".to_string(), "smtp.libero.it".to_string()),
+            d if INFOMANIAK.contains(&d) => ("mail.infomaniak.com".to_string(), "mail.infomaniak.com".to_string()),
             "" => (String::new(), String::new()),
             d => (format!("mail.{d}"), format!("mail.{d}")),
         };
@@ -706,6 +715,19 @@ mod tests {
         assert!(gmail.username.is_none(), "signed in as the mail is");
         // Libero has no calendar or contacts server: none is made up.
         assert!(dav("mario@libero.it").is_none());
+    }
+
+    #[test]
+    fn infomaniak_is_known() {
+        for email in ["anna@ik.me", "x@ikmail.com", "x@etik.com"] {
+            let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));
+            assert_eq!(source, "Infomaniak");
+            assert_eq!(a.imap, ServerConfig { host: "mail.infomaniak.com".into(), port: 993, security: Security::Tls }, "{email}");
+            assert_eq!(a.smtp, ServerConfig { host: "mail.infomaniak.com".into(), port: 465, security: Security::Tls }, "{email}");
+            assert_eq!(a.username, email);
+            // Its calendars take another user name: not guessed from the address.
+            assert!(a.dav.is_none());
+        }
     }
 
     #[test]
