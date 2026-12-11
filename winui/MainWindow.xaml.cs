@@ -29,6 +29,9 @@ public sealed partial class MainWindow : Window
     /// events don't go back to it as the user's.</summary>
     private bool _filling;
     private bool _refreshing, _refreshAgain;
+    /// <summary>How the list is shown (the ribbon's View tab ticks it) and the categories offered.</summary>
+    private JsonNode? _settings;
+    private JsonArray _categories = new();
     private string? _readingKey;
     /// <summary>A message is shown in the reading pane (hidden while one is written).</summary>
     private bool _readingShown;
@@ -126,6 +129,9 @@ public sealed partial class MainWindow : Window
             EmptyState.Visibility = accounts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             MessageList.Visibility = accounts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             UndoButton.IsEnabled = state["canUndo"]?.GetValue<bool>() ?? false;
+            _settings = state["settings"]?.DeepClone();
+            _categories = state["categories"]?.AsArray().DeepClone().AsArray() ?? new JsonArray();
+            ShowFocusTabs(accounts, state["view"]);
             ShowAccountTrouble(accounts);
         }
         finally
@@ -548,29 +554,14 @@ public sealed partial class MainWindow : Window
     private void RibbonTabs_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
         // Chosen as the window is built, before the panels are.
-        if (RibbonHome is null || RibbonSync is null || RibbonAccount is null) { return; }
+        if (RibbonHome is null || RibbonSync is null || RibbonAccount is null || RibbonFolder is null || RibbonView is null) { return; }
         var tab = sender.SelectedItem?.Tag as string;
-        foreach (var panel in new[] { RibbonHome, RibbonSync, RibbonAccount })
+        foreach (var panel in new[] { RibbonHome, RibbonSync, RibbonFolder, RibbonView, RibbonAccount })
         {
             panel.Visibility = panel.Name == tab ? Visibility.Visible : Visibility.Collapsed;
         }
     }
 
-
-    /// <summary>The account a menu item of an account's heading is for.</summary>
-    private FolderItem? AccountOf(object sender) =>
-        sender is FrameworkElement { DataContext: FolderItem f } ? f
-        : sender is FrameworkElement { Tag: string id } ? Folders.FirstOrDefault(x => x.IsHeader && x.Account == id) : null;
-
-    private async void AccountSync_Click(object sender, RoutedEventArgs e)
-    {
-        if (AccountOf(sender) is { } a) { await Run("mail.sync", new JsonObject { ["account"] = a.Account }); }
-    }
-
-    private async void AccountRemove_Click(object sender, RoutedEventArgs e)
-    {
-        if (AccountOf(sender) is { } a) { await RemoveAccount(a); }
-    }
 
     /// <summary>The ribbon's Remove account: the account of the folder open.</summary>
     private async void RibbonRemoveAccount_Click(object sender, RoutedEventArgs e)

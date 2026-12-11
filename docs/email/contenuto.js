@@ -184,9 +184,10 @@ module.exports = {
     {
       titolo: "Tappa 4 · Uso quotidiano",
       blocchi: [
-        ["stato", "da fare"],
+        ["stato", "in corso"],
+        ["p", "**Parte 1 (fatta):** schede **Cartella** (nuova cartella, rinomina, elimina, segna tutti come letti, pulisci) e **Visualizza** (ordina per, filtro, Posta evidenziata con le linguette Evidenziata e Altra); in Home **Categorizza**, **Fissa in alto**, **Posticipa** e **Ignora**; il **menu del tasto destro** su messaggi, cartelle e nome dell'account. Nell'elenco si vedono la puntina dei messaggi fissati e le categorie con il loro colore."],
+        ["p", "Da fare nelle prossime parti:"],
         ["ul", [
-          "Barra multifunzione completa: alle schede Home, Invia/ricevi e Account si aggiungono Visualizza e Cartella.",
           "Messaggi **HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
           "**Categorie**, messaggi fissati in alto, **posticipa**, ignora conversazione.",
           "**Filtri** e ordinamento dell'elenco, vista per **conversazioni**, Posta evidenziata e Altra posta.",
@@ -216,6 +217,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "4", "Schede Cartella e Visualizza; categorie, fissa in alto, posticipa, ignora; menu del tasto destro su messaggi, cartelle e account"],
           ["11/12/2026", "3", "Barra multifunzione con schede (Home, Invia/ricevi, Account) e gruppi di comandi"],
           ["11/12/2026", "3", "Clic destro sul nome di un account: Invia/ricevi e Rimuovi account"],
           ["11/12/2026", "3", "Il riquadro di scrittura non si sovrappone più al messaggio aperto; date in italiano"],

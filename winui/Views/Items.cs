@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
 using Windows.UI.Text;
 
 namespace Email.Views;
@@ -86,7 +87,9 @@ public sealed class MessageRow(string key) : Bindable
     public string Key { get; } = key;
 
     private string _from = "", _subject = "", _preview = "", _when = "";
-    private bool _unread, _flagged, _attachments;
+    private bool _unread, _flagged, _attachments, _pinned;
+    private string _categories = "";
+    private Brush? _categoryBrush;
 
     public string From { get => _from; set => Set(ref _from, value); }
     public string Subject { get => _subject; set { if (Set(ref _subject, value)) { Raise(nameof(SubjectShown)); } } }
@@ -99,6 +102,25 @@ public sealed class MessageRow(string key) : Bindable
     }
     public bool Flagged { get => _flagged; set { if (Set(ref _flagged, value)) { Raise(nameof(FlagVisibility)); } } }
     public bool Attachments { get => _attachments; set { if (Set(ref _attachments, value)) { Raise(nameof(AttachmentVisibility)); } } }
+
+    public bool Pinned { get => _pinned; set { if (Set(ref _pinned, value)) { Raise(nameof(PinVisibility)); } } }
+    /// <summary>The message's categories by name, one after the other.</summary>
+    public string Categories { get => _categories; set { if (Set(ref _categories, value)) { Raise(nameof(CategoryVisibility)); } } }
+    /// <summary>The colour of its first category.</summary>
+    public Brush? CategoryBrush { get => _categoryBrush; set => Set(ref _categoryBrush, value); }
+    public Visibility PinVisibility => Pinned ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility CategoryVisibility => Categories.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The colours categories are drawn in, by their index (the engine's palette).</summary>
+    public static readonly Windows.UI.Color[] CategoryColors =
+    [
+        Windows.UI.Color.FromArgb(255, 0xD1, 0x34, 0x38), Windows.UI.Color.FromArgb(255, 0xE0, 0x7A, 0x1F),
+        Windows.UI.Color.FromArgb(255, 0x2E, 0x8B, 0x57), Windows.UI.Color.FromArgb(255, 0x2F, 0x6D, 0xD4),
+        Windows.UI.Color.FromArgb(255, 0x8A, 0x4F, 0xC7), Windows.UI.Color.FromArgb(255, 0xC9, 0xA2, 0x00),
+        Windows.UI.Color.FromArgb(255, 0x1C, 0x95, 0x9F), Windows.UI.Color.FromArgb(255, 0xB0, 0x4A, 0x8C),
+    ];
+
+    public static Windows.UI.Color CategoryColor(int i) => CategoryColors[((i % CategoryColors.Length) + CategoryColors.Length) % CategoryColors.Length];
 
     public string SubjectShown => string.IsNullOrWhiteSpace(Subject) ? "(nessun oggetto)" : Subject;
     public FontWeight Weight => Unread ? FontWeights.SemiBold : FontWeights.Normal;
@@ -116,6 +138,10 @@ public sealed class MessageRow(string key) : Bindable
         Unread = r["unread"]?.GetValue<bool>() ?? false;
         Flagged = r["flagged"]?.GetValue<bool>() ?? false;
         Attachments = r["attachments"]?.GetValue<bool>() ?? false;
+        Pinned = r["pinned"]?.GetValue<bool>() ?? false;
+        var cats = (r["categories"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().ToList();
+        Categories = string.Join(", ", cats.Select(c => c["label"]?.GetValue<string>() ?? ""));
+        CategoryBrush = cats.Count > 0 ? new SolidColorBrush(CategoryColor(cats[0]["color"]?.GetValue<int>() ?? 0)) : null;
     }
 }
 

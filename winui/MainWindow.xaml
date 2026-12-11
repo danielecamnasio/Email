@@ -87,6 +87,8 @@
             <SelectorBar x:Name="RibbonTabs" SelectionChanged="RibbonTabs_SelectionChanged">
                 <SelectorBarItem Text="Home" Tag="RibbonHome" IsSelected="True" />
                 <SelectorBarItem Text="Invia/ricevi" Tag="RibbonSync" />
+                <SelectorBarItem Text="Cartella" Tag="RibbonFolder" />
+                <SelectorBarItem Text="Visualizza" Tag="RibbonView" />
                 <SelectorBarItem Text="Account" Tag="RibbonAccount" />
             </SelectorBar>
             <Border Style="{StaticResource RibbonPanel}">
@@ -112,6 +114,11 @@
                             <Button Style="{StaticResource RibbonBig}" Tag="mail.archive" Click="Command_Click" ToolTipService.ToolTip="Archivia">
                                 <StackPanel Spacing="4"><FontIcon Glyph="&#xE7B8;" FontSize="24" /><TextBlock Text="Archivia" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
+                            <StackPanel VerticalAlignment="Center">
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.ignore" Click="Command_Click" ToolTipService.ToolTip="Ignora la conversazione: i messaggi nuovi vanno negli elementi eliminati">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8D8;" FontSize="16" /><TextBlock Text="Ignora" VerticalAlignment="Center" /></StackPanel>
+                                </Button>
+                            </StackPanel>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Elimina" Style="{StaticResource RibbonGroupName}" />
                     </Grid>
@@ -159,7 +166,18 @@
                                 <Button Style="{StaticResource RibbonSmall}" Tag="mail.flag" Click="Command_Click" ToolTipService.ToolTip="Contrassegna">
                                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7C1;" FontSize="16" /><TextBlock Text="Contrassegna" VerticalAlignment="Center" /></StackPanel>
                                 </Button>
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.pin" Click="Command_Click" ToolTipService.ToolTip="Fissa in cima all'elenco, o sblocca">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE718;" FontSize="16" /><TextBlock Text="Fissa in alto" VerticalAlignment="Center" /></StackPanel>
+                                </Button>
                             </StackPanel>
+                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Assegna una categoria">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8EC;" FontSize="24" /><TextBlock Text="Categorizza" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout><MenuFlyout x:Name="CategorizeMenu" Opening="CategorizeMenu_Opening" Placement="Bottom" /></DropDownButton.Flyout>
+                            </DropDownButton>
+                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Nascondi il messaggio fino a…">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE823;" FontSize="24" /><TextBlock Text="Posticipa" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout><MenuFlyout x:Name="SnoozeMenu" Opening="SnoozeMenu_Opening" Placement="Bottom" /></DropDownButton.Flyout>
+                            </DropDownButton>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Contrassegni" Style="{StaticResource RibbonGroupName}" />
                     </Grid>
@@ -184,6 +202,80 @@
                             </Button>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Invia e ricevi" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                </StackPanel>
+                <StackPanel x:Name="RibbonFolder" Orientation="Horizontal" Spacing="4" Visibility="Collapsed">
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Click="FolderNew_Click" ToolTipService.ToolTip="Nuova cartella dentro quella aperta">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8F4;" FontSize="24" /><TextBlock Text="Nuova cartella" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Nuovo" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <StackPanel VerticalAlignment="Center">
+                                <Button Style="{StaticResource RibbonSmall}" Click="FolderRename_Click" ToolTipService.ToolTip="Rinomina">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8AC;" FontSize="16" /><TextBlock Text="Rinomina" VerticalAlignment="Center" /></StackPanel>
+                                </Button>
+                                <Button Style="{StaticResource RibbonSmall}" Click="FolderDelete_Click" ToolTipService.ToolTip="Elimina cartella">
+                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE74D;" FontSize="16" /><TextBlock Text="Elimina cartella" VerticalAlignment="Center" /></StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Azioni" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Click="FolderMarkRead_Click" ToolTipService.ToolTip="Segna tutti come letti">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8C3;" FontSize="24" /><TextBlock Text="Segna tutti come letti" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RibbonBig}" Click="FolderCleanUp_Click" ToolTipService.ToolTip="Elimina i messaggi ripetuti nelle conversazioni">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE81E;" FontSize="24" /><TextBlock Text="Pulisci cartella" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Pulizia" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                </StackPanel>
+                <StackPanel x:Name="RibbonView" Orientation="Horizontal" Spacing="4" Visibility="Collapsed">
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Ordina l'elenco dei messaggi">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8CB;" FontSize="24" /><TextBlock Text="Ordina per" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout><MenuFlyout x:Name="ArrangeMenu" Opening="ArrangeMenu_Opening" Placement="Bottom" /></DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Ordina" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Mostra solo alcuni messaggi">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE71C;" FontSize="24" /><TextBlock Text="Filtro" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout><MenuFlyout x:Name="FilterMenu" Opening="FilterMenu_Opening" Placement="Bottom" /></DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Filtra" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Click="Focused_Click" ToolTipService.ToolTip="Separa la posta in arrivo in Evidenziata e Altra">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE734;" FontSize="24" /><TextBlock Text="Posta evidenziata" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Posta evidenziata" Style="{StaticResource RibbonGroupName}" />
                     </Grid>
                     <Rectangle Style="{StaticResource RibbonDivider}" />
                 </StackPanel>
@@ -216,24 +308,13 @@
 
             <!-- Folder pane -->
             <ListView x:Name="FolderList" Grid.Column="0" SelectionMode="Single" SelectionChanged="FolderList_SelectionChanged"
+                      ContextRequested="FolderList_ContextRequested"
                       AllowDrop="True" DragOver="FolderList_DragOver" Drop="FolderList_Drop"
                       ItemsSource="{x:Bind Folders}">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="views:FolderItem">
                         <Grid MinHeight="32">
-                            <StackPanel Visibility="{x:Bind HeaderVisibility}" VerticalAlignment="Center" Padding="0,6,0,4" Tag="{x:Bind Account}"
-                                        Background="Transparent">
-                                <StackPanel.ContextFlyout>
-                                    <MenuFlyout>
-                                        <MenuFlyoutItem Text="Invia/ricevi" Click="AccountSync_Click">
-                                            <MenuFlyoutItem.Icon><SymbolIcon Symbol="Sync" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                        <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem Text="Rimuovi account" Click="AccountRemove_Click">
-                                            <MenuFlyoutItem.Icon><SymbolIcon Symbol="Delete" /></MenuFlyoutItem.Icon>
-                                        </MenuFlyoutItem>
-                                    </MenuFlyout>
-                                </StackPanel.ContextFlyout>
+                            <StackPanel Visibility="{x:Bind HeaderVisibility}" VerticalAlignment="Center" Padding="0,6,0,4">
                                 <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Text="{x:Bind Status, Mode=OneWay}" Visibility="{x:Bind StatusVisibility, Mode=OneWay}"
                                            Opacity="{x:Bind StatusOpacity, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
@@ -263,10 +344,17 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBlock x:Name="ListTitle" Style="{StaticResource SubtitleTextBlockStyle}" Margin="16,12,16,8" TextTrimming="CharacterEllipsis" />
+                <StackPanel Margin="16,12,16,8" Spacing="4">
+                    <TextBlock x:Name="ListTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                    <SelectorBar x:Name="FocusTabs" Visibility="Collapsed" SelectionChanged="FocusTabs_SelectionChanged">
+                        <SelectorBarItem Text="Evidenziata" Tag="focused" />
+                        <SelectorBarItem Text="Altra" Tag="other" />
+                    </SelectorBar>
+                </StackPanel>
                 <ListView x:Name="MessageList" Grid.Row="1" SelectionMode="Extended" ItemsSource="{x:Bind Messages}"
                           CanDragItems="True" DragItemsStarting="MessageList_DragItemsStarting"
-                          SelectionChanged="MessageList_SelectionChanged" KeyDown="MessageList_KeyDown">
+                          SelectionChanged="MessageList_SelectionChanged" KeyDown="MessageList_KeyDown"
+                          ContextRequested="MessageList_ContextRequested">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="views:MessageRow">
                             <Grid Padding="0,8,0,8" ColumnSpacing="8">
@@ -283,11 +371,16 @@
                                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{x:Bind Preview, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                Style="{StaticResource CaptionTextBlockStyle}" MaxLines="1" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind CategoryVisibility, Mode=OneWay}">
+                                        <Ellipse Width="8" Height="8" Fill="{x:Bind CategoryBrush, Mode=OneWay}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{x:Bind Categories, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Right">
                                     <TextBlock Text="{x:Bind When, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                                     <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                        <FontIcon Glyph="&#xE718;" FontSize="12" Visibility="{x:Bind PinVisibility, Mode=OneWay}" ToolTipService.ToolTip="Fissato in alto" />
                                         <FontIcon Glyph="&#xE723;" FontSize="12" Visibility="{x:Bind AttachmentVisibility, Mode=OneWay}" />
                                         <FontIcon Glyph="&#xE7C1;" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                                   Visibility="{x:Bind FlagVisibility, Mode=OneWay}" />

@@ -24,7 +24,8 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 ## Cosa fa oggi
 
 **Barra multifunzione**
-- Schede **Home** (nuovo, elimina, archivia, rispondi, sposta, contrassegni, annulla), **Invia/ricevi** e **Account**, con i comandi raccolti in gruppi
+- Schede **Home** (nuovo, elimina, archivia, ignora, rispondi, sposta, letto, contrassegna, fissa in alto, categorizza, posticipa, annulla), **Invia/ricevi**, **Cartella** (nuova, rinomina, elimina, segna tutti come letti, pulisci), **Visualizza** (ordina, filtro, Posta evidenziata) e **Account**
+- **Menu del tasto destro** su messaggi, cartelle e nome dell'account
 
 **Account**
 - **Aggiungi account** con nome, indirizzo e password: i server vengono cercati da soli
@@ -144,7 +145,7 @@ La guida delle tappe, in Word, è in `docs/email/` insieme allo script che la ri
 | ✅ | 1. Basi | Ponte verso il motore, progetto WinUI, eseguibile da GitHub Actions |
 | ✅ | 2. Lettura | Finestra Fluent a tre riquadri, aperta a schermo intero, con la casella di esempio |
 | 🔄 | 3. Posta reale | Account, password nel Gestore credenziali, scrivere, rispondere, inoltrare, allegati, spostare, notifiche |
-| ⬜ | 4. Uso quotidiano | Barra multifunzione completa (schede Visualizza e Cartella), messaggi HTML formattati, categorie, filtri, impostazioni |
+| 🟡 | 4. Uso quotidiano | Barra multifunzione completa (schede Visualizza e Cartella), messaggi HTML formattati, categorie, filtri, impostazioni |
 | ⬜ | 5. Il resto | Calendario, attività, contatti, regole, firme, S/MIME e OpenPGP, stampa, file PST |
 
 ## Licenza

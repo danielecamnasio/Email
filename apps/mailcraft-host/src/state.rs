@@ -45,6 +45,15 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
             v
         }),
         "oauth": s.oauth_available,
+        // How the list is shown, for the ribbon's View tab to tick what's chosen.
+        "settings": {
+            "filter": s.filter,
+            "arrange": s.prefs.arrange,
+            "reverse": s.prefs.reverse_sort,
+            "focused": s.prefs.focused_inbox,
+            "focusOther": s.focus_other,
+        },
+        "categories": s.prefs.categories.iter().map(|c| json!({"name": c.name, "label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
     })
 }
 
@@ -63,6 +72,8 @@ fn row(s: &Session, m: &Summary) -> Value {
         "answered": m.flags.answered,
         "attachments": m.has_attachments,
         "importance": m.importance,
+        "pinned": m.flags.has(mailcraft_engine::model::PINNED),
+        "categories": s.categories_of(m).iter().map(|c| json!({"label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
     })
 }
 

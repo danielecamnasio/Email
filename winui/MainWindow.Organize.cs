@@ -1,0 +1,339 @@
+using System.Text.Json.Nodes;
+using Email.Engine;
+using Email.Views;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
+
+namespace Email;
+
+/// <summary>The ribbon's Folder and View tabs, Categorize and Snooze, and the menus of the right
+/// mouse button on a message, a folder and an account.</summary>
+public sealed partial class MainWindow
+{
+    private static readonly (string Code, string Label)[] ArrangeChoices =
+    [
+        ("date", "Data"), ("from", "Mittente"), ("to", "Destinatario"), ("subject", "Oggetto"),
+        ("size", "Dimensione"), ("flag", "Contrassegno"), ("attachments", "Allegati"),
+    ];
+
+    private static readonly (string Code, string Label)[] FilterChoices =
+    [
+        ("all", "Tutti i messaggi"), ("unread", "Non letti"), ("flagged", "Contrassegnati"), ("attachments", "Con allegati"),
+        ("categorized", "Con una categoria"), ("important", "Importanti"), ("toMe", "Inviati a me"),
+    ];
+
+    private static readonly (string Code, string Label)[] SnoozeChoices =
+    [
+        ("later", "Più tardi oggi"), ("tomorrow", "Domani"), ("weekend", "Questo fine settimana"), ("nextWeek", "La settimana prossima"),
+    ];
+
+    private string Setting(string name) => _settings?[name]?.ToString() ?? "";
+
+    private bool SettingOn(string name) => _settings?[name]?.GetValue<bool>() ?? false;
+
+    // ---- View ----
+
+    private void ArrangeMenu_Opening(object? sender, object e) => FillArrange(ArrangeMenu.Items);
+
+    private void FillArrange(IList<MenuFlyoutItemBase> items)
+    {
+        items.Clear();
+        foreach (var (code, label) in ArrangeChoices)
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, GroupName = "arrange", IsChecked = Setting("arrange") == code };
+            item.Click += async (_, _) => await Run("view.arrange", new JsonObject { ["by"] = code, ["reverse"] = SettingOn("reverse") });
+            items.Add(item);
+        }
+        items.Add(new MenuFlyoutSeparator());
+        var reverse = new ToggleMenuFlyoutItem { Text = "Ordine inverso", IsChecked = SettingOn("reverse") };
+        reverse.Click += async (_, _) => await Run("view.reverseSort", new JsonObject { ["on"] = !SettingOn("reverse") });
+        items.Add(reverse);
+    }
+
+    private void FilterMenu_Opening(object? sender, object e)
+    {
+        FilterMenu.Items.Clear();
+        foreach (var (code, label) in FilterChoices)
+        {
+            var item = new RadioMenuFlyoutItem { Text = label, GroupName = "filter", IsChecked = Setting("filter") == code };
+            item.Click += async (_, _) => await Run("list.filter", new JsonObject { ["value"] = code });
+            FilterMenu.Items.Add(item);
+        }
+    }
+
+    private async void Focused_Click(object sender, RoutedEventArgs e)
+    {
+        var on = !SettingOn("focused");
+        await Run("view.focused", new JsonObject { ["on"] = on });
+        Say(on ? "Posta evidenziata attiva: la posta in arrivo è divisa in Evidenziata e Altra." : "Posta evidenziata disattivata.", false);
+    }
+
+    /// <summary>The Focused and Other tabs over the list: shown for an Inbox when the Inbox is split.</summary>
+    private void ShowFocusTabs(JsonArray accounts, JsonNode? view)
+    {
+        var inbox = false;
+        if (view?["kind"]?.GetValue<string>() == "folder")
+        {
+            var account = accounts.FirstOrDefault(a => a?["account"]?.GetValue<string>() == view["account"]?.GetValue<string>());
+            var folder = account?["folders"]?.AsArray().FirstOrDefault(f => f?["path"]?.GetValue<string>() == view["folder"]?.GetValue<string>());
+            inbox = folder?["role"]?.GetValue<string>() == "inbox";
+        }
+        FocusTabs.Visibility = inbox && SettingOn("focused") ? Visibility.Visible : Visibility.Collapsed;
+        var want = SettingOn("focusOther") ? "other" : "focused";
+        var item = FocusTabs.Items.FirstOrDefault(i => i.Tag as string == want);
+        if (item is not null && !ReferenceEquals(FocusTabs.SelectedItem, item)) { FocusTabs.SelectedItem = item; }
+    }
+
+    private async void FocusTabs_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+        if (_filling || sender.SelectedItem?.Tag is not string tab) { return; }
+        if ((tab == "other") == SettingOn("focusOther")) { return; }
+        await Run("list.focusTab", new JsonObject { ["value"] = tab });
+    }
+
+    // ---- Tags ----
+
+    private void CategorizeMenu_Opening(object? sender, object e) => FillCategories(CategorizeMenu.Items);
+
+    private void FillCategories(IList<MenuFlyoutItemBase> items)
+    {
+        items.Clear();
+        foreach (var c in _categories.OfType<JsonNode>())
+        {
+            var name = c["name"]?.GetValue<string>() ?? "";
+            var color = MessageRow.CategoryColor(c["color"]?.GetValue<int>() ?? 0);
+            var item = new MenuFlyoutItem
+            {
+                Text = c["label"]?.GetValue<string>() ?? name,
+                Icon = new FontIcon { Glyph = "", Foreground = new SolidColorBrush(color) },
+            };
+            item.Click += async (_, _) => await Run("mail.categorize", new JsonObject { ["category"] = name });
+            items.Add(item);
+        }
+        if (items.Count == 0) { items.Add(new MenuFlyoutItem { Text = "Nessuna categoria", IsEnabled = false }); }
+    }
+
+    private void SnoozeMenu_Opening(object? sender, object e) => FillSnooze(SnoozeMenu.Items);
+
+    private void FillSnooze(IList<MenuFlyoutItemBase> items)
+    {
+        items.Clear();
+        foreach (var (code, label) in SnoozeChoices)
+        {
+            var item = new MenuFlyoutItem { Text = label };
+            item.Click += async (_, _) =>
+            {
+                await Run("mail.snooze", new JsonObject { ["preset"] = code });
+                Say($"Messaggio posticipato: tornerà nella posta in arrivo ({label.ToLowerInvariant()}).", false);
+            };
+            items.Add(item);
+        }
+    }
+
+    // ---- Folder ----
+
+    /// <summary>The folder the Folder tab acts on: the one open.</summary>
+    private FolderItem? OpenFolder()
+    {
+        if (FolderList.SelectedItem is FolderItem { IsHeader: false } f) { return f; }
+        Say("Apri prima una cartella.", false);
+        return null;
+    }
+
+    private async void FolderNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenFolder() is { } f) { await NewFolder(f.Account, f.Path); }
+    }
+
+    private async void FolderRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenFolder() is { } f) { await RenameFolder(f); }
+    }
+
+    private async void FolderDelete_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenFolder() is { } f) { await DeleteFolder(f); }
+    }
+
+    private async void FolderMarkRead_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenFolder() is { } f) { await Run("mail.markAllRead", new JsonObject { ["account"] = f.Account, ["folder"] = f.Path }); }
+    }
+
+    private async void FolderCleanUp_Click(object sender, RoutedEventArgs e)
+    {
+        if (OpenFolder() is { } f) { await CleanUp(f); }
+    }
+
+    private async Task NewFolder(string account, string? parent)
+    {
+        var name = await AskText("Nuova cartella", parent is { Length: > 0 } ? "Nome della cartella (sarà creata dentro quella scelta)" : "Nome della cartella", "", "Crea");
+        if (string.IsNullOrWhiteSpace(name)) { return; }
+        var p = new JsonObject { ["name"] = name.Trim(), ["account"] = account };
+        if (parent is { Length: > 0 }) { p["parent"] = parent; }
+        await Run("folder.create", p);
+    }
+
+    private async Task RenameFolder(FolderItem f)
+    {
+        if (f.Role is not ("" or "other"))
+        {
+            Say("Le cartelle speciali (Posta in arrivo, Inviata, Bozze…) non si possono rinominare.", true);
+            return;
+        }
+        var name = await AskText("Rinomina cartella", "Nuovo nome", f.Name, "Rinomina");
+        if (string.IsNullOrWhiteSpace(name) || name.Trim() == f.Name) { return; }
+        await Run("folder.rename", new JsonObject { ["folder"] = f.Path, ["name"] = name.Trim(), ["account"] = f.Account });
+    }
+
+    private async Task DeleteFolder(FolderItem f)
+    {
+        if (f.Role is not ("" or "other"))
+        {
+            Say("Le cartelle speciali (Posta in arrivo, Inviata, Bozze…) non si possono eliminare.", true);
+            return;
+        }
+        var yes = await Confirm("Eliminare la cartella?",
+            $"La cartella «{f.Name}», con i messaggi e le sottocartelle che contiene, va negli Elementi eliminati.", "Elimina");
+        if (yes) { await Run("folder.delete", new JsonObject { ["folder"] = f.Path, ["account"] = f.Account }); }
+    }
+
+    private async Task CleanUp(FolderItem f)
+    {
+        if (_host is null) { return; }
+        try
+        {
+            var r = await _host.Run("folder.cleanUp", new JsonObject { ["account"] = f.Account, ["folder"] = f.Path });
+            var moved = r?["moved"]?.GetValue<long>() ?? 0;
+            Say(moved == 0 ? "Nessun messaggio ripetuto da eliminare." : $"Eliminati {moved} messaggi già contenuti nelle risposte.", false);
+        }
+        catch (EngineException ex)
+        {
+            Say(ex.Message, true);
+        }
+        await Refresh();
+    }
+
+    /// <summary>A line of text asked for in a dialog; null when cancelled.</summary>
+    private async Task<string?> AskText(string title, string label, string text, string yes)
+    {
+        var box = new TextBox { Header = label, Text = text, MinWidth = 320 };
+        box.SelectAll();
+        var dialog = new ContentDialog
+        {
+            Title = title,
+            Content = box,
+            PrimaryButtonText = yes,
+            CloseButtonText = "Annulla",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = Content.XamlRoot,
+        };
+        return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text : null;
+    }
+
+    // ---- The right mouse button ----
+
+    /// <summary>The list item a right-click (or the Menu key) was on.</summary>
+    private static T? ItemUnder<T>(ContextRequestedEventArgs args) where T : class
+    {
+        for (var e = args.OriginalSource as DependencyObject; e is not null; e = VisualTreeHelper.GetParent(e))
+        {
+            if (e is FrameworkElement { DataContext: T item }) { return item; }
+            if (e is ListViewItem { Content: T content }) { return content; }
+        }
+        return null;
+    }
+
+    private static void ShowMenu(MenuFlyout menu, UIElement target, ContextRequestedEventArgs args)
+    {
+        if (args.TryGetPosition(target, out var at))
+        {
+            menu.ShowAt(target, new FlyoutShowOptions { Position = at });
+        }
+        else
+        {
+            menu.ShowAt(target);
+        }
+        args.Handled = true;
+    }
+
+    private async void MessageList_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (ItemUnder<MessageRow>(args) is not { } row) { return; }
+        // A message not among those selected is selected (and opened) alone first.
+        if (!MessageList.SelectedItems.OfType<MessageRow>().Any(m => m.Key == row.Key))
+        {
+            MessageList.SelectedItem = row;
+            await Run("list.open", new JsonObject { ["key"] = row.Key });
+        }
+        var menu = new MenuFlyout();
+        void Add(IList<MenuFlyoutItemBase> to, string text, string glyph, string command)
+        {
+            var i = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            i.Click += async (_, _) => await Run(command);
+            to.Add(i);
+        }
+        Add(menu.Items, "Rispondi", "", "mail.reply");
+        Add(menu.Items, "Rispondi a tutti", "", "mail.replyAll");
+        Add(menu.Items, "Inoltra", "", "mail.forward");
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Add(menu.Items, "Letto / non letto", "", "mail.toggleRead");
+        Add(menu.Items, "Contrassegna", "", "mail.flag");
+        Add(menu.Items, row.Pinned ? "Sblocca dall'alto" : "Fissa in alto", "", "mail.pin");
+        var cats = new MenuFlyoutSubItem { Text = "Categorizza", Icon = new FontIcon { Glyph = "" } };
+        FillCategories(cats.Items);
+        menu.Items.Add(cats);
+        var snooze = new MenuFlyoutSubItem { Text = "Posticipa", Icon = new FontIcon { Glyph = "" } };
+        FillSnooze(snooze.Items);
+        menu.Items.Add(snooze);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        var move = new MenuFlyoutSubItem { Text = "Sposta in", Icon = new FontIcon { Glyph = "" } };
+        var account = row.Key.Split(':')[0];
+        foreach (var f in Folders.Where(f => !f.IsHeader && f.Account == account))
+        {
+            var item = new MenuFlyoutItem { Text = f.Name, Icon = new FontIcon { Glyph = f.Glyph } };
+            item.Click += async (_, _) => await MoveTo(f);
+            move.Items.Add(item);
+        }
+        if (move.Items.Count > 0) { menu.Items.Add(move); }
+        Add(menu.Items, "Archivia", "", "mail.archive");
+        Add(menu.Items, "Ignora conversazione", "", "mail.ignore");
+        Add(menu.Items, "Elimina", "", "mail.delete");
+        ShowMenu(menu, MessageList, args);
+    }
+
+    private void FolderList_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
+    {
+        if (ItemUnder<FolderItem>(args) is not { } f) { return; }
+        var menu = new MenuFlyout();
+        MenuFlyoutItem Item(string text, string glyph, Func<Task> act)
+        {
+            var i = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            i.Click += async (_, _) => await act();
+            menu.Items.Add(i);
+            return i;
+        }
+        if (f.IsHeader)
+        {
+            Item("Invia/ricevi", "", () => Run("mail.sync", new JsonObject { ["account"] = f.Account }));
+            Item("Nuova cartella", "", () => NewFolder(f.Account, null));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Item("Rimuovi account", "", () => RemoveAccount(f));
+        }
+        else
+        {
+            Item("Nuova sottocartella", "", () => NewFolder(f.Account, f.Path));
+            var special = f.Role is not ("" or "other");
+            Item("Rinomina", "", () => RenameFolder(f)).IsEnabled = !special;
+            Item("Elimina cartella", "", () => DeleteFolder(f)).IsEnabled = !special;
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Item("Segna tutti come letti", "", () => Run("mail.markAllRead", new JsonObject { ["account"] = f.Account, ["folder"] = f.Path }));
+            Item("Pulisci cartella", "", () => CleanUp(f));
+            Item("Aggiorna cartella", "", () => Run("folder.open", new JsonObject { ["account"] = f.Account, ["folder"] = f.Path }));
+        }
+        ShowMenu(menu, FolderList, args);
+    }
+}

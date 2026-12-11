@@ -202,6 +202,18 @@ pub(crate) fn folder(name: &str) -> String {
     c.contexted.get(&("folder".to_string(), name.to_string())).or_else(|| c.plain.get(name)).cloned().unwrap_or_else(|| name.to_string())
 }
 
+/// A category's name in Italian: the ones every account starts with; the user's own as they are.
+pub(crate) fn category(name: &str) -> String {
+    match name {
+        "Important" => "Importante".into(),
+        "Work" => "Lavoro".into(),
+        "Personal" => "Personale".into(),
+        "To do" => "Da fare".into(),
+        "Later" => "Più tardi".into(),
+        other => t(other),
+    }
+}
+
 /// A date as the engine writes it (`Thu 20:06`, `Fri Nov 27`, `Wed 2026-10-14 14:05`), its
 /// weekdays and months in Italian.
 pub(crate) fn date(s: &str) -> String {
