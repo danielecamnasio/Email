@@ -142,7 +142,11 @@ public sealed partial class MainWindow : Window
             if (a is null) { continue; }
             var id = a["account"]?.GetValue<string>() ?? "";
             var name = a["email"]?.GetValue<string>() is { Length: > 0 } email ? email : a["name"]?.GetValue<string>() ?? id;
-            items.Add(new FolderItem(id, "", name, true, ""));
+            items.Add(new FolderItem(id, "", name, true, "")
+            {
+                Status = StatusText(a["status"]),
+                Trouble = a["status"]?["state"]?.GetValue<string>() is "error" or "needsPassword",
+            });
             foreach (var f in a["folders"]?.AsArray() ?? new JsonArray())
             {
                 if (f is null) { continue; }
@@ -156,7 +160,12 @@ public sealed partial class MainWindow : Window
         // The same folders as before: only their counts change, and the pane keeps its place.
         if (items.Select(i => i.Id).SequenceEqual(Folders.Select(f => f.Id)))
         {
-            for (var i = 0; i < items.Count; i++) { Folders[i].Unread = items[i].Unread; }
+            for (var i = 0; i < items.Count; i++)
+            {
+                Folders[i].Unread = items[i].Unread;
+                Folders[i].Status = items[i].Status;
+                Folders[i].Trouble = items[i].Trouble;
+            }
         }
         else
         {
@@ -750,18 +759,45 @@ public sealed partial class MainWindow : Window
     /// <summary>The account whose password the server refused, if any: asked again.</summary>
     private string? _needsPassword;
 
+    /// <summary>An account's connection, in words, as its heading in the folder pane says it.</summary>
+    private static string StatusText(JsonNode? status) => status?["state"]?.GetValue<string>() switch
+    {
+        "online" => "Collegato",
+        "connecting" => "Collegamento…",
+        "syncing" => $"Sincronizzazione di {status["folder"]?.GetValue<string>()}…",
+        "needsPassword" => "Password rifiutata",
+        "error" => "Errore di collegamento",
+        "offline" => "Offline",
+        _ => "",
+    };
+
+    /// <summary>What stops an account from connecting, said in the banner with what helps: the
+    /// password asked again, or the connection tried again.</summary>
     private void ShowAccountTrouble(JsonArray accounts)
     {
-        var a = accounts.FirstOrDefault(a => a?["status"]?["state"]?.GetValue<string>() == "needsPassword");
-        _needsPassword = a?["account"]?.GetValue<string>();
+        var a = accounts.FirstOrDefault(a => a?["status"]?["state"]?.GetValue<string>() == "needsPassword")
+            ?? accounts.FirstOrDefault(a => a?["status"]?["state"]?.GetValue<string>() == "error");
+        _needsPassword = null;
         if (a is null)
         {
             AccountBar.IsOpen = false;
             return;
         }
         var who = a["email"]?.GetValue<string>() ?? "";
-        AccountBar.Title = "Accesso non riuscito";
-        AccountBar.Message = $"Il server ha rifiutato la password di {who}.";
+        var why = a["status"]?["error"]?.GetValue<string>() ?? "";
+        if (a["status"]?["state"]?.GetValue<string>() == "needsPassword")
+        {
+            _needsPassword = a["account"]?.GetValue<string>();
+            AccountBar.Title = "Accesso non riuscito";
+            AccountBar.Message = $"Il server ha rifiutato la password di {who}." + (why.Length > 0 ? $" ({why})" : "");
+            AccountBarAction.Content = "Accedi di nuovo";
+        }
+        else
+        {
+            AccountBar.Title = "Account non collegato";
+            AccountBar.Message = $"{who}: {why}. I messaggi da inviare restano in Posta in uscita e partono appena l'account si collega.";
+            AccountBarAction.Content = "Riprova";
+        }
         AccountBar.IsOpen = true;
     }
 
@@ -786,9 +822,15 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private async void SignInAgain_Click(object sender, RoutedEventArgs e)
+    private async void AccountBar_Click(object sender, RoutedEventArgs e)
     {
-        if (_host is null || _needsPassword is not { } account) { return; }
+        if (_host is null) { return; }
+        if (_needsPassword is not { } account)
+        {
+            // A failed connection: Send / Receive tries it again now.
+            await Run("mail.sync");
+            return;
+        }
         var box = new PasswordBox { Header = "Password", Width = 360 };
         var dialog = new ContentDialog
         {

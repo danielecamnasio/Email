@@ -153,6 +153,7 @@ module.exports = {
           "Prima di salvare, l'app **prova ad accedere** a ogni server: se qualcosa non va, l'errore compare sotto il campo da correggere.",
           "La password va nel **Gestore credenziali** di Windows, sotto il nome `Email`, mai nei file dell'app.",
           "Se il server rifiuta la password salvata, compare un avviso con **Accedi di nuovo**.",
+          "Sotto il nome di ogni account c'è lo **stato del collegamento** (Collegato, Offline, Errore…); se il collegamento fallisce, un avviso dice **il motivo** e offre **Riprova**. Finché l'account non è collegato, i messaggi inviati restano in Posta in uscita.",
           "Se aggiungi un account mentre sei nella casella di esempio, l'app passa prima alla tua posta.",
         ]],
         ["h2", "Scrivere"],
@@ -214,6 +215,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "3", "Stato del collegamento di ogni account e motivo dell'errore, con Riprova"],
           ["11/12/2026", "3", "Libero Mail e Yahoo Mail riconosciuti subito, senza ricerca in rete"],
           ["11/12/2026", "—", "Icone di Email con le stesse proporzioni di Calendario e Persone (disegno al 94% del riquadro)"],
           ["11/12/2026", "3", "Icona dell'app: il quadrato con la E più piccolo, tra il centro e il bordo basso"],

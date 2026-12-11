@@ -41,6 +41,24 @@ public sealed class FolderItem(string account, string path, string name, bool is
         set { if (Set(ref _unread, value)) { Raise(nameof(UnreadText)); Raise(nameof(UnreadVisibility)); } }
     }
 
+    private string _status = "";
+    /// <summary>An account heading's connection, in words ("Collegato", "Offline"…).</summary>
+    public string Status
+    {
+        get => _status;
+        set { if (Set(ref _status, value)) { Raise(nameof(StatusVisibility)); } }
+    }
+    public Visibility StatusVisibility => IsHeader && Status.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private bool _trouble;
+    /// <summary>The account isn't connected because something failed.</summary>
+    public bool Trouble
+    {
+        get => _trouble;
+        set { if (Set(ref _trouble, value)) { Raise(nameof(StatusOpacity)); } }
+    }
+    public double StatusOpacity => Trouble ? 1.0 : 0.7;
+
     public string UnreadText => Unread > 0 ? Unread.ToString() : "";
     public Visibility UnreadVisibility => Unread > 0 && !IsHeader ? Visibility.Visible : Visibility.Collapsed;
     public Visibility HeaderVisibility => IsHeader ? Visibility.Visible : Visibility.Collapsed;

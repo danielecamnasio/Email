@@ -80,9 +80,13 @@
                       ItemsSource="{x:Bind Folders}">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="views:FolderItem">
-                        <Grid Height="32">
-                            <TextBlock Text="{x:Bind Name}" Visibility="{x:Bind HeaderVisibility}" Style="{StaticResource BodyStrongTextBlockStyle}"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Grid MinHeight="32">
+                            <StackPanel Visibility="{x:Bind HeaderVisibility}" VerticalAlignment="Center" Padding="0,6,0,4">
+                                <TextBlock Text="{x:Bind Name}" Style="{StaticResource BodyStrongTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind Status, Mode=OneWay}" Visibility="{x:Bind StatusVisibility, Mode=OneWay}"
+                                           Opacity="{x:Bind StatusOpacity, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                           TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
                             <Grid Visibility="{x:Bind FolderVisibility}" ColumnSpacing="12" Padding="8,0,0,0">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -285,7 +289,7 @@
         <!-- An account whose password the server refused: sign in again. -->
         <InfoBar x:Name="AccountBar" IsOpen="False" Margin="8,0,8,4" IsClosable="False" Severity="Warning">
             <InfoBar.ActionButton>
-                <Button Content="Accedi di nuovo" Click="SignInAgain_Click" />
+                <Button x:Name="AccountBarAction" Content="Accedi di nuovo" Click="AccountBar_Click" />
             </InfoBar.ActionButton>
         </InfoBar>
 
