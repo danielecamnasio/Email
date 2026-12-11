@@ -23,10 +23,10 @@ module.exports = {
       titolo: "Il progetto",
       blocchi: [
         ["p", "Email nasce da un client di posta completo: il **motore** (account, sincronizzazione, cache, ricerca, sicurezza) è in Rust e resta quello originale. Cambia l'**interfaccia**: al posto di quella disegnata in Rust con egui, una vera app WinUI 3 in C# e XAML, con l'aspetto di Windows 11."],
-        ["p", "Il lavoro sta sul ramo `winui` del tuo repository. Il ramo `main` resta uguale all'originale, così puoi sempre confrontare o recuperare gli aggiornamenti dell'autore."],
+        ["p", "Il lavoro sta sul ramo `main` del tuo repository, quello che GitHub mostra nella pagina principale. Fino all'11 dicembre 2026 è stato fatto sul ramo `winui`, poi unito in `main` e cancellato. Gli aggiornamenti dell'autore originale si possono ancora prendere dal suo repository, unendoli a mano."],
         ["table", ["Cosa", "Dove"], [
           ["Repository", "`github.com/danielecamnasio/Email`"],
-          ["Ramo di lavoro", "`winui`"],
+          ["Ramo di lavoro", "`main`"],
           ["Build automatiche", "Scheda **Actions** del repository, flusso **WinUI app**"],
           ["Eseguibile", "Zip **Email-win-x64** in fondo a ogni build riuscita"],
           ["Posta e impostazioni", "`%LOCALAPPDATA%\\Email` sul tuo PC"],
@@ -211,8 +211,9 @@ module.exports = {
     {
       titolo: "Registro delle modifiche",
       blocchi: [
-        ["p", "Ogni modifica caricata sul ramo `winui`, dalla più recente."],
+        ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "—", "Ramo `winui` unito in `main` e cancellato: si lavora su `main`"],
           ["11/12/2026", "3", "README aggiornato: funzioni, account supportati, scorciatoie, compilazione con MSBuild"],
           ["11/12/2026", "3", "Icona della barra del titolo: i due francobolli, senza il quadrato e la E"],
           ["11/12/2026", "3", "Notifiche della posta nuova, Sposta in, trascinamento sulle cartelle, link nel testo"],
