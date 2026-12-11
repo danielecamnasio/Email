@@ -262,7 +262,7 @@ public sealed partial class MainWindow
 
     private async void MessageList_ContextRequested(UIElement sender, ContextRequestedEventArgs args)
     {
-        if (ItemUnder<MessageRow>(args) is not { } row) { return; }
+        if (ItemUnder<MessageRow>(args) is not { IsHeading: false } row) { return; }
         // A message not among those selected is selected (and opened) alone first.
         if (!MessageList.SelectedItems.OfType<MessageRow>().Any(m => m.Key == row.Key))
         {
@@ -411,6 +411,70 @@ public sealed partial class MainWindow
         foreach (var divider in tab.Children.OfType<Microsoft.UI.Xaml.Shapes.Rectangle>())
         {
             divider.Margin = classic ? new Thickness(0, 4, 0, 4) : new Thickness(0, 8, 0, 8);
+        }
+    }
+
+    // ---- Conversations ----
+
+    private async void Conversations_Click(object sender, RoutedEventArgs e)
+    {
+        var on = !SettingOn("conversations");
+        await Run("view.conversations", new JsonObject { ["on"] = on });
+        Say(on ? "Messaggi raggruppati per conversazione." : "Messaggi mostrati uno per uno.", false);
+    }
+
+    private async void Groups_Click(object sender, RoutedEventArgs e)
+    {
+        await Run("view.groups", new JsonObject { ["on"] = !SettingOn("groups") });
+    }
+
+    /// <summary>The other messages of the open message's conversation, above it: each opens with a click.</summary>
+    private void ShowThread(JsonArray? thread)
+    {
+        var rows = thread?.OfType<JsonNode>().ToList() ?? new List<JsonNode>();
+        var keys = string.Join("|", rows.Select(r => r["key"]?.GetValue<string>()));
+        if ((string?)ThreadList.Tag == keys) { return; }
+        ThreadList.Tag = keys;
+        ThreadList.Children.Clear();
+        ThreadBox.Visibility = rows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        if (rows.Count == 0) { return; }
+        ThreadTitle.Text = rows.Count == 1 ? "Nella conversazione c'è un altro messaggio" : $"Nella conversazione ci sono altri {rows.Count} messaggi";
+        foreach (var r in rows)
+        {
+            var key = r["key"]?.GetValue<string>() ?? "";
+            var unread = r["unread"]?.GetValue<bool>() ?? false;
+            var face = new Grid { ColumnSpacing = 12 };
+            face.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            face.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var who = new StackPanel();
+            who.Children.Add(new TextBlock
+            {
+                Text = r["from"]?.GetValue<string>() ?? "",
+                FontWeight = unread ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            who.Children.Add(new TextBlock
+            {
+                Text = r["preview"]?.GetValue<string>() ?? "",
+                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxLines = 1,
+            });
+            face.Children.Add(who);
+            var when = new TextBlock { Text = r["when"]?.GetValue<string>() ?? "", Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"] };
+            Grid.SetColumn(when, 1);
+            face.Children.Add(when);
+            var b = new Button
+            {
+                Content = face,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(8, 6, 8, 6),
+            };
+            b.Click += async (_, _) => await Run("list.open", new JsonObject { ["key"] = key });
+            ThreadList.Children.Add(b);
         }
     }
 }

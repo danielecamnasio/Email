@@ -15,6 +15,8 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         var sample = Environment.GetCommandLineArgs().Any(a => a == "--sample");
+        // The accent chosen in Settings, before any control takes Windows' own.
+        Views.Interfaccia.Load().ApplyAccent(Resources);
         _window = new MainWindow(sample);
         // Windows notifications for new mail: clicking one opens its message.
         try

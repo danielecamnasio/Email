@@ -88,6 +88,9 @@ public sealed class MessageRow(string key) : Bindable
 
     private string _from = "", _subject = "", _preview = "", _when = "";
     private bool _unread, _flagged, _attachments, _pinned;
+    private string _heading = "";
+    private int _count = 1;
+    private bool _compact, _showPreview = true;
     private string _categories = "";
     private Brush? _categoryBrush;
 
@@ -102,6 +105,22 @@ public sealed class MessageRow(string key) : Bindable
     }
     public bool Flagged { get => _flagged; set { if (Set(ref _flagged, value)) { Raise(nameof(FlagVisibility)); } } }
     public bool Attachments { get => _attachments; set { if (Set(ref _attachments, value)) { Raise(nameof(AttachmentVisibility)); } } }
+
+    /// <summary>A heading of the list ("Oggi", a sender's name…), not a message.</summary>
+    public bool IsHeading => Key.StartsWith("heading:", StringComparison.Ordinal);
+    public string Heading { get => _heading; set => Set(ref _heading, value); }
+    public Visibility HeadingVisibility => IsHeading ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility MessageVisibility => IsHeading ? Visibility.Collapsed : Visibility.Visible;
+    /// <summary>How many messages its conversation holds (1 when conversations are off).</summary>
+    public int Count { get => _count; set { if (Set(ref _count, value)) { Raise(nameof(CountText)); Raise(nameof(CountVisibility)); } } }
+    public string CountText => Count > 1 ? Count.ToString(System.Globalization.CultureInfo.CurrentCulture) : "";
+    public Visibility CountVisibility => Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The list compact (less room, no preview) and whether it shows the first words.</summary>
+    public bool Compact { get => _compact; set { if (Set(ref _compact, value)) { Raise(nameof(RowPadding)); Raise(nameof(PreviewVisibility)); } } }
+    public bool ShowPreview { get => _showPreview; set { if (Set(ref _showPreview, value)) { Raise(nameof(PreviewVisibility)); } } }
+    public Thickness RowPadding => Compact ? new Thickness(0, 3, 0, 3) : new Thickness(0, 8, 0, 8);
+    public Visibility PreviewVisibility => ShowPreview && !Compact ? Visibility.Visible : Visibility.Collapsed;
 
     public bool Pinned { get => _pinned; set { if (Set(ref _pinned, value)) { Raise(nameof(PinVisibility)); } } }
     /// <summary>The message's categories by name, one after the other.</summary>
@@ -131,6 +150,8 @@ public sealed class MessageRow(string key) : Bindable
     /// <summary>Takes the values of the engine's row <paramref name="r"/>.</summary>
     public void Update(JsonNode r)
     {
+        Heading = r["heading"]?.GetValue<string>() ?? "";
+        Count = r["count"]?.GetValue<int>() ?? 1;
         From = r["from"]?.GetValue<string>() ?? "";
         Subject = r["subject"]?.GetValue<string>() ?? "";
         Preview = r["preview"]?.GetValue<string>() ?? "";

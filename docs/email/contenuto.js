@@ -63,7 +63,7 @@ module.exports = {
           ["1. Basi", "Ponte verso il motore, progetto WinUI, build automatica con l'eseguibile", "Completata", "1"],
           ["2. Lettura", "Finestra Fluent a tre riquadri con la casella di esempio", "Completata", "1-2"],
           ["3. Posta reale", "Account, password, scrivere, rispondere, inoltrare, allegati, spostare, notifiche", "In corso", "2-3"],
-          ["4. Uso quotidiano", "Comandi completi, categorie, filtri, conversazioni, impostazioni", "Da fare", "3-5"],
+          ["4. Uso quotidiano", "Comandi completi, HTML formattato, categorie, filtri, conversazioni, impostazioni, firme, scorciatoie", "Completata", "3-5"],
           ["5. Il resto", "Calendario, attività, contatti, regole, firme, sicurezza, stampa, PST", "Da fare", "10+"],
         ], [18, 52, 15, 15]],
       ],
@@ -184,18 +184,17 @@ module.exports = {
     {
       titolo: "Tappa 4 · Uso quotidiano",
       blocchi: [
-        ["stato", "in corso"],
+        ["stato", "completata"],
         ["p", "**Parte 1 (fatta):** schede **Cartella** (nuova cartella, rinomina, elimina, segna tutti come letti, pulisci) e **Visualizza** (ordina per, filtro, Posta evidenziata con le linguette Evidenziata e Altra); in Home **Categorizza**, **Fissa in alto**, **Posticipa** e **Ignora**; il **menu del tasto destro** su messaggi, cartelle e nome dell'account. Nell'elenco si vedono la puntina dei messaggi fissati e le categorie con il loro colore. La barra multifunzione può essere **estesa** (pulsanti grandi con il nome del gruppo) o **compatta** (una riga sola): si sceglie con il pulsante in alto a destra e l'app ricorda la scelta."],
         ["p", "**Parte 2 (fatta):** i messaggi scritti in **HTML** si vedono formattati, con colori, tabelle, titoli e immagini. La pagina non è quella del mittente: l'app la ricostruisce dal testo già letto dal motore, con solo i tag che sceglie lei, senza script e senza nessun collegamento alla rete. Le immagini da Internet non vengono scaricate finché non premi **Mostra immagini** (o scegli di mostrarle sempre per quel mittente); i link si aprono nel browser."],
-        ["p", "Da fare nelle prossime parti:"],
+        ["p", "**Parte 3 (fatta):** nell'elenco i **titoli** (Oggi, Ieri, La settimana scorsa…) e, se scegli **Conversazioni**, un messaggio per ogni scambio con il numero dei messaggi; sopra quello aperto si vedono gli altri della conversazione. Le **Impostazioni** (in alto a destra) hanno quattro pagine: **Aspetto** (tema chiaro, scuro o come Windows, colore di accento, barra estesa o compatta), **Elenco** (compatto, anteprima, gruppi, conversazioni, Posta evidenziata), **Account** (aggiungi e rimuovi) e **Firme** (scritte per ogni account, con quella per i messaggi nuovi e quella per le risposte). Le **scorciatoie da tastiera** funzionano in tutta la finestra; **F1** le elenca."],
         ["ul", [
-          "Messaggi **HTML** formattati, con le immagini esterne caricate solo se lo chiedi.",
-          "**Categorie**, messaggi fissati in alto, **posticipa**, ignora conversazione.",
-          "**Filtri** e ordinamento dell'elenco, vista per **conversazioni**, Posta evidenziata e Altra posta.",
-          "**Impostazioni**: aspetto, colore di accento, densità, account, firme.",
-          "Tutte le scorciatoie da tastiera e il menu del tasto destro.",
-          "Nomi delle cartelle e messaggi del motore in italiano.",
+          "Ctrl+N nuovo messaggio · Ctrl+R rispondi · Ctrl+Maiusc+R rispondi a tutti · Ctrl+F inoltra",
+          "Canc elimina · Backspace archivia · Ctrl+Maiusc+V sposta · Ins contrassegna",
+          "Ctrl+Q letto · Ctrl+U da leggere · Ctrl+Z annulla · Ctrl+. e Ctrl+, messaggio successivo e precedente",
+          "Ctrl+E cerca · Ctrl+Maiusc+I Posta in arrivo · Ctrl+Maiusc+E nuova cartella · F9 invia/ricevi",
         ]],
+
       ],
     },
     {
@@ -218,6 +217,7 @@ module.exports = {
       blocchi: [
         ["p", "Ogni modifica caricata sul repository, dalla più recente."],
         ["table", ["Data", "Tappa", "Cosa è cambiato"], [
+          ["11/12/2026", "4", "Conversazioni e titoli nell'elenco; Impostazioni (aspetto, elenco, account, firme); scorciatoie da tastiera (F1)"],
           ["11/12/2026", "4", "Messaggi HTML formattati; immagini da Internet solo se lo chiedi"],
           ["11/12/2026", "4", "iCloud Mail riconosciuto subito (icloud.com, me.com, mac.com)"],
           ["11/12/2026", "4", "Barra multifunzione estesa o compatta, a scelta (pulsante in alto a destra)"],

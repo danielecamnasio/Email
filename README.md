@@ -28,6 +28,11 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - Messaggi **HTML formattati** (colori, tabelle, immagini), ricostruiti dall'app senza script e senza collegamenti alla rete
 - Immagini da Internet scaricate solo con **Mostra immagini**, o sempre per i mittenti scelti
 
+**Elenco e impostazioni**
+- Titoli nell'elenco (Oggi, Ieri…) e vista per **conversazioni**
+- **Impostazioni**: tema chiaro/scuro, colore di accento, elenco compatto, account, **firme** per ogni account
+- **Scorciatoie da tastiera** in tutta la finestra (F1 le elenca)
+
 **Account**
 - Barra **estesa** o **compatta**, a scelta con il pulsante in alto a destra
 - **Menu del tasto destro** su messaggi, cartelle e nome dell'account
@@ -66,11 +71,21 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 |---|---|
 | `Ctrl+N` | Nuovo messaggio |
 | `Ctrl+R` | Rispondi |
+| `Ctrl+Maiusc+R` | Rispondi a tutti |
 | `Ctrl+F` | Inoltra |
 | `Ctrl+Invio` | Invia (mentre scrivi) |
 | `Canc` | Elimina |
-| `Ctrl+Q` | Letto / non letto |
+| `Backspace` | Archivia |
+| `Ctrl+Maiusc+V` | Sposta in un'altra cartella |
+| `Ins` | Contrassegna |
+| `Ctrl+Q / Ctrl+U` | Segna come letto / da leggere |
 | `Ctrl+Z` | Annulla |
+| `Ctrl+. / Ctrl+,` | Messaggio successivo / precedente |
+| `Ctrl+E` | Cerca |
+| `Ctrl+Maiusc+I` | Posta in arrivo |
+| `Ctrl+Maiusc+E` | Nuova cartella |
+| `F9` | Invia/ricevi |
+| `F1` | Elenco delle scorciatoie |
 
 ## Account supportati
 
@@ -151,7 +166,7 @@ La guida delle tappe, in Word, è in `docs/email/` insieme allo script che la ri
 | ✅ | 1. Basi | Ponte verso il motore, progetto WinUI, eseguibile da GitHub Actions |
 | ✅ | 2. Lettura | Finestra Fluent a tre riquadri, aperta a schermo intero, con la casella di esempio |
 | 🔄 | 3. Posta reale | Account, password nel Gestore credenziali, scrivere, rispondere, inoltrare, allegati, spostare, notifiche |
-| 🟡 | 4. Uso quotidiano | Barra multifunzione completa (schede Visualizza e Cartella), messaggi HTML formattati, categorie, filtri, impostazioni |
+| ✅ | 4. Uso quotidiano | Barra multifunzione completa, messaggi HTML formattati, categorie, filtri, conversazioni, impostazioni, firme, scorciatoie |
 | ⬜ | 5. Il resto | Calendario, attività, contatti, regole, firme, S/MIME e OpenPGP, stampa, file PST |
 
 ## Licenza

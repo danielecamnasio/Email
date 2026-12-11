@@ -1,5 +1,6 @@
 //! The window's state as JSON: what the front end draws, read fresh after each change.
 
+use mailcraft_engine::Row;
 use mailcraft_engine::Session;
 
 use crate::italiano;
@@ -15,7 +16,7 @@ pub(crate) const ROWS_MAX: usize = 2000;
 pub(crate) fn snapshot(s: &mut Session) -> Value {
     let mut accounts = s.run("account.list", &json!({})).unwrap_or_else(|_| json!([]));
     in_italian(&mut accounts);
-    let rows: Vec<Value> = s.list.iter().take(ROWS_MAX).map(|m| row(s, m)).collect();
+    let rows = rows(s);
     let compose = s.compose.as_ref().map(|c| {
         json!({"id": c.id, "account": c.account, "from": c.from, "to": c.to, "cc": c.cc, "bcc": c.bcc, "subject": c.subject, "body": c.body,
                "attachments": c.attachments.iter().map(|a| json!({"name": a.name, "size": a.data.len()})).collect::<Vec<_>>(),
@@ -35,7 +36,15 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
             // built again when that changes).
             let remote = s.remote_pictures();
             let ready = remote.iter().filter(|u| matches!(s.pictures.get(*u), Some(mailcraft_engine::Picture::Ready(_)))).count();
-            json!({"key": r.key.to_id(), "error": r.error, "pictures": {"remote": remote.len(), "ready": ready, "allowed": s.pictures_allowed()}})
+            // With conversations on: the other messages of its conversation, oldest first.
+            let thread: Vec<Value> = r
+                .thread
+                .iter()
+                .filter(|k| **k != r.key)
+                .filter_map(|k| s.list.iter().find(|m| &m.key == k))
+                .map(|m| row(s, m))
+                .collect();
+            json!({"key": r.key.to_id(), "error": r.error, "pictures": {"remote": remote.len(), "ready": ready, "allowed": s.pictures_allowed()}, "thread": thread})
         }),
         "compose": compose,
         "notice": s.notices.last().map(|n| json!({"text": italiano::notice(&n.text), "error": n.error})),
@@ -59,9 +68,51 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
             "focused": s.prefs.focused_inbox,
             "focusOther": s.focus_other,
             "classicRibbon": s.prefs.classic_ribbon,
+            "conversations": s.prefs.conversations,
+            "groups": s.prefs.groups,
+            "compact": s.prefs.compact,
+            "preview": s.prefs.show_preview,
         },
         "categories": s.prefs.categories.iter().map(|c| json!({"name": c.name, "label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
     })
+}
+
+/// The list's rows as the engine lays them out: headings (a date's, a sender's…) and messages,
+/// each conversation one row (its newest message, with how many it holds) when they're grouped.
+/// Rows under a heading folded away aren't sent.
+fn rows(s: &Session) -> Vec<Value> {
+    let mut out = Vec::new();
+    let laid = s.rows();
+    if laid.is_empty() {
+        return s.list.iter().take(ROWS_MAX).map(|m| row(s, m)).collect();
+    }
+    for (n, r) in laid.iter().enumerate() {
+        if out.len() >= ROWS_MAX {
+            break;
+        }
+        match r {
+            Row::Header(h) => out.push(json!({"key": format!("heading:{n}"), "heading": capital(&italiano::t(h))})),
+            Row::Group(name) => {
+                out.push(json!({"key": format!("heading:{n}"), "heading": if name.is_empty() { "(nessuno)".to_string() } else { name.clone() }}))
+            }
+            Row::Message { index, count, unread } => {
+                if let Some(m) = s.list.get(*index) {
+                    let mut v = row(s, m);
+                    v["count"] = json!(count);
+                    v["unreadCount"] = json!(unread);
+                    out.push(v);
+                }
+            }
+            Row::Folded { .. } => {}
+        }
+    }
+    out
+}
+
+/// `s` with its first letter a capital (a weekday's heading: `martedì` → `Martedì`).
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
 
 /// One row of the message list.

@@ -50,6 +50,9 @@ public sealed partial class MainWindow : Window
         {
             presenter.Maximize();
         }
+        AddShortcuts();
+        // The theme chosen in Settings (Windows' own unless one was).
+        if (Content is FrameworkElement root) { root.RequestedTheme = Views.Interfaccia.Load().ElementTheme; }
         ReadAttachments.ItemsSource = Attachments;
         ComposeAttachments.ItemsSource = ComposeFiles;
         _composeTimer = _ui.CreateTimer();
@@ -124,12 +127,12 @@ public sealed partial class MainWindow : Window
         {
             var accounts = state["accounts"]?.AsArray() ?? new JsonArray();
             ShowFolders(accounts, state["view"]);
+            _settings = state["settings"]?.DeepClone();
             ShowMessages(state["rows"]?.AsArray() ?? new JsonArray(), state["selection"]?.AsArray());
             ListTitle.Text = ListHeading(accounts, state["view"], state["search"]?.GetValue<string>());
             EmptyState.Visibility = accounts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             MessageList.Visibility = accounts.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             UndoButton.IsEnabled = state["canUndo"]?.GetValue<bool>() ?? false;
-            _settings = state["settings"]?.DeepClone();
             _categories = state["categories"]?.AsArray().DeepClone().AsArray() ?? new JsonArray();
             ShowFocusTabs(accounts, state["view"]);
             ShowRibbonLayout();
@@ -141,6 +144,7 @@ public sealed partial class MainWindow : Window
         }
         ShowCompose(state["compose"]);
         await ShowReading(state["reading"]?["key"]?.GetValue<string>());
+        ShowThread(state["reading"]?["thread"]?.AsArray());
         var pictures = state["reading"]?["pictures"];
         if (pictures is not null
             && ((pictures["ready"]?.GetValue<int>() ?? 0) != _htmlReady || (pictures["allowed"]?.GetValue<bool>() ?? false) != _htmlAllowed))
@@ -211,6 +215,9 @@ public sealed partial class MainWindow : Window
         {
             for (var i = 0; i < rows.Count; i++) { if (rows[i] is { } r) { Messages[i].Update(r); } }
         }
+        var compact = _settings?["compact"]?.GetValue<bool>() ?? false;
+        var preview = _settings?["preview"]?.GetValue<bool>() ?? true;
+        foreach (var m in Messages) { m.Compact = compact; m.ShowPreview = preview; }
         var selected = new HashSet<string>(selection?.Select(k => k?.GetValue<string>() ?? "") ?? Enumerable.Empty<string>());
         var shown = MessageList.SelectedItems.OfType<MessageRow>().Select(m => m.Key).ToHashSet();
         if (!selected.SetEquals(shown))
@@ -333,6 +340,13 @@ public sealed partial class MainWindow : Window
     private async void MessageList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_filling) { return; }
+        // A heading of the list isn't a message: picked, it's let go.
+        var headings = MessageList.SelectedItems.OfType<MessageRow>().Where(m => m.IsHeading).ToList();
+        if (headings.Count > 0)
+        {
+            foreach (var h in headings) { MessageList.SelectedItems.Remove(h); }
+            return;
+        }
         var selected = MessageList.SelectedItems.OfType<MessageRow>().ToList();
         if (selected.Count == 1)
         {
@@ -365,7 +379,10 @@ public sealed partial class MainWindow : Window
         string? command = (e.Key, ctrl) switch
         {
             (VirtualKey.Delete, false) => "mail.delete",
-            (VirtualKey.Q, true) => "mail.toggleRead",
+            (VirtualKey.Back, false) => "mail.archive",
+            (VirtualKey.Insert, false) => "mail.flag",
+            (VirtualKey.Q, true) => "mail.markRead",
+            (VirtualKey.U, true) => "mail.markUnread",
             (VirtualKey.Z, true) => "edit.undo",
             _ => null,
         };
@@ -782,7 +799,7 @@ public sealed partial class MainWindow : Window
 
     private void MessageList_DragItemsStarting(object sender, DragItemsStartingEventArgs e)
     {
-        _dragged = e.Items.OfType<MessageRow>().Select(m => m.Key).ToList();
+        _dragged = e.Items.OfType<MessageRow>().Where(m => !m.IsHeading).Select(m => m.Key).ToList();
         e.Data.SetText(string.Join("\n", _dragged));
         e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
     }

@@ -106,7 +106,9 @@ mod tests {
         let rows = st["ok"]["rows"].as_array().cloned().unwrap_or_default();
         assert!(!rows.is_empty(), "{st}");
         assert!(st["ok"]["accounts"][0]["folders"].as_array().is_some_and(|f| !f.is_empty()));
-        let key = rows[0]["key"].as_str().unwrap_or_default().to_string();
+        // The list starts with a heading ("Oggi"): headings are rows with no subject.
+        assert!(rows[0]["heading"].is_string(), "{st}");
+        let key = rows.iter().find(|r| r["subject"].is_string()).and_then(|r| r["key"].as_str()).unwrap_or_default().to_string();
         let opened = answer(&mut s, &json!({"id": 2, "method": "run", "command": "list.open", "params": {"key": key}}).to_string());
         assert!(opened.get("ok").is_some(), "{opened}");
         let st = answer(&mut s, r#"{"id":3,"method":"state"}"#);
@@ -117,10 +119,35 @@ mod tests {
     }
 
     #[test]
+    fn an_html_message_is_a_page_with_nothing_of_the_senders_code() {
+        let (mut s, dir) = sample();
+        let st = answer(&mut s, r#"{"id":1,"method":"state"}"#);
+        let rows = st["ok"]["rows"].as_array().cloned().unwrap_or_default();
+        let mut pages = 0;
+        for r in rows.iter().filter(|r| r["subject"].is_string()) {
+            answer(&mut s, &json!({"id": 2, "method": "run", "command": "list.open", "params": {"key": r["key"]}}).to_string());
+            let h = answer(&mut s, r#"{"id":3,"method":"html"}"#);
+            let Some(page) = h["ok"]["html"].as_str() else { continue };
+            pages += 1;
+            assert_eq!(h["ok"]["key"], r["key"]);
+            let lower = page.to_ascii_lowercase();
+            // Links stay (a click opens them in the browser); nothing loads from the network.
+            let body = lower.split("<body>").nth(1).unwrap_or_default();
+            for banned in ["<script", "<iframe", "<form", "<object", "<embed", "<link", "<style", " onload", " onerror", "src=\"http", "url("] {
+                assert!(!body.contains(banned), "{banned} in {page}");
+            }
+            assert!(page.contains("default-src 'none'"));
+        }
+        assert!(pages > 0, "the sample has an HTML message");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn a_reply_is_written_through_the_state() {
         let (mut s, dir) = sample();
         let st = answer(&mut s, r#"{"id":1,"method":"state"}"#);
-        let key = st["ok"]["rows"][0]["key"].as_str().unwrap_or_default().to_string();
+        let rows = st["ok"]["rows"].as_array().cloned().unwrap_or_default();
+        let key = rows.iter().find(|r| r["subject"].is_string()).and_then(|r| r["key"].as_str()).unwrap_or_default().to_string();
         answer(&mut s, &json!({"id": 2, "method": "run", "command": "list.open", "params": {"key": key}}).to_string());
         let r = answer(&mut s, r#"{"id":3,"method":"run","command":"mail.reply"}"#);
         assert!(r.get("ok").is_some(), "{r}");

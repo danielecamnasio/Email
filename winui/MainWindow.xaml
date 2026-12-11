@@ -92,13 +92,21 @@
                 <SelectorBarItem Text="Visualizza" Tag="RibbonView" />
                 <SelectorBarItem Text="Account" Tag="RibbonAccount" />
             </SelectorBar>
-                <Button x:Name="RibbonLayoutButton" HorizontalAlignment="Right" VerticalAlignment="Center" Click="RibbonLayout_Click"
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                <Button x:Name="RibbonLayoutButton" VerticalAlignment="Center" Click="RibbonLayout_Click"
                         Background="Transparent" BorderBrush="Transparent" Padding="8,4,8,4" ToolTipService.ToolTip="Passa dalla barra estesa a quella compatta">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon x:Name="RibbonLayoutIcon" Glyph="&#xE70E;" FontSize="12" />
                         <TextBlock x:Name="RibbonLayoutText" Text="Barra compatta" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
+                <Button Click="Settings_Click" Background="Transparent" BorderBrush="Transparent" Padding="8,4,8,4" ToolTipService.ToolTip="Impostazioni">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE713;" FontSize="12" />
+                        <TextBlock Text="Impostazioni" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                </StackPanel>
             </Grid>
             <Border x:Name="RibbonPanel" Style="{StaticResource RibbonPanel}">
                 <Grid>
@@ -108,7 +116,6 @@
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button Style="{StaticResource RibbonBig}" Tag="mail.new" Click="Command_Click" ToolTipService.ToolTip="Nuovo messaggio (Ctrl+N)">
                                 <StackPanel Spacing="4"><FontIcon Glyph="&#xE715;" FontSize="24" /><TextBlock Text="Nuovo messaggio" Style="{StaticResource RibbonLabel}" /></StackPanel>
-                                <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="N" /></Button.KeyboardAccelerators>
                             </Button>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Nuovo" Style="{StaticResource RibbonGroupName}" />
@@ -138,14 +145,12 @@
                             <StackPanel VerticalAlignment="Center" Spacing="0">
                                 <Button Style="{StaticResource RibbonSmall}" Tag="mail.reply" Click="Command_Click" ToolTipService.ToolTip="Rispondi (Ctrl+R)">
                                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8CA;" FontSize="16" /><TextBlock Text="Rispondi" VerticalAlignment="Center" /></StackPanel>
-                                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="R" /></Button.KeyboardAccelerators>
                                 </Button>
                                 <Button Style="{StaticResource RibbonSmall}" Tag="mail.replyAll" Click="Command_Click" ToolTipService.ToolTip="Rispondi a tutti">
                                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8C2;" FontSize="16" /><TextBlock Text="Rispondi a tutti" VerticalAlignment="Center" /></StackPanel>
                                 </Button>
                                 <Button Style="{StaticResource RibbonSmall}" Tag="mail.forward" Click="Command_Click" ToolTipService.ToolTip="Inoltra (Ctrl+F)">
                                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE89C;" FontSize="16" /><TextBlock Text="Inoltra" VerticalAlignment="Center" /></StackPanel>
-                                    <Button.KeyboardAccelerators><KeyboardAccelerator Modifiers="Control" Key="F" /></Button.KeyboardAccelerators>
                                 </Button>
                             </StackPanel>
                         </StackPanel>
@@ -287,6 +292,19 @@
                         <TextBlock Grid.Row="1" Text="Posta evidenziata" Style="{StaticResource RibbonGroupName}" />
                     </Grid>
                     <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <Button Style="{StaticResource RibbonBig}" Click="Conversations_Click" ToolTipService.ToolTip="Raggruppa i messaggi di uno stesso scambio">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8BD;" FontSize="24" /><TextBlock Text="Conversazioni" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RibbonBig}" Click="Groups_Click" ToolTipService.ToolTip="Titoli nell'elenco: Oggi, Ieri, La settimana scorsa…">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8FD;" FontSize="24" /><TextBlock Text="Mostra in gruppi" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            </Button>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Messaggi" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
                 </StackPanel>
                 <StackPanel x:Name="RibbonAccount" Orientation="Horizontal" Spacing="4" Visibility="Collapsed">
                     <Grid RowSpacing="2" Padding="4,0,4,0">
@@ -366,7 +384,10 @@
                           ContextRequested="MessageList_ContextRequested">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="views:MessageRow">
-                            <Grid Padding="0,8,0,8" ColumnSpacing="8">
+                            <Grid>
+                            <TextBlock Text="{x:Bind Heading, Mode=OneWay}" Visibility="{x:Bind HeadingVisibility}" Padding="0,10,0,2"
+                                       Style="{StaticResource BodyStrongTextBlockStyle}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                            <Grid Padding="{x:Bind RowPadding, Mode=OneWay}" ColumnSpacing="8" Visibility="{x:Bind MessageVisibility}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="3" />
                                     <ColumnDefinition Width="*" />
@@ -378,7 +399,7 @@
                                     <TextBlock Text="{x:Bind From, Mode=OneWay}" FontWeight="{x:Bind Weight, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{x:Bind SubjectShown, Mode=OneWay}" FontWeight="{x:Bind Weight, Mode=OneWay}"
                                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{x:Bind Preview, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    <TextBlock Text="{x:Bind Preview, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind PreviewVisibility, Mode=OneWay}"
                                                Style="{StaticResource CaptionTextBlockStyle}" MaxLines="1" TextTrimming="CharacterEllipsis" />
                                     <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind CategoryVisibility, Mode=OneWay}">
                                         <Ellipse Width="8" Height="8" Fill="{x:Bind CategoryBrush, Mode=OneWay}" VerticalAlignment="Center" />
@@ -389,12 +410,17 @@
                                     <TextBlock Text="{x:Bind When, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                                     <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                                        <Border Visibility="{x:Bind CountVisibility, Mode=OneWay}" Padding="6,0,6,0" CornerRadius="8"
+                                                Background="{ThemeResource ControlFillColorSecondaryBrush}" ToolTipService.ToolTip="Messaggi nella conversazione">
+                                            <TextBlock Text="{x:Bind CountText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" />
+                                        </Border>
                                         <FontIcon Glyph="&#xE718;" FontSize="12" Visibility="{x:Bind PinVisibility, Mode=OneWay}" ToolTipService.ToolTip="Fissato in alto" />
                                         <FontIcon Glyph="&#xE723;" FontSize="12" Visibility="{x:Bind AttachmentVisibility, Mode=OneWay}" />
                                         <FontIcon Glyph="&#xE7C1;" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                                   Visibility="{x:Bind FlagVisibility, Mode=OneWay}" />
                                     </StackPanel>
                                 </StackPanel>
+                            </Grid>
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -457,17 +483,18 @@
                             </ItemsRepeater.ItemTemplate>
                         </ItemsRepeater>
                         <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                        <Expander x:Name="ThreadBox" Visibility="Collapsed" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <Expander.Header>
+                                <TextBlock x:Name="ThreadTitle" Style="{StaticResource BodyStrongTextBlockStyle}" />
+                            </Expander.Header>
+                            <StackPanel x:Name="ThreadList" Spacing="2" />
+                        </Expander>
                         <InfoBar x:Name="PicturesBar" IsOpen="False" IsClosable="False" Severity="Informational"
                                  Message="Le immagini da Internet non sono state scaricate, per proteggere la tua privacy.">
                             <InfoBar.ActionButton>
-                                <SplitButton Content="Mostra immagini" Click="ShowPictures_Click">
-                                    <SplitButton.Flyout>
-                                        <MenuFlyout>
-                                            <MenuFlyoutItem Text="Mostra sempre le immagini di questo mittente" Click="ShowPicturesAlways_Click" />
-                                        </MenuFlyout>
-                                    </SplitButton.Flyout>
-                                </SplitButton>
+                                <Button Content="Mostra immagini" Click="ShowPictures_Click" />
                             </InfoBar.ActionButton>
+                            <HyperlinkButton Content="Mostra sempre le immagini di questo mittente" Click="ShowPicturesAlways_Click" Margin="0,0,0,8" />
                         </InfoBar>
                         <Border x:Name="ReadHtmlFrame" Visibility="Collapsed" CornerRadius="4" Background="White">
                             <WebView2 x:Name="ReadHtml" MinHeight="40" />
