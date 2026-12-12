@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 
 namespace Email;
@@ -88,6 +89,7 @@ public sealed partial class MainWindow
         size.Click += (s, e) => RibbonLayout_Click(s, e);
         host.Children.Add(size);
         _moduleRibbonToggles.Add(size);
+        MakeScrollable(host);
         bar.SelectionChanged += (b, _) => { if (b.SelectedItem?.Tag is int i) { Pick(i); } };
         for (var p = 1; p < panels.Count; p++) { panels[p].Visibility = Visibility.Collapsed; }
 
@@ -166,4 +168,69 @@ public sealed partial class MainWindow
     /// <summary>A module ribbon's tabs, to choose one from outside (Note from the jump list).</summary>
     private static SelectorBar? ModuleTabsOf(FrameworkElement ribbon) =>
         ((ribbon as Panel)?.Children.FirstOrDefault() as Panel)?.Children.OfType<SelectorBar>().FirstOrDefault();
+
+    /// <summary>A ribbon whose groups don't all fit: they scroll sideways, with an arrow at each
+    /// end while there's more that way, and the mouse wheel scrolling them too.</summary>
+    private static void MakeScrollable(Grid host)
+    {
+        var tabs = host.Children.OfType<StackPanel>().ToList();
+        var inner = new Grid();
+        foreach (var t in tabs)
+        {
+            host.Children.Remove(t);
+            inner.Children.Add(t);
+        }
+        var view = new ScrollViewer
+        {
+            Content = inner,
+            HorizontalScrollMode = ScrollMode.Enabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            VerticalScrollMode = ScrollMode.Disabled,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Margin = new Thickness(0, 0, 26, 0),
+        };
+        host.Children.Insert(0, view);
+        Button Arrow(string glyph, HorizontalAlignment side, double step, string name)
+        {
+            var b = new Button
+            {
+                Content = new FontIcon { Glyph = glyph, FontSize = 12 },
+                Width = 22,
+                Padding = new Thickness(0),
+                HorizontalAlignment = side,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                Margin = side == HorizontalAlignment.Right ? new Thickness(0, 0, 26, 0) : new Thickness(0),
+                Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorTertiaryBrush"],
+                BorderThickness = new Thickness(0),
+                CornerRadius = new CornerRadius(4),
+                Visibility = Visibility.Collapsed,
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, name);
+            ToolTipService.SetToolTip(b, name);
+            b.Click += (_, _) => view.ChangeView(Math.Max(0, view.HorizontalOffset + step), null, null);
+            host.Children.Add(b);
+            return b;
+        }
+        var back = Arrow("\uE76B", HorizontalAlignment.Left, -260, "Scorri a sinistra");
+        var on = Arrow("\uE76C", HorizontalAlignment.Right, 260, "Scorri a destra");
+        void Update()
+        {
+            back.Visibility = view.HorizontalOffset > 1 ? Visibility.Visible : Visibility.Collapsed;
+            on.Visibility = view.HorizontalOffset < view.ScrollableWidth - 1 ? Visibility.Visible : Visibility.Collapsed;
+        }
+        view.ViewChanged += (_, _) => Update();
+        view.SizeChanged += (_, _) => Update();
+        inner.SizeChanged += (_, _) =>
+        {
+            if (view.HorizontalOffset > view.ScrollableWidth) { view.ChangeView(view.ScrollableWidth, null, null, true); }
+            Update();
+        };
+        view.PointerWheelChanged += (_, e) =>
+        {
+            if (view.ScrollableWidth <= 0) { return; }
+            var delta = e.GetCurrentPoint(view).Properties.MouseWheelDelta;
+            view.ChangeView(Math.Clamp(view.HorizontalOffset - delta, 0, view.ScrollableWidth), null, null);
+            e.Handled = true;
+        };
+    }
 }

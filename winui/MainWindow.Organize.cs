@@ -326,6 +326,7 @@ public sealed partial class MainWindow
         {
             Item("Invia/ricevi", "", () => Run("mail.sync", new JsonObject { ["account"] = f.Account }));
             Item("Nuova cartella", "", () => NewFolder(f.Account, null));
+            Item("Rinomina account", "\uE8AC", () => RenameAccount(f));
             menu.Items.Add(new MenuFlyoutSeparator());
             Item("Rimuovi account", "", () => RemoveAccount(f));
         }
@@ -497,28 +498,35 @@ public sealed partial class MainWindow
 
     /// <summary>An account's name as the folder pane shows it: kept in the window's own file,
     /// the address when left empty. The account itself and its sender's name don't change.</summary>
-    private async Task RenameAccount(FolderItem f)
+    private void SaveAccountName(FolderItem f, string name)
     {
-        var box = new TextBox { Header = "Nome dell'account", Text = _look.AccountLabels.GetValueOrDefault(f.Account, ""), PlaceholderText = f.Name };
-        box.SelectAll();
-        var panel = new StackPanel { Spacing = 8, Width = 360 };
-        panel.Children.Add(box);
-        panel.Children.Add(new TextBlock { Text = "Lascialo vuoto per vedere l'indirizzo email.", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8 });
-        var dialog = new ContentDialog
-        {
-            Title = "Rinomina account",
-            Content = panel,
-            PrimaryButtonText = "Rinomina",
-            CloseButtonText = "Annulla",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = DialogRoot,
-            RequestedTheme = DialogTheme,
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
-        var name = box.Text.Trim();
+        name = name.Trim();
         if (name.Length > 0) { _look.AccountLabels[f.Account] = name; } else { _look.AccountLabels.Remove(f.Account); }
         _look.Save();
         f.Label = name;
-        if (_settingsReload is { } reload) { await reload(); }
+    }
+
+    /// <summary>Rinomina account from the folder pane: a small box under the account's name.</summary>
+    private Task RenameAccount(FolderItem f)
+    {
+        var box = new TextBox { Header = "Nome dell'account", Text = _look.AccountLabels.GetValueOrDefault(f.Account, ""), PlaceholderText = f.Name, Width = 300 };
+        var save = new Button { Content = "Rinomina", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(box);
+        panel.Children.Add(new TextBlock { Text = "Lascialo vuoto per vedere l'indirizzo email.", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8 });
+        panel.Children.Add(save);
+        var flyout = new Flyout { Content = panel, Placement = FlyoutPlacementMode.Bottom };
+        save.Click += (_, _) => { SaveAccountName(f, box.Text); flyout.Hide(); };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Enter) { return; }
+            SaveAccountName(f, box.Text);
+            flyout.Hide();
+            e.Handled = true;
+        };
+        flyout.Opened += (_, _) => { box.Focus(FocusState.Programmatic); box.SelectAll(); };
+        var at = FolderList.ContainerFromItem(f) as FrameworkElement ?? FolderList;
+        flyout.ShowAt(at);
+        return Task.CompletedTask;
     }
 }

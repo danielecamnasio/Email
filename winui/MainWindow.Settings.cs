@@ -88,6 +88,13 @@ public sealed partial class MainWindow
         body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         Grid.SetRow(body, 1);
         root.Children.Add(body);
+        // Narrower window, narrower side columns, so the page keeps its room.
+        body.SizeChanged += (_, e) =>
+        {
+            var wide = e.NewSize.Width >= 1100;
+            body.ColumnDefinitions[0].Width = new GridLength(wide ? 270 : e.NewSize.Width >= 800 ? 210 : 170);
+            body.ColumnDefinitions[1].Width = new GridLength(wide ? 250 : e.NewSize.Width >= 800 ? 190 : 150);
+        };
 
         // Left: the search and the sections.
         var left = new StackPanel { Spacing = 4, Padding = new Thickness(20, 20, 20, 20) };
@@ -332,32 +339,42 @@ public sealed partial class MainWindow
 
     private FrameworkElement AccountsPage()
     {
-        var panel = new StackPanel { Spacing = 8 };
+        var panel = new StackPanel { Spacing = 12 };
         var accounts = Folders.Where(f => f.IsHeader).ToList();
         if (accounts.Count == 0) { panel.Children.Add(Note("Nessun account.")); }
         foreach (var a in accounts)
         {
-            var row = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 4, 0, 4) };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var who = new StackPanel();
-            who.Children.Add(new TextBlock { Text = a.Label, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
-            if (a.Label != a.Name) { who.Children.Add(Note(a.Name)); }
-            who.Children.Add(Note(a.Status));
-            row.Children.Add(who);
-            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            var rename = new Button { Content = "Rinomina…" };
-            rename.Click += (_, _) => AfterSettings(() => RenameAccount(a));
-            buttons.Children.Add(rename);
+            // Each account a card: its name to change, its address and state, its buttons under them.
+            var card = new StackPanel { Spacing = 8 };
+            card.Children.Add(new TextBlock { Text = a.Name, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], TextWrapping = TextWrapping.Wrap });
+            if (a.Status.Length > 0) { card.Children.Add(Note(a.Status)); }
+            var nameRow = new Grid { ColumnSpacing = 8 };
+            nameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            nameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var name = new TextBox { Header = "Nome dell'account", Text = _look.AccountLabels.GetValueOrDefault(a.Account, ""), PlaceholderText = a.Name };
+            var saveName = new Button { Content = "Salva", VerticalAlignment = VerticalAlignment.Bottom };
+            saveName.Click += (_, _) => { SaveAccountName(a, name.Text); Say("Nome dell'account salvato.", false); };
+            nameRow.Children.Add(name);
+            Grid.SetColumn(saveName, 1);
+            nameRow.Children.Add(saveName);
+            card.Children.Add(nameRow);
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 4, 0, 0) };
             var dav = new Button { Content = "Calendario e contatti…" };
             dav.Click += (_, _) => AfterSettings(() => EditDav(a));
             var remove = new Button { Content = "Rimuovi" };
             remove.Click += (_, _) => AfterSettings(() => RemoveAccount(a));
             buttons.Children.Add(dav);
             buttons.Children.Add(remove);
-            Grid.SetColumn(buttons, 1);
-            row.Children.Add(buttons);
-            panel.Children.Add(row);
+            card.Children.Add(buttons);
+            panel.Children.Add(new Border
+            {
+                Child = card,
+                Padding = new Thickness(16),
+                CornerRadius = new CornerRadius(8),
+                Background = Res("CardBackgroundFillColorDefaultBrush"),
+                BorderBrush = Res("CardStrokeColorDefaultBrush"),
+                BorderThickness = new Thickness(1),
+            });
         }
         var add = new Button { Content = "Aggiungi account", Margin = new Thickness(0, 8, 0, 0) };
         add.Click += (s, e) => AddAccount_Click(s, e);
