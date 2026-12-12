@@ -46,6 +46,17 @@ public sealed partial class MainWindow
     private string _addEmail = "", _addName = "";
     private string? _addedId;
 
+    /// <summary>The OAuth provider a mail service signs in with here, when Email can (google, microsoft).</summary>
+    private string? OAuthOf(Provider p) => p.Id switch
+    {
+        "gmail" when _oauth.Contains("google") => "google",
+        "outlook" when _oauth.Contains("microsoft") => "microsoft",
+        _ => null,
+    };
+
+    /// <summary>Whether a service can be added: Outlook.com only with Sign in with Microsoft.</summary>
+    private bool Offered(Provider p) => p.Ready || OAuthOf(p) is not null;
+
     private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 
     /// <summary>Opens Aggiungi account on its first page.</summary>
@@ -181,7 +192,7 @@ public sealed partial class MainWindow
             var tile = new Button
             {
                 Content = face,
-                IsEnabled = p.Ready,
+                IsEnabled = Offered(p),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(16),
@@ -189,7 +200,7 @@ public sealed partial class MainWindow
                 Background = Res("CardBackgroundFillColorDefaultBrush"),
                 CornerRadius = new CornerRadius(8),
             };
-            if (!p.Ready) { ToolTipService.SetToolTip(tile, "Serve l'accesso con Microsoft, che arriverà più avanti."); }
+            if (!Offered(p)) { ToolTipService.SetToolTip(tile, "Serve l'accesso con Microsoft: impostalo in Impostazioni › Account › Accesso con Google e Microsoft."); }
             tile.Click += (_, _) => { _addProvider = p; Mark(); };
             tile.DoubleTapped += (_, _) => { _addProvider = p; _addEmail = address.Text.Trim(); ShowAddPage(AddStepSignIn()); };
             tiles[p.Id] = tile;
@@ -215,7 +226,7 @@ public sealed partial class MainWindow
         buttons.Children.Add(PageButton("Annulla", () => SwitchModule("mail")));
         buttons.Children.Add(PageButton("Continua", () =>
         {
-            if (!_addProvider.Ready) { Say("Outlook.com non è ancora disponibile: serve l'accesso con Microsoft.", false); return Task.CompletedTask; }
+            if (!Offered(_addProvider)) { Say("Outlook.com chiede l'accesso con Microsoft: impostalo in Impostazioni › Account › Accesso con Google e Microsoft.", false); return Task.CompletedTask; }
             _addEmail = address.Text.Trim();
             ShowAddPage(AddStepSignIn());
             return Task.CompletedTask;
@@ -285,6 +296,58 @@ public sealed partial class MainWindow
         Grid.SetColumn(emailBox, 1);
         pair.Children.Add(emailBox);
         main.Children.Add(pair);
+
+        // Google and Microsoft: signed in from their page in the browser, when Email can.
+        var oauth = OAuthOf(p);
+        var withPassword = new StackPanel { Spacing = 18, Visibility = oauth is null ? Visibility.Visible : Visibility.Collapsed };
+        if (oauth is not null)
+        {
+            var card = new StackPanel { Spacing = 10 };
+            card.Children.Add(new TextBlock { Text = $"Accedi dalla pagina di {(oauth == "google" ? "Google" : "Microsoft")}: si apre il browser, entri come fai di solito e torni qui. Email non vede la tua password.", TextWrapping = TextWrapping.Wrap });
+            var go = new Button
+            {
+                Content = oauth == "google" ? "Accedi con Google" : "Accedi con Microsoft",
+                Style = (Style)Application.Current.Resources["AccentButtonStyle"],
+                Padding = new Thickness(20, 8, 20, 8),
+            };
+            go.Click += async (_, _) =>
+            {
+                var address = email.Text.Trim();
+                if (!address.Contains('@') || address.StartsWith('@') || address.EndsWith('@')) { ShowFieldError(emailError, "Scrivi un indirizzo email completo, come nome@esempio.it."); return; }
+                ShowFieldError(emailError, null);
+                go.IsEnabled = false;
+                try
+                {
+                    var args = new JsonObject { ["email"] = address, ["oauth"] = oauth };
+                    if (name.Text.Trim().Length > 0) { args["name"] = name.Text.Trim(); }
+                    var added = await _host!.Run("account.add", args);
+                    _addedId = added?["account"]?.GetValue<string>();
+                    _addEmail = address;
+                    _addName = name.Text.Trim();
+                    await Refresh();
+                    ShowAddPage(AddStepReady());
+                }
+                catch (EngineException e)
+                {
+                    ShowFieldError(emailError, e.Message);
+                }
+                finally
+                {
+                    go.IsEnabled = true;
+                }
+            };
+            card.Children.Add(go);
+            if (p.Ready)
+            {
+                var instead = new HyperlinkButton { Content = "Usa invece una password per le app", Padding = new Thickness(0) };
+                instead.Click += (_, _) => { withPassword.Visibility = Visibility.Visible; instead.Visibility = Visibility.Collapsed; };
+                card.Children.Add(instead);
+            }
+            main.Children.Add(new Border { Child = card, Padding = new Thickness(16), CornerRadius = new CornerRadius(8), Background = Res("CardBackgroundFillColorDefaultBrush"), BorderBrush = Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1) });
+        }
+        main.Children.Add(withPassword);
+        var page = main;
+        main = withPassword;
 
         var password = new PasswordBox { Header = p.Note.Contains("password per le app", StringComparison.Ordinal) ? "Password per le app" : "Password" };
         var passwordError = FieldError();
@@ -481,7 +544,10 @@ public sealed partial class MainWindow
         buttons.Children.Add(PageButton("Indietro", () => { _addEmail = email.Text.Trim(); _addName = name.Text.Trim(); ShowAddPage(AddStepProvider()); return Task.CompletedTask; }));
         signIn = PageButton("Accedi", Go, accent: true);
         buttons.Children.Add(signIn);
-        return TwoParts(Steps(2), 260, main, buttons);
+        // Signed in from the browser: Accedi (with the password) only once the password is asked for.
+        signIn.Visibility = withPassword.Visibility;
+        withPassword.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => signIn.Visibility = withPassword.Visibility);
+        return TwoParts(Steps(2), 260, page, buttons);
     }
 
     private static ComboBox SecurityBox()

@@ -36,7 +36,7 @@ public sealed partial class MainWindow
     /// <summary>Settings' sections, each a list of pages, as the left column and the middle one show them.</summary>
     private (string Id, string Glyph, string Label, (string Id, string Label)[] Pages)[] SettingsSections =>
     [
-        ("account", "\uE77B", "Account", [("accounts", "Account di posta"), ("signatures", "Firme")]),
+        ("account", "\uE77B", "Account", [("accounts", "Account di posta"), ("signatures", "Firme"), ("oauth", "Accesso con Google e Microsoft")]),
         ("data", "\uE8A5", "File di dati", [("data", "File PST e OST")]),
         ("general", "\uE713", "Generale", [("look", "Aspetto"), ("notifications", "Notifiche"), ("tray", "Area di notifica"), ("security", "Sicurezza")]),
         ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("junk", "Posta indesiderata"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
@@ -55,6 +55,7 @@ public sealed partial class MainWindow
         "steps" => await QuickStepsPage(),
         "vacation" => await VacationPage(),
         "junk" => await JunkPage(),
+        "oauth" => OAuthPage(),
         "notifications" => NotificationsPage(),
         "tray" => TrayPage(),
         "calendars" => CalendarsPage(),

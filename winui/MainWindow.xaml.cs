@@ -89,7 +89,7 @@ public sealed partial class MainWindow : Window
         try
         {
             Directory.CreateDirectory(DataFolder);
-            _host = HostClient.Start(DataFolder, _sample);
+            _host = HostClient.Start(DataFolder, _sample, OAuthEnvironment());
         }
         catch (Exception e)
         {
@@ -149,6 +149,7 @@ public sealed partial class MainWindow : Window
         {
             var accounts = state["accounts"]?.AsArray() ?? new JsonArray();
             _favorites = state["favorites"]?.DeepClone();
+            _oauth = (state["oauth"]?.AsArray() ?? new JsonArray()).Select(x => x?.GetValue<string>() ?? "").ToHashSet();
             ShowFolders(accounts, state["view"]);
             _settings = state["settings"]?.DeepClone();
             ShowMessages(state["rows"]?.AsArray() ?? new JsonArray(), state["selection"]?.AsArray());

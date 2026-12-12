@@ -36,7 +36,7 @@ public sealed class HostClient : IAsyncDisposable
     }
 
     /// <summary>Starts the engine on the data folder <paramref name="data"/>.</summary>
-    public static HostClient Start(string data, bool sample)
+    public static HostClient Start(string data, bool sample, IReadOnlyDictionary<string, string>? environment = null)
     {
         var exe = Path.Combine(AppContext.BaseDirectory, "mailcraft-host.exe");
         if (!File.Exists(exe))
@@ -54,6 +54,12 @@ public sealed class HostClient : IAsyncDisposable
             StandardOutputEncoding = System.Text.Encoding.UTF8,
             StandardErrorEncoding = System.Text.Encoding.UTF8,
         };
+        // The app's registrations with Google and Microsoft, for signing in with them (the
+        // engine reads them from these variables).
+        foreach (var (name, value) in environment ?? new Dictionary<string, string>())
+        {
+            if (value.Trim().Length > 0) { info.Environment[name] = value.Trim(); }
+        }
         info.ArgumentList.Add("--data");
         info.ArgumentList.Add(data);
         if (sample)

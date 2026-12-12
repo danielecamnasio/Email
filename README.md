@@ -66,6 +66,19 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 - **Aggiungi account** a pagina intera in tre passi (provider, accesso, personalizza): i server
   vengono cercati da soli dall'indirizzo, e prima di salvare l'app verifica l'accesso a ognuno;
   alla fine scegli nome, colore e firma dell'account
+- **Scrivere**: grassetto, corsivo, barrato, elenchi puntati e numerati, link e immagini nel testo;
+  i nomi suggeriti mentre scrivi A, Cc e Ccn, **Controlla nomi**, **modelli** da salvare e
+  inserire, priorità alta e conferma di lettura; il controllo ortografico di Windows in italiano
+- **Posta indesiderata**: segnala, non indesiderata, blocca il mittente, mittenti attendibili e
+  bloccati (Impostazioni › Posta › Posta indesiderata)
+- **Allegati**: anteprima di immagini, testi e messaggi allegati, **Salva tutti gli allegati**
+- **Preferiti** in cima alle cartelle, con Tutta la Posta in arrivo e Tutta la Posta inviata di
+  ogni account insieme (tasto destro su una cartella › Aggiungi ai Preferiti)
+- **Promemoria** degli eventi: una notifica e la finestra Promemoria per posticipare o ignorare
+- **Area di notifica**: chiudendo la finestra Email può restare accanto all'orologio, avviarsi lì
+  e mostrare i messaggi da leggere; **notifiche** con un suono per ogni account
+- **Accesso con Google e Microsoft** dal browser (Outlook.com compreso), dopo aver inserito in
+  Impostazioni › Account i codici della registrazione dell'app presso Google e Microsoft
 - Le tre colonne (cartelle, elenco, lettura) si **allargano e stringono** trascinando il bordo tra l'una e l'altra
 - **Rinomina account** dal tasto destro sul nome o dalle Impostazioni
 - Nella colonna delle cartelle, una **freccia** per mostrare o nascondere le cartelle di ogni

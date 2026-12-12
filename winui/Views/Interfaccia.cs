@@ -17,6 +17,12 @@ public sealed class Interfaccia
     /// <summary>Each account's colour in the folder pane, as <c>#rrggbb</c>, by its id.</summary>
     public Dictionary<string, string> AccountColors { get; set; } = new();
 
+    /// <summary>Email's registrations with Google and Microsoft, for signing in with them
+    /// (OAuth): the app's, not the person's. Google's "secret" isn't one for an installed app.</summary>
+    public string GoogleClientId { get; set; } = "";
+    public string GoogleClientSecret { get; set; } = "";
+    public string MicrosoftClientId { get; set; } = "";
+
     /// <summary>Each account's new-mail notifications: its sound (default, mail, reminder, sms,
     /// none), and whether it notifies at all (the accounts left out are listed).</summary>
     public Dictionary<string, string> AccountSounds { get; set; } = new();
