@@ -54,7 +54,7 @@ public sealed partial class MainWindow
                 Tag = id,
                 CanDrag = true,
             };
-            ToolTipService.SetToolTip(b, label + " (trascina per spostare)");
+            ToolTipService.SetToolTip(b, label);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, label);
             b.Click += async (_, _) => { if (!Coming.Contains(id)) { await SwitchModule(id); } };
             b.DragStarting += (_, e) =>

@@ -113,6 +113,39 @@ public sealed class MessageRow(string key) : Bindable
     private bool _compact, _showPreview = true;
     private string _categories = "";
     private Brush? _categoryBrush;
+    private long _size;
+    private bool _important;
+    private IReadOnlySet<string> _shows = AllParts;
+
+    /// <summary>Every part of a row (as view.listColumns names them), shown at first.</summary>
+    public static readonly IReadOnlySet<string> AllParts = new HashSet<string> { "importance", "attachment", "from", "subject", "received", "size", "categories", "flag" };
+
+    /// <summary>The parts of the row shown (Settings › Posta › Elenco: the list's columns).</summary>
+    public IReadOnlySet<string> Shows
+    {
+        get => _shows;
+        set
+        {
+            if (_shows.SetEquals(value)) { return; }
+            _shows = value;
+            foreach (var n in new[] { nameof(FromVisibility), nameof(SubjectVisibility), nameof(WhenVisibility), nameof(SizeVisibility),
+                nameof(ImportanceVisibility), nameof(AttachmentVisibility), nameof(FlagVisibility), nameof(CategoryVisibility) }) { Raise(n); }
+        }
+    }
+    private Visibility Part(string part, bool has = true) => has && _shows.Contains(part) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility FromVisibility => Part("from");
+    public Visibility SubjectVisibility => Part("subject");
+    public Visibility WhenVisibility => Part("received");
+    public long Size { get => _size; set { if (Set(ref _size, value)) { Raise(nameof(SizeText)); Raise(nameof(SizeVisibility)); } } }
+    public string SizeText => Size switch
+    {
+        < 1024 => $"{Size} B",
+        < 1024 * 1024 => $"{Size / 1024} KB",
+        _ => (Size / (1024.0 * 1024.0)).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture) + " MB",
+    };
+    public Visibility SizeVisibility => Part("size", Size > 0);
+    public bool Important { get => _important; set { if (Set(ref _important, value)) { Raise(nameof(ImportanceVisibility)); } } }
+    public Visibility ImportanceVisibility => Part("importance", Important);
 
     public string From { get => _from; set => Set(ref _from, value); }
     public string Subject { get => _subject; set { if (Set(ref _subject, value)) { Raise(nameof(SubjectShown)); } } }
@@ -148,7 +181,7 @@ public sealed class MessageRow(string key) : Bindable
     /// <summary>The colour of its first category.</summary>
     public Brush? CategoryBrush { get => _categoryBrush; set => Set(ref _categoryBrush, value); }
     public Visibility PinVisibility => Pinned ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility CategoryVisibility => Categories.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility CategoryVisibility => Part("categories", Categories.Length > 0);
 
     /// <summary>The colours categories are drawn in, by their index (the engine's palette).</summary>
     public static readonly Windows.UI.Color[] CategoryColors =
@@ -164,8 +197,8 @@ public sealed class MessageRow(string key) : Bindable
     public string SubjectShown => string.IsNullOrWhiteSpace(Subject) ? "(nessun oggetto)" : Subject;
     public FontWeight Weight => Unread ? FontWeights.SemiBold : FontWeights.Normal;
     public Visibility UnreadBar => Unread ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility FlagVisibility => Flagged ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility AttachmentVisibility => Attachments ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility FlagVisibility => Part("flag", Flagged);
+    public Visibility AttachmentVisibility => Part("attachment", Attachments);
 
     /// <summary>Takes the values of the engine's row <paramref name="r"/>.</summary>
     public void Update(JsonNode r)
@@ -180,6 +213,8 @@ public sealed class MessageRow(string key) : Bindable
         Flagged = r["flagged"]?.GetValue<bool>() ?? false;
         Attachments = r["attachments"]?.GetValue<bool>() ?? false;
         Pinned = r["pinned"]?.GetValue<bool>() ?? false;
+        Size = r["size"]?.GetValue<long>() ?? 0;
+        Important = (r["importance"]?.GetValue<int>() ?? 0) > 0;
         var cats = (r["categories"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().ToList();
         Categories = string.Join(", ", cats.Select(c => c["label"]?.GetValue<string>() ?? ""));
         CategoryBrush = cats.Count > 0 ? new SolidColorBrush(CategoryColor(cats[0]["color"]?.GetValue<int>() ?? 0)) : null;

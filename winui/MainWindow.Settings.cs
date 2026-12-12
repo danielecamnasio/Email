@@ -24,7 +24,10 @@ public sealed partial class MainWindow
     private Func<Task>? _settingsReload;
 
     /// <summary>Where a dialog opens: in Settings while it's the window in use, else in this one.</summary>
-    private XamlRoot DialogRoot => _settingsActive && _settingsWindow?.Content?.XamlRoot is { } r ? r : Content.XamlRoot;
+    private XamlRoot DialogRoot =>
+        _settingsActive && _settingsWindow?.Content?.XamlRoot is { } r ? r
+        : _composeWindowActive && _composeWindow?.Content?.XamlRoot is { } c ? c
+        : Content.XamlRoot;
 
     /// <summary>What a page asks of the main window (a dialog, a file to pick), and the page shown again after.</summary>
     private async void AfterSettings(Func<Task> act)
@@ -349,6 +352,29 @@ public sealed partial class MainWindow
         panel.Children.Add(EngineSwitch("Mostra in gruppi (Oggi, Ieri, La settimana scorsa…)", "groups", "view.groups"));
         panel.Children.Add(EngineSwitch("Raggruppa per conversazione", "conversations", "view.conversations"));
         panel.Children.Add(EngineSwitch("Posta evidenziata (posta in arrivo divisa in Evidenziata e Altra)", "focused", "view.focused"));
+        panel.Children.Add(Heading("Colonne"));
+        panel.Children.Add(Note("Cosa mostra ogni riga dell'elenco dei messaggi. Mittente e oggetto non si possono nascondere entrambi."));
+        var shown = _settings?["listColumns"] is JsonArray cols ? cols.Select(c => c?.GetValue<string>() ?? "").ToHashSet() : Views.MessageRow.AllParts.ToHashSet();
+        foreach (var (code, label) in new[] { ("from", "Mittente"), ("subject", "Oggetto"), ("received", "Data di arrivo"), ("size", "Dimensione"),
+            ("importance", "Priorità alta"), ("attachment", "Allegati"), ("categories", "Categorie"), ("flag", "Contrassegno") })
+        {
+            var box = new CheckBox { Content = label, IsChecked = shown.Contains(code) };
+            box.Click += async (_, _) =>
+            {
+                await Run("view.listColumns", new JsonObject { ["column"] = code, ["shown"] = box.IsChecked == true });
+                // Refused (From and Subject both hidden): the box goes back as it was.
+                var now = _settings?["listColumns"] is JsonArray c2 && c2.Any(x => x?.GetValue<string>() == code);
+                if (now != (box.IsChecked == true)) { box.IsChecked = now; }
+            };
+            panel.Children.Add(box);
+        }
+        var all = new HyperlinkButton { Content = "Mostra tutte le colonne" };
+        all.Click += async (_, _) =>
+        {
+            foreach (var code in Views.MessageRow.AllParts) { await Run("view.listColumns", new JsonObject { ["column"] = code, ["shown"] = true }); }
+            foreach (var box in panel.Children.OfType<CheckBox>()) { box.IsChecked = true; }
+        };
+        panel.Children.Add(all);
         return panel;
     }
 
@@ -384,6 +410,7 @@ public sealed partial class MainWindow
             buttons.Children.Add(dav);
             buttons.Children.Add(remove);
             card.Children.Add(buttons);
+            AddTrustedCertificates(card, a.Account);
             panel.Children.Add(new Border
             {
                 Child = card,

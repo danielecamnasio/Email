@@ -16,6 +16,20 @@ pub(crate) const ROWS_MAX: usize = 2000;
 pub(crate) fn snapshot(s: &mut Session) -> Value {
     let mut accounts = s.run("account.list", &json!({})).unwrap_or_else(|_| json!([]));
     in_italian(&mut accounts);
+    // The certificates each account trusts besides the usual authorities, to stop trusting one.
+    if let Some(list) = accounts.as_array_mut() {
+        for a in list.iter_mut() {
+            let id = a.get("account").and_then(Value::as_str).unwrap_or_default().to_string();
+            let certs: Vec<Value> = s
+                .trusted_certificates(&id)
+                .into_iter()
+                .map(|c| json!({"fingerprint": c.fingerprint, "name": c.name.as_ref().map(|n| n.0.clone()), "issuer": c.name.map(|n| n.1)}))
+                .collect();
+            if let Some(o) = a.as_object_mut() {
+                o.insert("certificates".into(), json!(certs));
+            }
+        }
+    }
     let rows = rows(s);
     let compose = s.compose.as_ref().map(|c| {
         json!({"id": c.id, "account": c.account, "from": c.from, "to": c.to, "cc": c.cc, "bcc": c.bcc, "subject": c.subject, "body": c.body,
@@ -126,6 +140,7 @@ fn row(s: &Session, m: &Summary) -> Value {
         "flagged": m.flags.flagged,
         "answered": m.flags.answered,
         "attachments": m.has_attachments,
+        "size": m.size,
         "importance": m.importance,
         "pinned": m.flags.has(mailcraft_engine::model::PINNED),
         "categories": s.categories_of(m).iter().map(|c| json!({"label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
@@ -178,6 +193,8 @@ fn settings(s: &Session) -> Value {
             "groups": s.prefs.groups,
             "compact": s.prefs.compact,
             "preview": s.prefs.show_preview,
+            // What the list's rows show (the single-line list's columns, which they follow).
+            "listColumns": mailcraft_engine::ListColumn::ALL.iter().filter(|c| s.prefs.list_columns.shown(**c)).map(|c| c.code()).collect::<Vec<_>>(),
             "notify": s.prefs.notify,
             "notifyOther": s.prefs.notify_other,
             "notifySound": s.prefs.notify_sound,

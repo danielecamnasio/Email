@@ -148,6 +148,7 @@ public sealed partial class MainWindow
         FormatBar.Children.Add(Tool("", "Grassetto (Ctrl+B)", () => { sel().CharacterFormat.Bold = FormatEffect.Toggle; LookChanged(); }));
         FormatBar.Children.Add(Tool("", "Corsivo (Ctrl+I)", () => { sel().CharacterFormat.Italic = FormatEffect.Toggle; LookChanged(); }));
         FormatBar.Children.Add(Tool("", "Barrato", () => { sel().CharacterFormat.Strikethrough = FormatEffect.Toggle; LookChanged(); }));
+        AddColorTools(FormatBar.Children.Count);
         Separator();
         FormatBar.Children.Add(Tool("", "Elenco puntato", () =>
         {
@@ -225,7 +226,9 @@ public sealed partial class MainWindow
         if (address.Length == 0) { return; }
         if (!address.Contains(':', StringComparison.Ordinal)) { address = address.Contains('@') ? "mailto:" + address : "https://" + address; }
         var shown = words.Text.Trim().Length > 0 ? words.Text.Trim() : address;
-        doc.Selection.SetText(TextSetOptions.None, $"[{shown}]({address})");
+        // A link of the editor's own: the text shown, the address behind it (sent with the styles).
+        doc.Selection.SetText(TextSetOptions.None, shown);
+        doc.Selection.Link = "\"" + address.Replace("\"", "%22", StringComparison.Ordinal) + "\"";
         doc.Selection.Collapse(false);
         LookChanged();
     }

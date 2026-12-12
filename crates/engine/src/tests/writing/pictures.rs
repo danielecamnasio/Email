@@ -250,3 +250,25 @@ fn switching_signatures_switches_their_pictures() {
     s.run("compose.insertSignature", &json!({"name": "Studio"})).unwrap();
     assert_eq!(shown(&s).0, back);
 }
+
+/// An editor sends its own styles beside the text (the WinUI app's colours): kept as sent, and
+/// whatever doesn't fit (a look not in the palette, too many) made plain, never a crash.
+#[test]
+fn an_editors_styles_are_kept_with_its_colours() {
+    let mut s = sample_session("editor-styles");
+    s.run("mail.new", &json!({})).unwrap();
+    let styles = json!({
+        "chars": [0, 0, 1, 1, 1, 9],
+        "palette": [{}, {"color": [200, 30, 40], "highlight": [255, 240, 0], "underline": true, "size": 200}],
+        "paras": [{}],
+    });
+    s.run("compose.update", &json!({"to": "ann@x.example", "body": "Hi Ann!", "styles": styles})).unwrap();
+    let c = s.compose.as_ref().unwrap();
+    assert_eq!(c.body, "Hi Ann!");
+    let red = c.styles.style(3);
+    assert_eq!((red.color, red.highlight, red.underline), (Some([200, 30, 40]), Some([255, 240, 0]), true));
+    assert_eq!(red.size, Some(72), "sizes within reason");
+    assert_eq!(c.styles.style(5).color, None, "a look not in the palette is the plain one");
+    assert_eq!(c.styles.style(6).color, None, "a character with no look is plain");
+    assert!(s.run("compose.update", &json!({"body": "x", "styles": {"chars": "no"}})).is_err());
+}

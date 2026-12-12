@@ -8,7 +8,7 @@ AppIcon.svg   → AppIcon.ico (16-256 px: Email.exe, Start, barra delle applicaz
 TitleIcon.svg → TitleIcon.png (disegnata a 80 px)
 TitleLogoLight.svg, TitleLogoDark.svg → .png alti 80 px (barra del titolo, mostrati alti 20 px: la D alta quanto l'icona di prima)
 CalendarIcon.svg, PeopleIcon.svg, TasksIcon.svg, DocumentsIcon.svg → .ico (collegamenti e jump list) e .png a 96 px
-MailRail.svg, CalendarRail.svg, PeopleRail.svg, TasksRail.svg, DocumentsRail.svg, DriveRail.svg (senza quadrato e lettera) → .png a 96 px (barra dei moduli)
+MailRail.svg, CalendarRail.svg, PeopleRail.svg, TasksRail.svg, DocumentsRail.svg, DriveRail.svg (senza quadrato e lettera) → .png a 96 px (barra dei moduli); i primi quattro anche .ico (jump list)
 Serve rsvg-convert e Pillow."""
 import os, subprocess, tempfile
 from PIL import Image
@@ -53,5 +53,10 @@ for nome in ("CalendarIcon", "PeopleIcon", "TasksIcon", "DocumentsIcon"):
     imgs[-1].save(os.path.join(QUI, nome + ".ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
     sq.resize((96, 96), Image.LANCZOS).save(os.path.join(QUI, nome + ".png"))
 for nome in ("MailRail", "CalendarRail", "PeopleRail", "TasksRail", "DocumentsRail", "DriveRail"):
-    quadrato(os.path.join(QUI, nome + ".svg"), 0.01).resize((96, 96), Image.LANCZOS).save(os.path.join(QUI, nome + ".png"))
+    sq = quadrato(os.path.join(QUI, nome + ".svg"), 0.01)
+    sq.resize((96, 96), Image.LANCZOS).save(os.path.join(QUI, nome + ".png"))
+    # The jump list's first four take them too, as .ico.
+    if nome in ("MailRail", "CalendarRail", "PeopleRail", "TasksRail"):
+        imgs = [sq.resize((s, s), Image.LANCZOS) for s in misure]
+        imgs[-1].save(os.path.join(QUI, nome + ".ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
 print("icone rifatte in", QUI)
