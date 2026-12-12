@@ -93,9 +93,9 @@ public sealed partial class MainWindow
     private async Task CheckEvery(FolderItem a)
     {
         var pick = new ComboBox { Header = "Controlla la posta nuova", MinWidth = 320 };
-        foreach (var (tag, label) in new[] { ("0", "Appena arriva (se il server lo dice)"), ("5", "Ogni 5 minuti"), ("15", "Ogni 15 minuti"), ("30", "Ogni 30 minuti"), ("60", "Ogni ora"), ("hand", "Solo quando premo Invia/ricevi") })
+        foreach (var (code, label) in new[] { ("0", "Appena arriva (se il server lo dice)"), ("5", "Ogni 5 minuti"), ("15", "Ogni 15 minuti"), ("30", "Ogni 30 minuti"), ("60", "Ogni ora"), ("hand", "Solo quando premo Invia/ricevi") })
         {
-            pick.Items.Add(new ComboBoxItem { Content = label, Tag = tag });
+            pick.Items.Add(new ComboBoxItem { Content = label, Tag = code });
         }
         pick.SelectedIndex = 0;
         var online = new CheckBox { Content = "Solo online: non tenere la posta di questo account sul PC" };
