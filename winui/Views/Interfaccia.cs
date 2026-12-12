@@ -12,6 +12,11 @@ public sealed class Interfaccia
     public string Theme { get; set; } = "system";
     /// <summary>An accent colour as <c>#rrggbb</c>; empty for Windows' own.</summary>
     public string Accent { get; set; } = "";
+    /// <summary>The rail's apps in the order the person dragged them to (their ids); empty for the first.</summary>
+    public List<string> RailOrder { get; set; } = new();
+    /// <summary>Whether the accent chosen in Settings is used. Off for now: each app takes its
+    /// own colour (MainWindow.ModuleAccent.cs); the choice is kept, greyed, to come back.</summary>
+    public const bool AccentChoiceOn = false;
     /// <summary>Each account's name as the folder pane shows it (its address otherwise), by its id.</summary>
     public Dictionary<string, string> AccountLabels { get; set; } = new();
     /// <summary>Each account's colour in the folder pane, as <c>#rrggbb</c>, by its id.</summary>
@@ -94,7 +99,7 @@ public sealed class Interfaccia
     /// takes it): Windows' accent ramp, worked out from the one colour.</summary>
     public void ApplyAccent(ResourceDictionary resources)
     {
-        if (!TryColor(Accent, out var c)) { return; }
+        if (!AccentChoiceOn || !TryColor(Accent, out var c)) { return; }
         Windows.UI.Color Mix(Windows.UI.Color to, double t) => Windows.UI.Color.FromArgb(255,
             (byte)(c.R + ((to.R - c.R) * t)), (byte)(c.G + ((to.G - c.G) * t)), (byte)(c.B + ((to.B - c.B) * t)));
         var white = Microsoft.UI.Colors.White;
