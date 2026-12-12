@@ -149,6 +149,7 @@ public sealed partial class MainWindow : Window
         {
             var accounts = state["accounts"]?.AsArray() ?? new JsonArray();
             _favorites = state["favorites"]?.DeepClone();
+            _viewKind = state["view"]?["kind"]?.GetValue<string>() ?? "";
             _oauth = (state["oauth"]?.AsArray() ?? new JsonArray()).Select(x => x?.GetValue<string>() ?? "").ToHashSet();
             ShowFolders(accounts, state["view"]);
             _settings = state["settings"]?.DeepClone();
@@ -162,6 +163,7 @@ public sealed partial class MainWindow : Window
             ShowRibbonLayout();
             ShowAccountTrouble(accounts);
             ShowTray(accounts);
+            ShowOffline();
         }
         finally
         {
@@ -579,7 +581,7 @@ public sealed partial class MainWindow : Window
         if (ctrl && e.Key == VirtualKey.Enter)
         {
             e.Handled = true;
-            await Send();
+            await CtrlEnter();
         }
     }
 
@@ -598,12 +600,13 @@ public sealed partial class MainWindow : Window
         try
         {
             var answer = await _host.Run("compose.send", parameters);
+            AfterSend(answer);
             if (answer?["check"] is JsonArray checks && checks.Count > 0)
             {
                 var why = string.Join("\n", checks.Select(CheckText));
                 if (!await Confirm("Controlla prima di inviare", why + "\n\nVuoi inviarlo comunque?", "Invia")) { return; }
                 parameters["checked"] = true;
-                await _host.Run("compose.send", parameters);
+                AfterSend(await _host.Run("compose.send", parameters));
             }
         }
         catch (EngineException e)
@@ -1011,6 +1014,16 @@ public sealed partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(text)) { return; }
         Status.Message = text;
         Status.Severity = error ? InfoBarSeverity.Error : InfoBarSeverity.Informational;
+        Status.ActionButton = null;
         Status.IsOpen = true;
+    }
+
+    /// <summary>A notice with a button that does something (Annulla invio).</summary>
+    private void SayWithAction(string text, string label, Func<Task> act)
+    {
+        Say(text, false);
+        var b = new Button { Content = label };
+        b.Click += async (_, _) => { Status.IsOpen = false; await act(); };
+        Status.ActionButton = b;
     }
 }

@@ -312,6 +312,8 @@ public sealed partial class MainWindow
         Add(junk.Items, "Non bloccare mai il mittente", "", "junk.neverBlockSender");
         Add(junk.Items, "Non bloccare mai il dominio del mittente", "", "junk.neverBlockDomain");
         menu.Items.Add(junk);
+        AddMessageActions(menu, row);
+        AddOutboxActions(menu, row);
         var pdf = new MenuFlyoutItem { Text = "Salva come PDF / stampa…", Icon = new FontIcon { Glyph = "\uE749" } };
         pdf.Click += async (_, _) => await SaveMessagePdf();
         menu.Items.Add(pdf);
@@ -340,6 +342,7 @@ public sealed partial class MainWindow
             Item("Invia/ricevi", "", () => Run("mail.sync", new JsonObject { ["account"] = f.Account }));
             Item("Nuova cartella", "", () => NewFolder(f.Account, null));
             Item("Rinomina account", "\uE8AC", () => RenameAccount(f));
+            AddAccountActions(menu, f);
             if (_favorites?["show"]?.GetValue<bool>() == false) { Item("Mostra i Preferiti", "\uE734", () => Run("view.favorites", new JsonObject { ["on"] = true })); }
             menu.Items.Add(new MenuFlyoutSeparator());
             Item("Rimuovi account", "", () => RemoveAccount(f));
@@ -353,6 +356,7 @@ public sealed partial class MainWindow
             menu.Items.Add(new MenuFlyoutSeparator());
             Item("Segna tutti come letti", "", () => Run("mail.markAllRead", new JsonObject { ["account"] = f.Account, ["folder"] = f.Path }));
             Item("Pulisci cartella", "", () => CleanUp(f));
+            AddFolderActions(menu, f);
             Item("Aggiorna cartella", "", () => Run("folder.open", new JsonObject { ["account"] = f.Account, ["folder"] = f.Path }));
         }
         ShowMenu(menu, FolderList, args);

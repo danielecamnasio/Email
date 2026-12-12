@@ -182,6 +182,7 @@ public sealed partial class MainWindow
         _receipt.Click += async (_, _) => await ComposeOption("readReceipt", _receipt.IsChecked == true);
         FormatBar.Children.Add(_important);
         FormatBar.Children.Add(_receipt);
+        AddSecurityTool();
         foreach (var box in new[] { ComposeTo, ComposeCc, ComposeBcc }) { WatchAddresses(box); }
     }
 

@@ -39,7 +39,7 @@ public sealed partial class MainWindow
         ("account", "\uE77B", "Account", [("accounts", "Account di posta"), ("signatures", "Firme"), ("oauth", "Accesso con Google e Microsoft")]),
         ("data", "\uE8A5", "File di dati", [("data", "File PST e OST")]),
         ("general", "\uE713", "Generale", [("look", "Aspetto"), ("notifications", "Notifiche"), ("tray", "Area di notifica"), ("security", "Sicurezza")]),
-        ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
+        ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("writing", "Scrittura"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
         ("calendar", "\uE787", "Calendario", [("calendars", "Altri calendari")]),
         ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
     ];
@@ -57,6 +57,7 @@ public sealed partial class MainWindow
         "junk" => await JunkPage(),
         "oauth" => OAuthPage(),
         "favorites" => FavoritesPage(),
+        "writing" => WritingPage(),
         "notifications" => NotificationsPage(),
         "tray" => TrayPage(),
         "calendars" => CalendarsPage(),
