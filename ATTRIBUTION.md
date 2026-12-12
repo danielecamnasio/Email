@@ -72,6 +72,13 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/PeopleRail.png` | Daniele Camnasio | Rendered from `winui/Assets/PeopleRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/TasksRail.svg` | Daniele Camnasio | Drawn for Email: the green note with the tick, Attività in the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/TasksRail.png` | Daniele Camnasio | Rendered from `winui/Assets/TasksRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsRail.svg` | Daniele Camnasio | Drawn for Email: Documenti (the orange sheet and pen), for the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsRail.png` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsIcon.svg` | Daniele Camnasio | Drawn for Email: Documenti's icon with the D | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/DriveRail.svg` | Daniele Camnasio | Drawn for Email: Drive (the violet cloud), for the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/DriveRail.png` | Daniele Camnasio | Rendered from `winui/Assets/DriveRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `docs/email/Le tappe di Email con WinUI.pdf` | Daniele Camnasio | The guide to the stages, made by `docs/email/genera.py` from `docs/email/contenuto.js` | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email: the stamp alone, for the title bar | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |

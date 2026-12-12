@@ -14,7 +14,13 @@ public sealed partial class MainWindow
         ("people", "\uE716", "Persone", "PeopleRail.png"),
         ("calendar", "\uE787", "Calendario", "CalendarRail.png"),
         ("tasks", "\uE9D5", "Attività", "TasksRail.png"),
+        // Still to come: in the rail, opening nothing yet.
+        ("documents", "\uE8A5", "Documenti (presto)", "DocumentsRail.png"),
+        ("drive", "\uE753", "Drive (presto)", "DriveRail.png"),
     ];
+
+    /// <summary>The rail's modules that aren't there yet: shown, and nothing opens.</summary>
+    private static readonly string[] Coming = ["documents", "drive"];
 
     private string _module = "mail";
     private readonly Dictionary<string, Button> _railButtons = new();
@@ -42,7 +48,7 @@ public sealed partial class MainWindow
             };
             ToolTipService.SetToolTip(b, label);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, label);
-            b.Click += async (_, _) => await SwitchModule(id);
+            b.Click += async (_, _) => { if (!Coming.Contains(id)) { await SwitchModule(id); } };
             _railButtons[id] = b;
             ModuleRail.Children.Add(b);
         }
