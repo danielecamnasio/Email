@@ -60,6 +60,7 @@ public sealed partial class MainWindow : Window
         BuildFormatBar();
         BuildTray();
         BuildReminders();
+        BuildAppearance();
         // The theme chosen in Settings (Windows' own unless one was).
         if (Content is FrameworkElement root) { root.RequestedTheme = Views.Interfaccia.Load().ElementTheme; }
         ReadAttachments.ItemsSource = Attachments;
@@ -165,6 +166,7 @@ public sealed partial class MainWindow : Window
             ShowAccountTrouble(accounts);
             ShowTray(accounts);
             ShowOffline();
+            ApplyTextSize();
         }
         finally
         {
