@@ -14,12 +14,16 @@ public sealed partial class MainWindow
     private StackPanel? _personCard;
     private TextBox? _peopleSearch;
     private List<JsonNode> _people = new();
+    /// <summary>The address books, one an account: the one picked (null for all of them).</summary>
+    private ListView? _peopleBooks;
+    private string? _peopleBook;
 
     private FrameworkElement BuildPeople()
     {
         var root = new Grid { RowSpacing = 4, ColumnSpacing = 16 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340), MinWidth = 220 });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 280 });
 
@@ -42,7 +46,23 @@ public sealed partial class MainWindow
                 ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintPeople, Tip: "Salva la persona scelta (o tutte) in PDF") }),
             }),
         });
-        Grid.SetColumnSpan(bar, 2);
+        Grid.SetColumnSpan(bar, 3);
+
+        // The address books: everyone, then each account's on its own.
+        var books = new StackPanel { Spacing = 4 };
+        books.Children.Add(new TextBlock { Text = "Rubriche", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8, Margin = new Thickness(12, 4, 0, 0) });
+        _peopleBooks = new ListView { SelectionMode = ListViewSelectionMode.Single };
+        _peopleBooks.SelectionChanged += async (_, _) =>
+        {
+            if (_peopleBooks.SelectedItem is not ListViewItem { Tag: string book }) { return; }
+            var picked = book.Length == 0 ? null : book;
+            if (picked == _peopleBook) { return; }
+            _peopleBook = picked;
+            await LoadPeople();
+        };
+        books.Children.Add(_peopleBooks);
+        Grid.SetRow(books, 1);
+        root.Children.Add(books);
         root.Children.Add(bar);
 
         var left = new Grid { RowSpacing = 8 };
@@ -56,16 +76,18 @@ public sealed partial class MainWindow
         Grid.SetRow(_peopleList, 1);
         left.Children.Add(_peopleList);
         Grid.SetRow(left, 1);
+        Grid.SetColumn(left, 1);
         root.Children.Add(left);
         // The border between the list and the card is dragged, as Mail's panes.
-        var handle = new Views.PaneSplitter(root, root.ColumnDefinitions[0], root.ColumnDefinitions[1]) { Margin = new Thickness(0, 0, -13, 0) };
+        var handle = new Views.PaneSplitter(root, root.ColumnDefinitions[1], root.ColumnDefinitions[2]) { Margin = new Thickness(0, 0, -13, 0) };
         Grid.SetRow(handle, 1);
+        Grid.SetColumn(handle, 1);
         root.Children.Add(handle);
 
         _personCard = new StackPanel { Spacing = 12, Padding = new Thickness(8, 0, 0, 0) };
         var scroll = new ScrollViewer { Content = _personCard };
         Grid.SetRow(scroll, 1);
-        Grid.SetColumn(scroll, 1);
+        Grid.SetColumn(scroll, 2);
         root.Children.Add(scroll);
         return root;
     }
@@ -85,9 +107,27 @@ public sealed partial class MainWindow
             Say(e.Message, true);
             return;
         }
+        ShowBooks();
         _peopleList.Items.Clear();
-        foreach (var p in _people.OrderBy(p => p["name"]?.GetValue<string>(), StringComparer.CurrentCultureIgnoreCase))
+        string? group = null;
+        foreach (var p in _people
+            .Where(p => _peopleBook is null || AccountOf(p) == _peopleBook)
+            .OrderBy(p => _peopleBook is null ? BookOrder(AccountOf(p)) : 0)
+            .ThenBy(p => p["name"]?.GetValue<string>(), StringComparer.CurrentCultureIgnoreCase))
         {
+            // With everyone shown and more than one account, each account's under its name.
+            if (_peopleBook is null && BookAccounts().Count > 1 && AccountOf(p) != group)
+            {
+                group = AccountOf(p);
+                var count = _people.Count(x => AccountOf(x) == group);
+                _peopleList.Items.Add(new ListViewItem
+                {
+                    Content = new TextBlock { Text = $"{BookName(group)} · {count} {(count == 1 ? "contatto" : "contatti")}", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8 },
+                    IsHitTestVisible = false,
+                    IsTabStop = false,
+                    MinHeight = 28,
+                });
+            }
             var name = p["name"]?.GetValue<string>() ?? "";
             var line = new Grid { ColumnSpacing = 12, Padding = new Thickness(0, 6, 0, 6) };
             line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -102,8 +142,8 @@ public sealed partial class MainWindow
             line.Children.Add(text);
             _peopleList.Items.Add(new ListViewItem { Content = line, Tag = p["uid"]?.GetValue<string>() });
         }
-        var again = _peopleList.Items.OfType<ListViewItem>().FirstOrDefault(i => (string?)i.Tag == picked)
-            ?? _peopleList.Items.OfType<ListViewItem>().FirstOrDefault();
+        var again = _peopleList.Items.OfType<ListViewItem>().FirstOrDefault(i => i.Tag is string t && t == picked)
+            ?? _peopleList.Items.OfType<ListViewItem>().FirstOrDefault(i => i.Tag is string);
         _peopleList.SelectedItem = again;
         ShowPerson(again);
     }
@@ -165,7 +205,7 @@ public sealed partial class MainWindow
         Field("Telefono", (p["phones"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().Select(e => (e["value"]?.GetValue<string>() ?? "") + Kind(e["kind"]?.GetValue<string>())));
         Field("Azienda", new[] { p["org"]?.GetValue<string>() ?? "" });
         Field("Ruolo", new[] { p["title"]?.GetValue<string>() ?? "" });
-        Field("Account", new[] { p["account"]?.GetValue<string>() ?? "" });
+        Field("Rubrica", new[] { BookName(AccountOf(p)) });
     }
 
     /// <summary>A new contact (<paramref name="p"/> null) or one to change.</summary>
@@ -181,6 +221,17 @@ public sealed partial class MainWindow
         var note = new TextBox { Header = "Note", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, PlaceholderText = p is null ? "" : "Lascia vuoto per non cambiarle" };
         var form = new StackPanel { Spacing = 10, Width = 420 };
         foreach (var box in new[] { name, emails, phones, org, title, note }) { form.Children.Add(box); }
+        // A new one goes in the address book picked, or the one chosen here.
+        ComboBox? book = null;
+        if (p is null && BookAccounts() is { Count: > 1 } accounts)
+        {
+            book = new ComboBox { Header = "Salva nella rubrica di", HorizontalAlignment = HorizontalAlignment.Stretch };
+            foreach (var a in accounts)
+            {
+                book.Items.Add(new ComboBoxItem { Content = BookLine(a, null), Tag = a, IsSelected = a == (_peopleBook ?? accounts[0]) });
+            }
+            form.Children.Insert(0, book);
+        }
         var dialog = new ContentDialog
         {
             Title = p is null ? "Nuovo contatto" : "Modifica contatto",
@@ -206,6 +257,8 @@ public sealed partial class MainWindow
         if (note.Text.Trim().Length > 0 || p is null) { args["note"] = note.Text; }
         if (p is null)
         {
+            var into = (book?.SelectedItem as ComboBoxItem)?.Tag as string ?? _peopleBook;
+            if (into is { Length: > 0 }) { args["account"] = into; }
             await Run("contact.create", args);
         }
         else
@@ -250,5 +303,70 @@ public sealed partial class MainWindow
         if (!await Confirm("Eliminare il contatto?", $"{name} verrà tolto dalle persone.", "Elimina")) { return; }
         await Run("contact.delete", new JsonObject { ["uid"] = p["uid"]?.GetValue<string>() });
         await LoadPeople();
+    }
+
+    private static string AccountOf(JsonNode p) => p["account"]?.GetValue<string>() ?? "";
+
+    /// <summary>The accounts with an address book: those in the folder pane, in its order, then
+    /// any other a contact is in.</summary>
+    private List<string> BookAccounts()
+    {
+        var list = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).Select(f => f.Account).Distinct().ToList();
+        list.AddRange(_people.Select(AccountOf).Where(a => a.Length > 0 && !list.Contains(a)).Distinct());
+        return list;
+    }
+
+    private int BookOrder(string account) => BookAccounts().IndexOf(account) is var i and >= 0 ? i : int.MaxValue;
+
+    /// <summary>An account's address book by the account's name (its label, else its address).</summary>
+    private string BookName(string account)
+    {
+        if (_look.AccountLabels.GetValueOrDefault(account, "") is { Length: > 0 } l) { return l; }
+        return Folders.FirstOrDefault(f => f.IsHeader && f.Account == account)?.Label is { Length: > 0 } n ? n : account;
+    }
+
+    /// <summary>A row of the address books: the account's colour, its name and, given, how many.</summary>
+    private FrameworkElement BookLine(string? account, int? count)
+    {
+        var line = new Grid { ColumnSpacing = 8 };
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        if (account is null)
+        {
+            line.Children.Add(new FontIcon { Glyph = "\uE716", FontSize = 14 });
+        }
+        else
+        {
+            var hex = _look.AccountColors.GetValueOrDefault(account, Views.Interfaccia.AccountPalette[0]);
+            var color = Views.Interfaccia.ColorOf(hex) ?? Microsoft.UI.Colors.Gray;
+            line.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center });
+        }
+        var text = new TextBlock { Text = account is null ? "Tutti" : BookName(account), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(text, 1);
+        line.Children.Add(text);
+        if (count is { } n)
+        {
+            var c = new TextBlock { Text = n.ToString(System.Globalization.CultureInfo.CurrentCulture), Opacity = 0.7, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(c, 2);
+            line.Children.Add(c);
+        }
+        return line;
+    }
+
+    /// <summary>The address books drawn again: everyone, then one an account, each with how many
+    /// people it has (of those the search finds).</summary>
+    private void ShowBooks()
+    {
+        if (_peopleBooks is null) { return; }
+        var accounts = BookAccounts();
+        if (_peopleBook is not null && !accounts.Contains(_peopleBook)) { _peopleBook = null; }
+        _peopleBooks.Items.Clear();
+        _peopleBooks.Items.Add(new ListViewItem { Content = BookLine(null, _people.Count), Tag = "" });
+        foreach (var a in accounts)
+        {
+            _peopleBooks.Items.Add(new ListViewItem { Content = BookLine(a, _people.Count(p => AccountOf(p) == a)), Tag = a });
+        }
+        _peopleBooks.SelectedItem = _peopleBooks.Items.OfType<ListViewItem>().FirstOrDefault(i => (i.Tag as string) == (_peopleBook ?? ""));
     }
 }
