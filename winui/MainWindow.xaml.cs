@@ -244,6 +244,7 @@ public sealed partial class MainWindow : Window
         {
             for (var i = 0; i < rows.Count; i++) { if (rows[i] is { } r) { Messages[i].Update(r); } }
         }
+        ListEmpty.Visibility = Messages.Count == 0 && Folders.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var compact = _settings?["compact"]?.GetValue<bool>() ?? false;
         var preview = _settings?["preview"]?.GetValue<bool>() ?? true;
         foreach (var m in Messages) { m.Compact = compact; m.ShowPreview = preview; }

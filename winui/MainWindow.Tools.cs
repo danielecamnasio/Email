@@ -32,7 +32,6 @@ public sealed partial class MainWindow
     private async Task<FrameworkElement> RulesPage()
     {
         var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(Heading("Regole"));
         panel.Children.Add(Note("Le regole agiscono sulla posta che arriva: se un messaggio corrisponde alla condizione, Email fa l'azione scelta."));
         var list = new StackPanel { Spacing = 6 };
         panel.Children.Add(list);
@@ -190,7 +189,7 @@ public sealed partial class MainWindow
     private FrameworkElement DataPage()
     {
         var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(Heading("File di dati di Outlook (.pst)"));
+        panel.Children.Add(Heading("Importa"));
         panel.Children.Add(Note("Puoi aprire la posta di un file .pst o .ost di Outlook: diventa un account su questo computer. Email non scrive mai nel file originale: lavora su una copia accanto."));
         var import = new Button { Content = "Importa un file .pst o .ost…" };
         import.Click += (_, _) => AfterSettings(async () =>

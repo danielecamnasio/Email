@@ -41,7 +41,6 @@ public sealed partial class MainWindow
     private async Task<FrameworkElement> QuickStepsPage()
     {
         var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(Heading("Passaggi rapidi"));
         panel.Children.Add(Note("Un passaggio rapido fa più cose insieme sui messaggi selezionati: per esempio li segna come letti e li sposta in una cartella. Si usano da Home › Passaggi rapidi."));
         var list = new StackPanel { Spacing = 6 };
         panel.Children.Add(list);
@@ -156,7 +155,6 @@ public sealed partial class MainWindow
     private async Task<FrameworkElement> VacationPage()
     {
         var panel = new StackPanel { Spacing = 10 };
-        panel.Children.Add(Heading("Risposte automatiche"));
         panel.Children.Add(Note("Quando sei via, il server risponde da solo a chi ti scrive. Funziona con gli account il cui server lo permette (Exchange, o IMAP con i filtri Sieve)."));
         var accounts = Folders.Where(f => f.IsHeader).ToList();
         if (accounts.Count == 0 || _host is null) { panel.Children.Add(Note("Aggiungi un account.")); return panel; }

@@ -20,8 +20,8 @@ public sealed partial class MainWindow
         var root = new Grid { RowSpacing = 4, ColumnSpacing = 16 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340), MinWidth = 220 });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 280 });
 
         var bar = ModuleRibbon(new[]
         {
@@ -52,6 +52,10 @@ public sealed partial class MainWindow
         left.Children.Add(_peopleList);
         Grid.SetRow(left, 1);
         root.Children.Add(left);
+        // The border between the list and the card is dragged, as Mail's panes.
+        var handle = new Views.PaneSplitter(root, root.ColumnDefinitions[0], root.ColumnDefinitions[1]) { Margin = new Thickness(0, 0, -13, 0) };
+        Grid.SetRow(handle, 1);
+        root.Children.Add(handle);
 
         _personCard = new StackPanel { Spacing = 12, Padding = new Thickness(8, 0, 0, 0) };
         var scroll = new ScrollViewer { Content = _personCard };

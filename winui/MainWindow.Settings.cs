@@ -254,7 +254,7 @@ public sealed partial class MainWindow
     }
 
     private static TextBlock Heading(string text) =>
-        new() { Text = text, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], Margin = new Thickness(0, 8, 0, 0) };
+        new() { Text = text, Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"], Margin = new Thickness(0, 16, 0, 2) };
 
     private static TextBlock Note(string text) =>
         new() { Text = text, Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"], TextWrapping = TextWrapping.Wrap, Opacity = 0.8 };
@@ -328,7 +328,6 @@ public sealed partial class MainWindow
     private FrameworkElement ListPage()
     {
         var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(Heading("Elenco dei messaggi"));
         panel.Children.Add(EngineSwitch("Elenco compatto (righe più basse, senza anteprima)", "compact", "view.compact"));
         panel.Children.Add(EngineSwitch("Mostra le prime righe del messaggio", "preview", "view.preview"));
         panel.Children.Add(EngineSwitch("Mostra in gruppi (Oggi, Ieri, La settimana scorsa…)", "groups", "view.groups"));
@@ -479,7 +478,6 @@ public sealed partial class MainWindow
         forNew.SelectionChanged += async (_, _) => await Defaults();
         forReply.SelectionChanged += async (_, _) => await Defaults();
 
-        panel.Children.Add(Heading("Firme"));
         panel.Children.Add(account);
         panel.Children.Add(which);
         panel.Children.Add(name);

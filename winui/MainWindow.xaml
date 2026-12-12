@@ -364,9 +364,9 @@
         <!-- Folders, messages, the open message. -->
         <Grid x:Name="MailView" Grid.Row="2" Margin="64,4,8,8" ColumnSpacing="4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240" MinWidth="180" />
-                <ColumnDefinition Width="380" MinWidth="280" />
-                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="240" MinWidth="150" />
+                <ColumnDefinition Width="380" MinWidth="230" />
+                <ColumnDefinition Width="*" MinWidth="280" />
             </Grid.ColumnDefinitions>
 
             <!-- Folder pane -->
@@ -429,6 +429,10 @@
                         <SelectorBarItem Text="Evidenziata" Tag="focused" />
                         <SelectorBarItem Text="Altra" Tag="other" />
                     </SelectorBar>
+                </StackPanel>
+                <StackPanel x:Name="ListEmpty" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="24">
+                    <FontIcon Glyph="&#xE715;" FontSize="32" Opacity="0.5" />
+                    <TextBlock Text="Non ci sono messaggi qui" Style="{StaticResource BodyStrongTextBlockStyle}" HorizontalAlignment="Center" />
                 </StackPanel>
                 <ListView x:Name="MessageList" Grid.Row="1" SelectionMode="Extended" ItemsSource="{x:Bind Messages}"
                           CanDragItems="True" DragItemsStarting="MessageList_DragItemsStarting"
