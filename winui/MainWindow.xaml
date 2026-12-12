@@ -88,6 +88,8 @@
                 <!-- The logo with its name: the D as tall as the icon was; light or dark with the theme (Appearance.cs). -->
                 <Image x:Name="TitleLogo" Source="ms-appx:///Assets/TitleLogoLight.png" Width="100.5" Height="20"
                        AutomationProperties.Name="Deskloft" />
+                <!-- Said only with the sample mailbox: the logo is the app's name. -->
+                <TextBlock x:Name="WindowTitle" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
             <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" MaxWidth="560" HorizontalAlignment="Stretch" VerticalAlignment="Center"
                             PlaceholderText="Cerca" QueryIcon="Find" QuerySubmitted="Search_QuerySubmitted" TextChanged="Search_TextChanged" />

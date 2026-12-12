@@ -97,7 +97,7 @@ public sealed partial class MainWindow : Window
             Say($"Il motore di posta non si è avviato: {e.Message}", true);
             return;
         }
-        WindowTitle.Text = _sample ? "Email – Casella di esempio" : "Email";
+        WindowTitle.Text = _sample ? "Casella di esempio" : "";
         _host.Changed += () => _ui.TryEnqueue(() => _ = Refresh());
         _host.Notice += (text, error) => _ui.TryEnqueue(() => Say(text, error));
         _host.NewMail += (count, messages) => _ui.TryEnqueue(() => Notify(count, messages));
