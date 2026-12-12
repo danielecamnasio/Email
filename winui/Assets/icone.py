@@ -6,7 +6,7 @@ riempie lo spazio come quello delle altre app.
 
 AppIcon.svg   → AppIcon.ico (16-256 px: Email.exe, Start, barra delle applicazioni) e AppIcon.png
 TitleIcon.svg → TitleIcon.png (barra del titolo, mostrata a 20 px: disegnata a 80 per ogni scala)
-CalendarIcon.svg, PeopleIcon.svg → .ico (collegamenti e jump list) e .png a 96 px
+CalendarIcon.svg, PeopleIcon.svg, TasksIcon.svg → .ico (collegamenti e jump list) e .png a 96 px
 MailRail.svg, CalendarRail.svg, PeopleRail.svg, TasksRail.svg (senza quadrato e lettera) → .png a 96 px (barra dei moduli)
 Serve rsvg-convert e Pillow."""
 import os, subprocess, tempfile
@@ -34,7 +34,7 @@ imgs = [app.resize((s, s), Image.LANCZOS) for s in misure]
 imgs[-1].save(os.path.join(QUI, "AppIcon.ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
 app.resize((48, 48), Image.LANCZOS).save(os.path.join(QUI, "AppIcon.png"))
 quadrato(os.path.join(QUI, "TitleIcon.svg"), 0.0).resize((80, 80), Image.LANCZOS).save(os.path.join(QUI, "TitleIcon.png"))
-for nome in ("CalendarIcon", "PeopleIcon"):
+for nome in ("CalendarIcon", "PeopleIcon", "TasksIcon"):
     sq = quadrato(os.path.join(QUI, nome + ".svg"), 0.01)
     imgs = [sq.resize((s, s), Image.LANCZOS) for s in misure]
     imgs[-1].save(os.path.join(QUI, nome + ".ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])

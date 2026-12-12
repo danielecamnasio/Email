@@ -51,24 +51,27 @@ how real files behave, and its results were compared with theirs.
 | `assets/app-icon/mailcraft.ico` | MailCraft contributors | Rendered by `cargo xtask icons` (`xtask/src/icons.rs`) | MIT OR Apache-2.0 |
 | craft-i18n Language data (optional build input, not files in this repo): the SCOWL English spelling dictionaries (`language-data/en-us/`, `en-gb/`, `en-ca/` and `en-au/`: `spelling.aff`, `spelling.dic` and `LICENCE-SCOWL.txt`) | Kevin Atkinson (SCOWL, with Australian data by Benjamin Titze); affix files from Geoff Kuenning's Ispell | SCOWL `rel-2026.02.25` Hunspell dictionaries (https://github.com/en-wl/wordlist/releases/tag/rel-2026.02.25), unmodified, through craft-i18n; each file's SHA-256 is in the Language data section of craft-i18n's `ATTRIBUTION.md`. Embedded by `craft-proof` only when built with `CRAFT_I18N_DIR` | LicenseRef-SCOWL AND BSD-3-Clause (the word lists: SCOWL's licence and Benjamin Titze's permissive notice; the affix files: Ispell's BSD licence, clause 4 removed with Geoff Kuenning's permission); the notice is shown in **File › About** |
 | craft-i18n Language data (optional build input, not files in this repo): craft-proof's other English data (`language-data/en-us/en-us.dic`, `hyphenation.pat`, `en-extra.txt`, `en-variants.txt`) and its Russian word supplement (`language-data/ru/ru-extra.txt`) | Grady Ward (Moby Hyphenator II word list); DesignCraft and WordCraft contributors | craft-i18n `language-data/` (sources in its `ATTRIBUTION.md`). Embedded by `craft-proof` only when built with `CRAFT_I18N_DIR`; `CRAFT_PROOF_EMBED=en` (`.cargo/config.toml`) leaves out the other languages' hyphenation patterns | LicenseRef-Public-Domain (`en-us.dic`), CC0-1.0 (`hyphenation.pat`), MIT OR Apache-2.0 (the word supplements and variants) |
-| `winui/Assets/AppIcon.svg` | Daniele Camnasio | Drawn for Email (the compact version: the stamps closer, the E larger) | MIT OR Apache-2.0 |
+| `winui/Assets/AppIcon.svg` | Daniele Camnasio | Drawn for Email: the stamp with the paper plane and the orange E | MIT OR Apache-2.0 |
 | `winui/Assets/AppIcon-originale.svg` | Daniele Camnasio | Drawn for Email (the first version) | MIT OR Apache-2.0 |
 | `winui/Assets/AppIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/AppIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/AppIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/AppIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
-| `winui/Assets/CalendarIcon.svg` | Daniele Camnasio | Drawn for Email: Calendar's icon (the fanned cards, the red C) | MIT OR Apache-2.0 |
+| `winui/Assets/CalendarIcon.svg` | Daniele Camnasio | Drawn for Email: Calendar's icon (the tilted pink card, the C) | MIT OR Apache-2.0 |
 | `winui/Assets/CalendarIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/CalendarIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/CalendarIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/CalendarIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
-| `winui/Assets/PeopleIcon.svg` | Daniele Camnasio | Drawn for Email: People's icon (the card, the orange P) | MIT OR Apache-2.0 |
+| `winui/Assets/PeopleIcon.svg` | Daniele Camnasio | Drawn for Email: People's icon (the blue card, the P) | MIT OR Apache-2.0 |
 | `winui/Assets/PeopleIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/PeopleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/PeopleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/PeopleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
-| `winui/Assets/MailRail.svg` | Daniele Camnasio | Drawn for Email: Email's icon without the square and the E, for the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/TasksIcon.svg` | Daniele Camnasio | Drawn for Email: Attività's icon (the green note, the N) | MIT OR Apache-2.0 |
+| `winui/Assets/TasksIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/TasksIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/TasksIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TasksIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/MailRail.svg` | Daniele Camnasio | Drawn for Email: Email's stamp without the E, for the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/MailRail.png` | Daniele Camnasio | Rendered from `winui/Assets/MailRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
-| `winui/Assets/CalendarRail.svg` | Daniele Camnasio | Drawn for Email: Calendar's icon without the square and the C, for the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/CalendarRail.svg` | Daniele Camnasio | Drawn for Email: Calendar's icon without the C, for the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/CalendarRail.png` | Daniele Camnasio | Rendered from `winui/Assets/CalendarRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
-| `winui/Assets/PeopleRail.svg` | Daniele Camnasio | Drawn for Email: People's icon without the square and the P, for the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/PeopleRail.svg` | Daniele Camnasio | Drawn for Email: People's icon without the P, for the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/PeopleRail.png` | Daniele Camnasio | Rendered from `winui/Assets/PeopleRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
-| `winui/Assets/TasksRail.svg` | Daniele Camnasio | Drawn for Email: a card with a checklist, Attività in the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/TasksRail.svg` | Daniele Camnasio | Drawn for Email: the green note with the tick, Attività in the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/TasksRail.png` | Daniele Camnasio | Rendered from `winui/Assets/TasksRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `docs/email/Le tappe di Email con WinUI.pdf` | Daniele Camnasio | The guide to the stages, made by `docs/email/genera.py` from `docs/email/contenuto.js` | MIT OR Apache-2.0 |
-| `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email (the stamps alone) | MIT OR Apache-2.0 |
+| `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email: the stamp alone, for the title bar | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |

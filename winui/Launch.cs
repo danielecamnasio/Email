@@ -82,6 +82,7 @@ public static class Launch
             tasks.AddObject(Link(exe, "--nuovo", "Nuovo messaggio", Path.Combine(assets, "AppIcon.ico")));
             tasks.AddObject(Link(exe, "--calendario", "Calendario", Path.Combine(assets, "CalendarIcon.ico")));
             tasks.AddObject(Link(exe, "--persone", "Persone", Path.Combine(assets, "PeopleIcon.ico")));
+            tasks.AddObject(Link(exe, "--attivita", "Attività e note", Path.Combine(assets, "TasksIcon.ico")));
             list.AddUserTasks((IObjectArray)tasks);
             list.CommitList();
         }

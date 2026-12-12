@@ -40,6 +40,8 @@
     <Content Include="Assets\CalendarIcon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\PeopleIcon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\PeopleIcon.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\TasksIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\TasksIcon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\MailRail.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\CalendarRail.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\PeopleRail.png" CopyToOutputDirectory="PreserveNewest" />
