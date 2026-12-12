@@ -160,6 +160,7 @@ public sealed partial class MainWindow
         account.SelectedIndex = accounts.Count > 0 ? 0 : -1;
         Fields();
         await Load();
+        AddRuleFiles(panel);
         return panel;
     }
 

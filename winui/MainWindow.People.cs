@@ -34,6 +34,11 @@ public sealed partial class MainWindow
                     new RibbonItem("Modifica", "\uE70F", () => Person(PickedUid()) is { } p ? EditContact(p) : Task.CompletedTask, Small: true),
                     new RibbonItem("Elimina", "\uE74D", DeletePerson, Small: true),
                 }),
+                ("Trova", new[]
+                {
+                    new RibbonItem("Tutto con questa persona", "\uE77B", PersonActivity, Tip: "Conversazioni, file, riunioni e link con la persona scelta"),
+                    new RibbonItem("Rubrica dell'organizzazione", "\uE716", SearchDirectory, Small: true, Tip: "Cerca nella rubrica di Exchange o Microsoft 365"),
+                }),
                 ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintPeople, Tip: "Salva la persona scelta (o tutte) in PDF") }),
             }),
         });

@@ -49,6 +49,12 @@ public sealed partial class MainWindow
                     new RibbonItem("Completate", "\uE73E", View("completed"), Small: true),
                     new RibbonItem("Tutte", "\uE8FD", View("all")),
                 }),
+                ("Elenchi", new[]
+                {
+                    new RibbonItem("", "", Custom: TaskListsButton()),
+                    new RibbonItem("Nuovo elenco", "\uE710", NewTaskList, Small: true),
+                    new RibbonItem("Mostra o nascondi le completate", "\uE73E", async () => { await Run("task.hideDone"); await LoadTasks(); }, Small: true),
+                }),
                 ("Cerca", new[] { new RibbonItem("", "", Custom: _taskSearch) }),
                 ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintTasks, Tip: "Salva le attività in PDF") }),
             }),
@@ -176,6 +182,18 @@ public sealed partial class MainWindow
                 await LoadTasks();
             }
         };
+        // A task made from a message: the message opens from it.
+        if (t["message"]?.GetValue<string>() is { Length: > 0 })
+        {
+            var open = new Button { Content = new FontIcon { Glyph = "\uE715", FontSize = 14 }, Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0) };
+            ToolTipService.SetToolTip(open, "Apri il messaggio");
+            open.Click += async (_, _) =>
+            {
+                await SwitchModule("mail");
+                await Run("task.openMessage", new JsonObject { ["uid"] = uid });
+            };
+            more.Children.Add(open);
+        }
         more.Children.Add(edit);
         more.Children.Add(delete);
         Grid.SetColumn(more, 2);
@@ -260,5 +278,49 @@ public sealed partial class MainWindow
         if (q.Length > 0) { args["query"] = q; }
         await Run("tasks.exportPdf", args);
         await OpenFile(path);
+    }
+
+    /// <summary>The task lists (of the accounts whose calendars are on a CalDAV server): one shown, or all.</summary>
+    private DropDownButton TaskListsButton()
+    {
+        var menu = new MenuFlyout();
+        var face = new StackPanel { Spacing = 4 };
+        face.Children.Add(new FontIcon { Glyph = "\uE8FD", FontSize = 24, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 0x16, 0xB7, 0x84)) });
+        face.Children.Add(new TextBlock { Text = "Elenco", Style = RibbonStyle("RibbonLabel") });
+        var button = new DropDownButton { Style = RibbonStyle("RibbonDrop"), Content = face, Flyout = menu };
+        ToolTipService.SetToolTip(button, "Quale elenco di attività mostrare");
+        menu.Opening += async (_, _) =>
+        {
+            menu.Items.Clear();
+            var all = new MenuFlyoutItem { Text = "Tutte le attività" };
+            all.Click += async (_, _) => { await Run("task.showList", new JsonObject { ["list"] = "" }); await LoadTasks(); };
+            menu.Items.Add(all);
+            if (_host is null) { return; }
+            try
+            {
+                var lists = (await _host.Run("task.lists"))?["lists"]?.AsArray() ?? new JsonArray();
+                if (lists.Count > 0) { menu.Items.Add(new MenuFlyoutSeparator()); }
+                foreach (var l in lists)
+                {
+                    var id = l?["id"]?.GetValue<string>() ?? "";
+                    var item = new MenuFlyoutItem { Text = l?["name"]?.GetValue<string>() ?? id };
+                    item.Click += async (_, _) => { await Run("task.showList", new JsonObject { ["list"] = id }); await LoadTasks(); };
+                    menu.Items.Add(item);
+                }
+            }
+            catch (EngineException)
+            {
+                // No lists of servers: All tasks is all there is.
+            }
+        };
+        return button;
+    }
+
+    private async Task NewTaskList()
+    {
+        var name = new TextBox { Header = "Nome dell'elenco", Width = 320 };
+        if (!await AskDialog("Nuovo elenco di attività", name, "Crea") || name.Text.Trim().Length == 0) { return; }
+        await Run("task.newList", new JsonObject { ["name"] = name.Text.Trim() });
+        Say("L'elenco verrà creato alla prossima sincronizzazione (solo con i server CalDAV).", false);
     }
 }
