@@ -512,7 +512,7 @@ public sealed partial class MainWindow : Window
             _fillingCompose = false;
             ShowPanes();
             // A reply starts in its text; a new message in To.
-            (c["mode"] is null ? ComposeTo : ComposeBody).Focus(FocusState.Programmatic);
+            (c["mode"] is null ? (Control)ComposeTo : ComposeBody).Focus(FocusState.Programmatic);
             if (c["mode"] is not null) { ComposeBody.Document.Selection.SetRange(0, 0); }
         }
         ComposeFiles.Clear();
