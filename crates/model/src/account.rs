@@ -470,6 +470,20 @@ const ICLOUD: [&str; 3] = ["icloud.com", "me.com", "mac.com"];
 /// Settings, not guessed.
 const INFOMANIAK: [&str; 4] = ["ik.me", "ikmail.com", "etik.com", "infomaniak.ch"];
 
+/// Tiscali Mail's domain: IMAP at `imap.tiscali.it` and SMTP at `smtp.tiscali.it`, both over TLS
+/// (993 and 465), signed in to with the whole address.
+const TISCALI: [&str; 1] = ["tiscali.it"];
+
+/// Virgilio Mail's domain (Italiaonline, as Libero): IMAP at `in.virgilio.it` and SMTP at
+/// `out.virgilio.it`, both over TLS (993 and 465), signed in to with the whole address (and an
+/// app password when Password Sicura is on).
+const VIRGILIO: [&str; 1] = ["virgilio.it"];
+
+/// TIM Mail's domains, each with servers of its own, all with STARTTLS on 143 and 587 (TIM has
+/// no TLS ports): `imap.tim.it` and `smtp.tim.it`, `in.alice.it` and `out.alice.it`,
+/// `imaps.tin.it` and `smtps.tin.it`. TIM lets a mail app in only for a box tied to a TIM line.
+const TIM: [&str; 3] = ["tim.it", "alice.it", "tin.it"];
+
 /// The calendar (CalDAV) and contacts (CardDAV) servers of a mail service known here, signed
 /// in to as its mail is (the address and the same app password): iCloud's and Yahoo's own,
 /// and Google's for an account signed in with a password (one signed in with Google uses
@@ -491,7 +505,7 @@ fn known_dav(domain: &str, email: &str) -> Option<DavSettings> {
 
 impl AccountConfig {
     /// The settings of a mail service known here, for an address at one of its domains: found at
-    /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail, iCloud Mail). `None` for any
+    /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail, iCloud Mail, Infomaniak, Tiscali, Virgilio, TIM). `None` for any
     /// other address, whose servers are discovered.
     pub fn known(email: &str) -> Option<(AccountConfig, &'static str)> {
         let domain = lookalike::domain_of(email.trim());
@@ -505,6 +519,12 @@ impl AccountConfig {
             "iCloud Mail"
         } else if INFOMANIAK.contains(&domain.as_str()) {
             "Infomaniak"
+        } else if TISCALI.contains(&domain.as_str()) {
+            "Tiscali Mail"
+        } else if VIRGILIO.contains(&domain.as_str()) {
+            "Virgilio Mail"
+        } else if TIM.contains(&domain.as_str()) {
+            "TIM Mail"
         } else {
             return None;
         };
@@ -526,20 +546,32 @@ impl AccountConfig {
             "fastmail.com" => ("imap.fastmail.com".to_string(), "smtp.fastmail.com".to_string()),
             d if LIBERO.contains(&d) => ("imapmail.libero.it".to_string(), "smtp.libero.it".to_string()),
             d if INFOMANIAK.contains(&d) => ("mail.infomaniak.com".to_string(), "mail.infomaniak.com".to_string()),
+            d if TISCALI.contains(&d) => ("imap.tiscali.it".to_string(), "smtp.tiscali.it".to_string()),
+            d if VIRGILIO.contains(&d) => ("in.virgilio.it".to_string(), "out.virgilio.it".to_string()),
+            "tim.it" => ("imap.tim.it".to_string(), "smtp.tim.it".to_string()),
+            "alice.it" => ("in.alice.it".to_string(), "out.alice.it".to_string()),
+            "tin.it" => ("imaps.tin.it".to_string(), "smtps.tin.it".to_string()),
             "" => (String::new(), String::new()),
             d => (format!("mail.{d}"), format!("mail.{d}")),
         };
-        let smtp = if smtp_host.ends_with("office365.com") || smtp_host.ends_with("me.com") {
+        // TIM has STARTTLS only, on the plain ports: incoming 143 as well as outgoing 587.
+        let tim = TIM.contains(&domain.as_str());
+        let smtp = if tim || smtp_host.ends_with("office365.com") || smtp_host.ends_with("me.com") {
             ServerConfig { host: smtp_host, port: 587, security: Security::StartTls }
         } else {
             ServerConfig { host: smtp_host, port: 465, security: Security::Tls }
+        };
+        let imap = if tim {
+            ServerConfig { host: imap_host, port: 143, security: Security::StartTls }
+        } else {
+            ServerConfig { host: imap_host, port: 993, security: Security::Tls }
         };
         AccountConfig {
             id: String::new(),
             name: email.split('@').next().unwrap_or_default().to_string(),
             email: email.to_string(),
             username: email.to_string(),
-            imap: ServerConfig { host: imap_host, port: 993, security: Security::Tls },
+            imap,
             smtp,
             ..AccountConfig::default()
         }
@@ -715,6 +747,24 @@ mod tests {
         assert!(gmail.username.is_none(), "signed in as the mail is");
         // Libero has no calendar or contacts server: none is made up.
         assert!(dav("mario@libero.it").is_none());
+    }
+
+    #[test]
+    fn italian_services_are_known() {
+        for (email, service, imap, smtp) in [
+            ("anna@tiscali.it", "Tiscali Mail", ("imap.tiscali.it", 993, Security::Tls), ("smtp.tiscali.it", 465, Security::Tls)),
+            ("anna@virgilio.it", "Virgilio Mail", ("in.virgilio.it", 993, Security::Tls), ("out.virgilio.it", 465, Security::Tls)),
+            ("anna@tim.it", "TIM Mail", ("imap.tim.it", 143, Security::StartTls), ("smtp.tim.it", 587, Security::StartTls)),
+            ("anna@alice.it", "TIM Mail", ("in.alice.it", 143, Security::StartTls), ("out.alice.it", 587, Security::StartTls)),
+            ("anna@tin.it", "TIM Mail", ("imaps.tin.it", 143, Security::StartTls), ("smtps.tin.it", 587, Security::StartTls)),
+        ] {
+            let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));
+            assert_eq!(source, service, "{email}");
+            assert_eq!(a.imap, ServerConfig { host: imap.0.into(), port: imap.1, security: imap.2 }, "{email}");
+            assert_eq!(a.smtp, ServerConfig { host: smtp.0.into(), port: smtp.1, security: smtp.2 }, "{email}");
+            assert_eq!(a.username, email);
+            assert!(a.dav.is_none(), "{email}");
+        }
     }
 
     #[test]

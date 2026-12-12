@@ -29,6 +29,12 @@ public sealed partial class MainWindow
             "Usa la password con cui entri in Libero Mail.", null, "Libero non li offre ad altre app"),
         new("infomaniak", "Infomaniak", "Configurazione automatica", "#22A6C7", "#0E6F8C", "", ["ik.me", "ikmail.com", "etik.com", "infomaniak.ch"],
             "Usa la password generata per questo indirizzo nel tuo account Infomaniak.", "https://config.infomaniak.com", "Da impostare con il nome utente Infomaniak"),
+        new("tiscali", "Tiscali Mail", "Configurazione automatica", "#7A5AF0", "#4B2FB8", "\uE715", ["tiscali.it"],
+            "Usa la password con cui entri in Tiscali Mail.", null, "Tiscali non li offre ad altre app"),
+        new("virgilio", "Virgilio Mail", "Configurazione automatica", "#F2A33A", "#C06C12", "\uE715", ["virgilio.it"],
+            "Usa la password con cui entri in Virgilio Mail. Se hai attivato Password Sicura, crea una password per le app e usa quella.", null, "Virgilio non li offre ad altre app"),
+        new("tim", "TIM Mail", "Configurazione automatica", "#2E6FD8", "#163E8C", "\uE715", ["tim.it", "alice.it", "tin.it"],
+            "Usa la password di TIM Mail. TIM permette alle app di posta solo le caselle collegate a una linea TIM attiva, fissa o mobile.", null, "TIM non li offre ad altre app"),
         new("other", "Altro account", "IMAP / SMTP manuale", "#6B6B6B", "#3D3D3D", "@", [],
             "La password viene salvata nel Gestore credenziali di Windows, mai nei file dell'app.", null, "Cercati dall'indirizzo, se il provider li offre"),
     ];
