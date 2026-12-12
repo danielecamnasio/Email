@@ -102,7 +102,7 @@
         <!-- The ribbon: tabs, and under them the commands in named groups. -->
         <!-- The work area on a solid ground: the title bar and the modules rail around it show the
              window's acrylic. -->
-        <Border Grid.Row="1" Grid.RowSpan="3" Margin="56,0,0,0" CornerRadius="8,0,0,0"
+        <Border Grid.Row="1" Grid.RowSpan="3" Margin="56,0,0,0" CornerRadius="20,0,0,0"
                 Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,0" />
 

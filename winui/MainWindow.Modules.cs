@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Email;
 
-/// <summary>The rail on the left: Mail, People, Calendar and Attività (tasks and notes). Mail is the window as it
+/// <summary>The rail on the left: Mail, People, Calendar, Attività (tasks and notes) and Drive. Mail is the window as it
 /// was (ribbon, folders, list, reading pane); the others are drawn in <see cref="ModuleHost"/>.</summary>
 public sealed partial class MainWindow
 {
@@ -16,11 +16,11 @@ public sealed partial class MainWindow
         ("tasks", "\uE9D5", "Attività", "TasksRail.png"),
         // Still to come: in the rail, opening nothing yet.
         ("documents", "\uE8A5", "Documenti (presto)", "DocumentsRail.png"),
-        ("drive", "\uE753", "Drive (presto)", "DriveRail.png"),
+        ("drive", "\uE753", "Drive", "DriveRail.png"),
     ];
 
     /// <summary>The rail's modules that aren't there yet: shown, and nothing opens.</summary>
-    private static readonly string[] Coming = ["documents", "drive"];
+    private static readonly string[] Coming = ["documents"];
 
     private string _module = "mail";
     private readonly Dictionary<string, Button> _railButtons = new();
@@ -88,6 +88,7 @@ public sealed partial class MainWindow
             {
                 "calendar" => BuildCalendar(),
                 "people" => BuildPeople(),
+                "drive" => BuildDrive(),
                 _ => BuildTasks(),
             };
             _moduleViews[id] = view;
