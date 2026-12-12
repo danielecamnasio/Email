@@ -25,6 +25,13 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
     json!({
         "revision": s.revision,
         "accounts": accounts,
+        // Favorites at the top of the folder pane: All Inboxes, All Sent and the folders chosen.
+        "favorites": {
+            "show": s.prefs.show_favorites,
+            "allInboxes": s.prefs.all_inboxes,
+            "allSent": s.prefs.all_sent,
+            "folders": s.favorites().iter().map(|f| json!({"account": f.account, "folder": f.folder})).collect::<Vec<_>>(),
+        },
         "view": s.view,
         "search": s.search.as_ref().map(|(q, _)| q.clone()),
         "rows": rows,
@@ -72,6 +79,12 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
             "groups": s.prefs.groups,
             "compact": s.prefs.compact,
             "preview": s.prefs.show_preview,
+            "notify": s.prefs.notify,
+            "notifyOther": s.prefs.notify_other,
+            "notifySound": s.prefs.notify_sound,
+            "closeToTray": s.prefs.close_to_tray,
+            "startInTray": s.prefs.start_in_tray,
+            "trayUnread": s.prefs.tray_unread,
         },
         "categories": s.prefs.categories.iter().map(|c| json!({"name": c.name, "label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
     })

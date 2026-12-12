@@ -38,7 +38,7 @@ public sealed partial class MainWindow
     [
         ("account", "\uE77B", "Account", [("accounts", "Account di posta"), ("signatures", "Firme")]),
         ("data", "\uE8A5", "File di dati", [("data", "File PST e OST")]),
-        ("general", "\uE713", "Generale", [("look", "Aspetto"), ("security", "Sicurezza")]),
+        ("general", "\uE713", "Generale", [("look", "Aspetto"), ("notifications", "Notifiche"), ("tray", "Area di notifica"), ("security", "Sicurezza")]),
         ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("junk", "Posta indesiderata"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
         ("calendar", "\uE787", "Calendario", [("calendars", "Altri calendari")]),
         ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
@@ -55,6 +55,8 @@ public sealed partial class MainWindow
         "steps" => await QuickStepsPage(),
         "vacation" => await VacationPage(),
         "junk" => await JunkPage(),
+        "notifications" => NotificationsPage(),
+        "tray" => TrayPage(),
         "calendars" => CalendarsPage(),
         "contacts" => ContactsPage(),
         _ => LookPage(),

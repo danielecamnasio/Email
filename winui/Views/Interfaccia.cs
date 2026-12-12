@@ -17,6 +17,11 @@ public sealed class Interfaccia
     /// <summary>Each account's colour in the folder pane, as <c>#rrggbb</c>, by its id.</summary>
     public Dictionary<string, string> AccountColors { get; set; } = new();
 
+    /// <summary>Each account's new-mail notifications: its sound (default, mail, reminder, sms,
+    /// none), and whether it notifies at all (the accounts left out are listed).</summary>
+    public Dictionary<string, string> AccountSounds { get; set; } = new();
+    public List<string> QuietAccounts { get; set; } = new();
+
     /// <summary>The folder pane's and the message list's widths, as last dragged (0: as at first).</summary>
     public double FolderWidth { get; set; }
     public double ListWidth { get; set; }

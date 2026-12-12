@@ -59,6 +59,7 @@ public sealed partial class MainWindow
                     new RibbonItem("Mese", "\uE787", Mode("month")),
                 }),
                 ("Altri calendari", new[] { new RibbonItem("", "", Custom: RibbonMenu("Apri calendario", "\uE8F4", menu, "Il calendario di un'altra persona o uno su Internet")) }),
+                ("Promemoria", new[] { new RibbonItem("Promemoria", "\uEA8F", ShowReminders, Tip: "I promemoria di adesso: posticipali o ignorali") }),
                 ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintCalendar, Tip: "Salva i giorni mostrati in PDF") }),
             }),
         });

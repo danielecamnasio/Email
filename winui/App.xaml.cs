@@ -27,6 +27,10 @@ public partial class App : Application
                 {
                     _window.DispatcherQueue.TryEnqueue(() => _window.OpenMessage(key));
                 }
+                else if (e.Arguments.ContainsKey("reminders"))
+                {
+                    _window.DispatcherQueue.TryEnqueue(async () => { _window.BringForward(); await _window.ShowReminders(); });
+                }
             };
             AppNotificationManager.Default.Register();
         }

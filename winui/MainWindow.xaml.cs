@@ -58,6 +58,8 @@ public sealed partial class MainWindow : Window
         BuildRail();
         BuildSplitters();
         BuildFormatBar();
+        BuildTray();
+        BuildReminders();
         // The theme chosen in Settings (Windows' own unless one was).
         if (Content is FrameworkElement root) { root.RequestedTheme = Views.Interfaccia.Load().ElementTheme; }
         ReadAttachments.ItemsSource = Attachments;
@@ -146,6 +148,7 @@ public sealed partial class MainWindow : Window
         try
         {
             var accounts = state["accounts"]?.AsArray() ?? new JsonArray();
+            _favorites = state["favorites"]?.DeepClone();
             ShowFolders(accounts, state["view"]);
             _settings = state["settings"]?.DeepClone();
             ShowMessages(state["rows"]?.AsArray() ?? new JsonArray(), state["selection"]?.AsArray());
@@ -157,6 +160,7 @@ public sealed partial class MainWindow : Window
             ShowFocusTabs(accounts, state["view"]);
             ShowRibbonLayout();
             ShowAccountTrouble(accounts);
+            ShowTray(accounts);
         }
         finally
         {
@@ -177,7 +181,7 @@ public sealed partial class MainWindow : Window
     {
         _shownAccounts = accounts;
         _shownView = view;
-        var items = new List<FolderItem>();
+        var items = FavoriteItems(accounts);
         foreach (var a in accounts)
         {
             if (a is null) { continue; }
@@ -221,9 +225,12 @@ public sealed partial class MainWindow : Window
             Folders.Clear();
             foreach (var i in items) { Folders.Add(i); }
         }
-        var open = view?["kind"]?.GetValue<string>() == "folder"
-            ? Folders.FirstOrDefault(f => !f.IsHeader && f.Account == view["account"]?.GetValue<string>() && f.Path == view["folder"]?.GetValue<string>())
-            : null;
+        var open = view?["kind"]?.GetValue<string>() switch
+        {
+            "folder" => Folders.FirstOrDefault(f => !f.IsHeader && f.Account == view["account"]?.GetValue<string>() && f.Path == view["folder"]?.GetValue<string>()),
+            "unified" => Folders.FirstOrDefault(f => f.Account == FavoritesId && f.Path == "unified:" + view["role"]?.GetValue<string>()),
+            _ => null,
+        };
         if (!ReferenceEquals(FolderList.SelectedItem, open)) { FolderList.SelectedItem = open; }
     }
 
@@ -267,7 +274,7 @@ public sealed partial class MainWindow : Window
                 var account = accounts.FirstOrDefault(a => a?["account"]?.GetValue<string>() == view["account"]?.GetValue<string>());
                 var folder = account?["folders"]?.AsArray().FirstOrDefault(f => f?["path"]?.GetValue<string>() == view["folder"]?.GetValue<string>());
                 return folder?["name"]?.GetValue<string>() ?? "";
-            case "unified": return "Tutte le cartelle Posta in arrivo";
+            case "unified": return view["role"]?.GetValue<string>() == "sent" ? "Tutta la Posta inviata" : "Tutta la Posta in arrivo";
             case "outbox": return "Posta in uscita";
             default: return "";
         }
@@ -362,6 +369,11 @@ public sealed partial class MainWindow : Window
             var heading = (FolderItem)FolderList.SelectedItem;
             var inbox = Folders.FirstOrDefault(f => f.Account == heading.Account && f.Role == "inbox");
             FolderList.SelectedItem = inbox;
+            return;
+        }
+        if (FolderList.SelectedItem is FolderItem { Account: FavoritesId } favorite)
+        {
+            await OpenFavorite(favorite);
             return;
         }
         if (FolderList.SelectedItem is FolderItem f)
@@ -780,22 +792,27 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            if (count > 3)
+            // The accounts left quiet in Settings › Notifiche: their mail isn't told.
+            static string AccountOf(JsonNode? m) => (m?["key"]?.GetValue<string>() ?? "").Split(':')[0];
+            var told = messages.Where(m => m is not null && Notifies(AccountOf(m))).ToList();
+            if (told.Count == 0) { return; }
+            if (told.Count > 3)
             {
                 var b = new Microsoft.Windows.AppNotifications.Builder.AppNotificationBuilder()
-                    .AddText($"{count} nuovi messaggi")
-                    .AddText(string.Join(", ", messages.Select(m => m?["from"]?.GetValue<string>()).Where(f => !string.IsNullOrEmpty(f)).Distinct().Take(3)));
+                    .AddText($"{told.Count} nuovi messaggi")
+                    .AddText(string.Join(", ", told.Select(m => m?["from"]?.GetValue<string>()).Where(f => !string.IsNullOrEmpty(f)).Distinct().Take(3)));
+                SoundOf(b, AccountOf(told[0]));
                 Microsoft.Windows.AppNotifications.AppNotificationManager.Default.Show(b.BuildNotification());
                 return;
             }
-            foreach (var m in messages)
+            foreach (var m in told)
             {
-                if (m is null) { continue; }
                 var b = new Microsoft.Windows.AppNotifications.Builder.AppNotificationBuilder()
-                    .AddArgument("key", m["key"]?.GetValue<string>() ?? "")
+                    .AddArgument("key", m!["key"]?.GetValue<string>() ?? "")
                     .AddText(m["from"]?.GetValue<string>() ?? "")
                     .AddText(m["subject"]?.GetValue<string>() is { Length: > 0 } subject ? subject : "(nessun oggetto)")
                     .AddText(m["preview"]?.GetValue<string>() ?? "");
+                SoundOf(b, AccountOf(m));
                 Microsoft.Windows.AppNotifications.AppNotificationManager.Default.Show(b.BuildNotification());
             }
         }
@@ -808,7 +825,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Opens the message <paramref name="key"/> (a notification was clicked).</summary>
     public async void OpenMessage(string key)
     {
-        Activate();
+        BringBack();
         if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } p) { p.Restore(); }
         await Run("list.open", new JsonObject { ["key"] = key });
     }

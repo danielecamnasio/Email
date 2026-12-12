@@ -127,12 +127,8 @@ public sealed partial class MainWindow
     /// <summary>What Email was started for (<see cref="Launch.Request"/>): a module, or a new message.</summary>
     public async void OpenFromLaunch(string? request, bool bringForward = false)
     {
-        if (bringForward)
-        {
-            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized } p) { p.Restore(); }
-            Activate();
-            SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(this));
-        }
+        if (request is not null) { _startedWithRequest = true; }
+        if (bringForward) { BringBack(); }
         switch (request)
         {
             case null: return;

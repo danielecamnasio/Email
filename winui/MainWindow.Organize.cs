@@ -322,6 +322,12 @@ public sealed partial class MainWindow
     {
         if (ItemUnder<FolderItem>(args) is not { } f) { return; }
         var menu = new MenuFlyout();
+        if (f.Account == FavoritesId)
+        {
+            FavoritesMenu(menu, f);
+            ShowMenu(menu, FolderList, args);
+            return;
+        }
         MenuFlyoutItem Item(string text, string glyph, Func<Task> act)
         {
             var i = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
@@ -334,6 +340,7 @@ public sealed partial class MainWindow
             Item("Invia/ricevi", "", () => Run("mail.sync", new JsonObject { ["account"] = f.Account }));
             Item("Nuova cartella", "", () => NewFolder(f.Account, null));
             Item("Rinomina account", "\uE8AC", () => RenameAccount(f));
+            if (_favorites?["show"]?.GetValue<bool>() == false) { Item("Mostra i Preferiti", "\uE734", () => Run("view.favorites", new JsonObject { ["on"] = true })); }
             menu.Items.Add(new MenuFlyoutSeparator());
             Item("Rimuovi account", "", () => RemoveAccount(f));
         }
