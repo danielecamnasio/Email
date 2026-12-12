@@ -39,7 +39,8 @@ public sealed partial class MainWindow
     {
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(Note("Scegli il colore di ogni calendario e quali mostrare."));
-        if (_calendarList.Count == 0) { panel.Children.Add(Note("Nessun calendario: arrivano con gli account che li hanno.")); }
+        panel.Children.Add(HolidaysRow());
+        if (_calendarList.Count == 0) { panel.Children.Add(Note("Nessun altro calendario: arrivano con gli account che li hanno.")); }
         foreach (var c in _calendarList)
         {
             if (c is null) { continue; }

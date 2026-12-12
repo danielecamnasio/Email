@@ -12,6 +12,8 @@ public sealed class Interfaccia
     public string Theme { get; set; } = "system";
     /// <summary>An accent colour as <c>#rrggbb</c>; empty for Windows' own.</summary>
     public string Accent { get; set; } = "";
+    /// <summary>Whether the Italian holidays are drawn in the calendar.</summary>
+    public bool ShowHolidays { get; set; } = true;
     /// <summary>The rail's apps in the order the person dragged them to (their ids); empty for the first.</summary>
     public List<string> RailOrder { get; set; } = new();
     /// <summary>Whether the accent chosen in Settings is used. Off for now: each app takes its

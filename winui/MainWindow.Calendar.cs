@@ -130,6 +130,8 @@ public sealed partial class MainWindow
             });
             // The calendars hidden in Settings › Calendario aren't drawn.
             _events = (r?["events"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().Select(ToEvent).Where(e => CalendarShown(e.Account, e.CalendarId)).ToList();
+            // All in one calendar, the holidays with the rest.
+            if (_look.ShowHolidays) { _events.AddRange(Holidays(from, to)); }
         }
         catch (EngineException e)
         {
@@ -160,6 +162,7 @@ public sealed partial class MainWindow
 
     private Brush EventBrush(CalEvent e)
     {
+        if (IsHoliday(e)) { return new SolidColorBrush(HolidayColor); }
         // An invitation not yet answered is drawn lighter, as a question.
         if (CalendarColor(e.Account, e.CalendarId) is { } chosen)
         {
@@ -184,6 +187,7 @@ public sealed partial class MainWindow
         };
         ToolTipService.SetToolTip(b, EventSummary(e));
         b.Click += async (_, _) => await EditEvent(e, e.Start);
+        Draggable(b, e);
         return b;
     }
 
@@ -249,6 +253,8 @@ public sealed partial class MainWindow
                     stack.Children.Add(new TextBlock { Text = $"altri {on.Count - 3}…", Style = TextStyle("CaptionTextBlockStyle"), Margin = new Thickness(6, 0, 0, 0) });
                 }
                 cell.Child = stack;
+                // An event dropped here moves to this day, at its own time.
+                DropDay(cell, day);
                 // A double-click on an empty part of the day: a new event that day.
                 cell.DoubleTapped += async (_, _) => await EditEvent(null, day.AddHours(9));
                 Grid.SetRow(cell, r + 1);
@@ -282,7 +288,8 @@ public sealed partial class MainWindow
             };
             Grid.SetColumn(head, c + 1);
             root.Children.Add(head);
-            var allDay = new StackPanel { Spacing = 2, Margin = new Thickness(2, 0, 2, 4) };
+            var allDay = new StackPanel { Spacing = 2, Margin = new Thickness(2, 0, 2, 4), MinHeight = 24, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+            DropDay(allDay, day);
             foreach (var e in On(day).Where(e => e.AllDay)) { allDay.Children.Add(Chip(e, false)); }
             Grid.SetRow(allDay, 1);
             Grid.SetColumn(allDay, c + 1);
@@ -324,6 +331,7 @@ public sealed partial class MainWindow
                 var at = day.AddMinutes(Math.Floor(y / HourHeight * 2) * 30);
                 await EditEvent(null, at);
             };
+            DropHour(canvas, day);
             var timed = On(day).Where(e => !e.AllDay).ToList();
             var columns = LayOut(timed);
             canvas.SizeChanged += (_, _) => PlaceEvents(canvas, day, columns);
@@ -393,6 +401,7 @@ public sealed partial class MainWindow
             };
             ToolTipService.SetToolTip(b, EventSummary(e));
             b.Click += async (_, _) => await EditEvent(e, e.Start);
+            Draggable(b, e);
             Canvas.SetTop(b, top + 1);
             Canvas.SetLeft(b, 3 + (column * w));
             canvas.Children.Add(b);
@@ -405,6 +414,7 @@ public sealed partial class MainWindow
     private async Task EditEvent(CalEvent? e, DateTime at)
     {
         if (_host is null) { return; }
+        if (e is not null && IsHoliday(e)) { await ShowHoliday(e); return; }
         var start = e?.Start ?? at;
         var end = e?.End ?? at.AddHours(1);
         var title = new TextBox { Header = "Titolo", Text = e?.Title ?? "", PlaceholderText = "Aggiungi un titolo" };
