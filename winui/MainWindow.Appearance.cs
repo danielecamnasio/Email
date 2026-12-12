@@ -12,6 +12,11 @@ public sealed partial class MainWindow
 {
     private void BuildAppearance()
     {
+        // The title bar's logo: white letters on the dark theme, dark ones on the light.
+        void Logo() => TitleLogo.Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new System.Uri(
+            TitleLogo.ActualTheme == ElementTheme.Dark ? "ms-appx:///Assets/TitleLogoDark.png" : "ms-appx:///Assets/TitleLogoLight.png"));
+        TitleLogo.Loaded += (_, _) => Logo();
+        TitleLogo.ActualThemeChanged += (_, _) => Logo();
         FolderList.ContainerContentChanging += (_, e) =>
         {
             if (e.ItemContainer is not ListViewItem item) { return; }

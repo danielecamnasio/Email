@@ -5,7 +5,8 @@ riempie lo spazio come quello delle altre app.
     python3 winui/Assets/icone.py
 
 AppIcon.svg   → AppIcon.ico (16-256 px: Email.exe, Start, barra delle applicazioni) e AppIcon.png
-TitleIcon.svg → TitleIcon.png (barra del titolo, mostrata a 20 px: disegnata a 80 per ogni scala)
+TitleIcon.svg → TitleIcon.png (disegnata a 80 px)
+TitleLogoLight.svg, TitleLogoDark.svg → .png alti 80 px (barra del titolo, mostrati alti 20 px: la D alta quanto l'icona di prima)
 CalendarIcon.svg, PeopleIcon.svg, TasksIcon.svg, DocumentsIcon.svg → .ico (collegamenti e jump list) e .png a 96 px
 MailRail.svg, CalendarRail.svg, PeopleRail.svg, TasksRail.svg, DocumentsRail.svg, DriveRail.svg (senza quadrato e lettera) → .png a 96 px (barra dei moduli)
 Serve rsvg-convert e Pillow."""
@@ -34,6 +35,18 @@ imgs = [app.resize((s, s), Image.LANCZOS) for s in misure]
 imgs[-1].save(os.path.join(QUI, "AppIcon.ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
 app.resize((48, 48), Image.LANCZOS).save(os.path.join(QUI, "AppIcon.png"))
 quadrato(os.path.join(QUI, "TitleIcon.svg"), 0.0).resize((80, 80), Image.LANCZOS).save(os.path.join(QUI, "TitleIcon.png"))
+def logo(nome):
+    """Il logo con la parola, ritagliato sul disegno: alto 80 px, largo quanto serve."""
+    with tempfile.TemporaryDirectory() as t:
+        png = os.path.join(t, "a.png")
+        subprocess.run(["rsvg-convert", "-h", "1200", os.path.join(QUI, nome + ".svg"), "-o", png], check=True)
+        im = Image.open(png).convert("RGBA")
+    box = im.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox()
+    im = im.crop(box)
+    im.resize((round(im.width * 80 / im.height), 80), Image.LANCZOS).save(os.path.join(QUI, nome + ".png"))
+
+logo("TitleLogoLight")
+logo("TitleLogoDark")
 for nome in ("CalendarIcon", "PeopleIcon", "TasksIcon", "DocumentsIcon"):
     sq = quadrato(os.path.join(QUI, nome + ".svg"), 0.01)
     imgs = [sq.resize((s, s), Image.LANCZOS) for s in misure]
