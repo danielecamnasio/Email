@@ -89,7 +89,7 @@ public sealed partial class MainWindow
 
         // A new rule.
         panel.Children.Add(Heading("Nuova regola"));
-        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        var accounts = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).ToList();
         var account = new ComboBox { Header = "Account", MinWidth = 240 };
         foreach (var a in accounts) { account.Items.Add(new ComboBoxItem { Content = a.Name, Tag = a.Account }); }
         var name = new TextBox { Header = "Nome della regola" };
@@ -202,7 +202,7 @@ public sealed partial class MainWindow
         panel.Children.Add(import);
 
         panel.Children.Add(Heading("Esporta"));
-        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        var accounts = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).ToList();
         var account = new ComboBox { Header = "Account da esportare", MinWidth = 280 };
         foreach (var a in accounts) { account.Items.Add(new ComboBoxItem { Content = a.Name, Tag = a.Account }); }
         account.SelectedIndex = accounts.Count > 0 ? 0 : -1;
@@ -227,7 +227,7 @@ public sealed partial class MainWindow
     private async Task<FrameworkElement> SecurityPage()
     {
         var panel = new StackPanel { Spacing = 10 };
-        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        var accounts = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).ToList();
         if (accounts.Count == 0 || _host is null)
         {
             panel.Children.Add(Note("Aggiungi un account per usare firma e cifratura."));

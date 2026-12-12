@@ -80,7 +80,7 @@ public sealed partial class MainWindow
             picks.Children.Add(c);
         }
         var account = new ComboBox { Header = "Account della cartella", MinWidth = 240 };
-        foreach (var a in Folders.Where(f => f.IsHeader)) { account.Items.Add(new ComboBoxItem { Content = a.Name, Tag = a.Account }); }
+        foreach (var a in Folders.Where(f => f.IsHeader && f.Account != FavoritesId)) { account.Items.Add(new ComboBoxItem { Content = a.Name, Tag = a.Account }); }
         var folder = new ComboBox { Header = "Cartella", MinWidth = 240 };
         account.SelectionChanged += (_, _) =>
         {
@@ -156,7 +156,7 @@ public sealed partial class MainWindow
     {
         var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(Note("Quando sei via, il server risponde da solo a chi ti scrive. Funziona con gli account il cui server lo permette (Exchange, o IMAP con i filtri Sieve)."));
-        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        var accounts = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).ToList();
         if (accounts.Count == 0 || _host is null) { panel.Children.Add(Note("Aggiungi un account.")); return panel; }
         var account = new ComboBox { Header = "Account", MinWidth = 280 };
         foreach (var a in accounts) { account.Items.Add(new ComboBoxItem { Content = a.Name, Tag = a.Account }); }

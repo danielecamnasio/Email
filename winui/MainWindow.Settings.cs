@@ -240,7 +240,7 @@ public sealed partial class MainWindow
     {
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(Note("Gmail, iCloud e Yahoo portano contatti e calendario da soli. Per gli altri account indica qui i loro server CalDAV e CardDAV."));
-        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        var accounts = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).ToList();
         if (accounts.Count == 0) { panel.Children.Add(Note("Nessun account.")); }
         foreach (var a in accounts)
         {
@@ -343,7 +343,7 @@ public sealed partial class MainWindow
     private FrameworkElement AccountsPage()
     {
         var panel = new StackPanel { Spacing = 12 };
-        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        var accounts = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).ToList();
         if (accounts.Count == 0) { panel.Children.Add(Note("Nessun account.")); }
         foreach (var a in accounts)
         {
@@ -390,7 +390,7 @@ public sealed partial class MainWindow
     private async Task<FrameworkElement> SignaturesPage()
     {
         var panel = new StackPanel { Spacing = 10 };
-        var accounts = Folders.Where(f => f.IsHeader).ToList();
+        var accounts = Folders.Where(f => f.IsHeader && f.Account != FavoritesId).ToList();
         if (accounts.Count == 0 || _host is null)
         {
             panel.Children.Add(Note("Aggiungi un account per scrivere le sue firme."));

@@ -642,7 +642,7 @@ public sealed partial class MainWindow : Window
     {
         var open = FolderList.SelectedItem as FolderItem;
         var a = Folders.FirstOrDefault(f => f.IsHeader && f.Account == open?.Account)
-            ?? (Folders.Count(f => f.IsHeader) == 1 ? Folders.First(f => f.IsHeader) : null);
+            ?? (Folders.Count(f => f.IsHeader && f.Account != FavoritesId) == 1 ? Folders.First(f => f.IsHeader && f.Account != FavoritesId) : null);
         if (a is null)
         {
             Say("Apri una cartella dell'account da rimuovere, oppure fai clic destro sul nome dell'account.", false);
@@ -837,7 +837,7 @@ public sealed partial class MainWindow : Window
     {
         MoveMenu.Items.Clear();
         var account = Folders.FirstOrDefault(f => !f.IsHeader && ReferenceEquals(f, FolderList.SelectedItem))?.Account
-            ?? Folders.FirstOrDefault(f => f.IsHeader)?.Account;
+            ?? Folders.FirstOrDefault(f => f.IsHeader && f.Account != FavoritesId)?.Account;
         foreach (var f in Folders.Where(f => !f.IsHeader && f.Account == account))
         {
             var item = new MenuFlyoutItem { Text = f.Name, Icon = new FontIcon { Glyph = f.Glyph }, Tag = f };
