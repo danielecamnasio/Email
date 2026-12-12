@@ -311,8 +311,11 @@ public sealed partial class MainWindow : Window
         foreach (var a in m["attachments"]?.AsArray() ?? new JsonArray())
         {
             if (a is null) { continue; }
-            Attachments.Add(new AttachmentItem(a["name"]?.GetValue<string>() ?? "", Size(a["size"]?.GetValue<long>() ?? 0), Attachments.Count));
+            // The engine's own number for it (a picture shown in the text has one too, and isn't listed).
+            var index = a["index"]?.GetValue<int>() ?? Attachments.Count;
+            Attachments.Add(new AttachmentItem(a["name"]?.GetValue<string>() ?? "", Size(a["size"]?.GetValue<long>() ?? 0), index));
         }
+        SaveAllAttachments.Visibility = Attachments.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         _readingShown = true;
         ShowPanes();
         ReadingPane.ChangeView(null, 0, null, true);
@@ -700,10 +703,16 @@ public sealed partial class MainWindow : Window
 
     private async void OpenAttachment_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { Tag: int index } || index >= Attachments.Count) { return; }
+        if (sender is not FrameworkElement { Tag: int index } || AttachmentAt(index) is not { } item) { return; }
+        // A message sent as an attachment opens here, as any message.
+        if (item.Name.EndsWith(".eml", StringComparison.OrdinalIgnoreCase))
+        {
+            await Run("attachment.openMessage", new JsonObject { ["index"] = index });
+            return;
+        }
         var folder = Path.Combine(Path.GetTempPath(), "Email");
         Directory.CreateDirectory(folder);
-        var path = Path.Combine(folder, SafeName(Attachments[index].Name));
+        var path = Path.Combine(folder, SafeName(item.Name));
         await Run("attachment.save", new JsonObject { ["index"] = index, ["path"] = path, ["open"] = true });
         if (File.Exists(path))
         {
@@ -713,8 +722,8 @@ public sealed partial class MainWindow : Window
 
     private async void SaveAttachment_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { Tag: int index } || index >= Attachments.Count) { return; }
-        var name = SafeName(Attachments[index].Name);
+        if (sender is not FrameworkElement { Tag: int index } || AttachmentAt(index) is not { } item) { return; }
+        var name = SafeName(item.Name);
         var picker = new Windows.Storage.Pickers.FileSavePicker { SuggestedFileName = Path.GetFileNameWithoutExtension(name) };
         var ext = Path.GetExtension(name);
         picker.FileTypeChoices.Add(ext.Length > 0 ? ext.TrimStart('.').ToUpperInvariant() : "File", new List<string> { ext.Length > 0 ? ext : "." });

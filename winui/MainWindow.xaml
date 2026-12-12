@@ -153,6 +153,28 @@
                     <Grid RowSpacing="2" Padding="4,0,4,0">
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
+                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Posta indesiderata: segnala, blocca o fidati di un mittente">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7BA;" FontSize="24" /><TextBlock Text="Indesiderata" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem Text="Segnala come posta indesiderata" Tag="mail.junk" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7BA;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                        <MenuFlyoutItem Text="Non è posta indesiderata" Tag="mail.notJunk" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE73E;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                        <MenuFlyoutSeparator />
+                                        <MenuFlyoutItem Text="Blocca il mittente" Tag="junk.blockSender" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8F8;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                        <MenuFlyoutItem Text="Non bloccare mai il mittente" Tag="junk.neverBlockSender" Click="Command_Click" />
+                                        <MenuFlyoutItem Text="Non bloccare mai il dominio del mittente" Tag="junk.neverBlockDomain" Click="Command_Click" />
+                                        <MenuFlyoutSeparator />
+                                        <MenuFlyoutItem Text="Mittenti bloccati e attendibili…" Click="JunkLists_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Indesiderata" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
                             <StackPanel VerticalAlignment="Center" Spacing="0">
                                 <Button Style="{StaticResource RibbonSmall}" Tag="mail.reply" Click="Command_Click" ToolTipService.ToolTip="Rispondi (Ctrl+R)">
                                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8CA;" FontSize="16" /><TextBlock Text="Rispondi" VerticalAlignment="Center" /></StackPanel>
@@ -515,6 +537,7 @@
                                 <TextBlock x:Name="ReadWhen" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
                         </Grid>
+                        <HyperlinkButton x:Name="SaveAllAttachments" Content="Salva tutti gli allegati…" Click="SaveAllAttachments_Click" Visibility="Collapsed" Padding="0" />
                         <ItemsRepeater x:Name="ReadAttachments">
                             <ItemsRepeater.Layout>
                                 <StackLayout Orientation="Horizontal" Spacing="8" />
@@ -522,11 +545,13 @@
                             <ItemsRepeater.ItemTemplate>
                                 <DataTemplate x:DataType="views:AttachmentItem">
                                     <Button Tag="{x:Bind Index}" Click="OpenAttachment_Click" Padding="10,6"
-                                            ToolTipService.ToolTip="Apri (tasto destro per salvare)">
+                                            ToolTipService.ToolTip="Apri (tasto destro per l'anteprima o per salvare)">
                                         <Button.ContextFlyout>
                                             <MenuFlyout>
+                                                <MenuFlyoutItem Text="Anteprima" Tag="{x:Bind Index}" Click="PreviewAttachment_Click" />
                                                 <MenuFlyoutItem Text="Apri" Tag="{x:Bind Index}" Click="OpenAttachment_Click" />
                                                 <MenuFlyoutItem Text="Salva con nome…" Tag="{x:Bind Index}" Click="SaveAttachment_Click" />
+                                                <MenuFlyoutItem Text="Salva tutti gli allegati…" Click="SaveAllAttachments_Click" />
                                             </MenuFlyout>
                                         </Button.ContextFlyout>
                                         <StackPanel Orientation="Horizontal" Spacing="8">

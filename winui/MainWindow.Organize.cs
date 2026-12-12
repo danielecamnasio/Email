@@ -305,6 +305,13 @@ public sealed partial class MainWindow
         Add(menu.Items, "Elimina", "", "mail.delete");
         menu.Items.Add(new MenuFlyoutSeparator());
         Add(menu.Items, "Aggiungi il mittente alle persone", "\uE8FA", "contact.fromMessage");
+        var junk = new MenuFlyoutSubItem { Text = "Posta indesiderata", Icon = new FontIcon { Glyph = "\uE7BA" } };
+        Add(junk.Items, "Segnala come posta indesiderata", "\uE7BA", "mail.junk");
+        Add(junk.Items, "Non è posta indesiderata", "\uE73E", "mail.notJunk");
+        Add(junk.Items, "Blocca il mittente", "\uE8F8", "junk.blockSender");
+        Add(junk.Items, "Non bloccare mai il mittente", "", "junk.neverBlockSender");
+        Add(junk.Items, "Non bloccare mai il dominio del mittente", "", "junk.neverBlockDomain");
+        menu.Items.Add(junk);
         var pdf = new MenuFlyoutItem { Text = "Salva come PDF / stampa…", Icon = new FontIcon { Glyph = "\uE749" } };
         pdf.Click += async (_, _) => await SaveMessagePdf();
         menu.Items.Add(pdf);
