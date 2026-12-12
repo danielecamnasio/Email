@@ -104,7 +104,8 @@ public sealed partial class MainWindow
         panel.Children.Add(Note("Con «Avvia Email già nell'area di notifica» (in Area di notifica) parte senza aprire la finestra."));
         var open = new ComboBox { Header = "All'avvio apri", MinWidth = 280 };
         foreach (var (code, label) in new[] { ("firstInbox", "La Posta in arrivo del primo account"), ("allInboxes", "Tutta la Posta in arrivo"), ("last", "La cartella aperta l'ultima volta") }) { open.Items.Add(new ComboBoxItem { Content = label, Tag = code }); }
-        var current = _settings?["startIn"] is JsonValue chosen && chosen.TryGetValue<string>(out var code0) ? code0 : "firstInbox";
+        // Kept as {"open": "firstInbox" | "allInboxes" | "last" | "folder", …}.
+        var current = _settings?["startIn"] is JsonObject chosen ? chosen["open"]?.GetValue<string>() ?? "firstInbox" : "firstInbox";
         open.SelectedItem = open.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (string)i.Tag == current) ?? open.Items[0];
         open.SelectionChanged += async (_, _) => { if (open.SelectedItem is ComboBoxItem { Tag: string code }) { await Run("options.startIn", new JsonObject { ["open"] = code }); } };
         panel.Children.Add(open);

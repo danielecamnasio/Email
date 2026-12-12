@@ -95,7 +95,9 @@ public sealed partial class MainWindow
         panel.Children.Add(EngineSwitch("Mostra i numeri delle settimane nel mese", "weekNumbers", "calendar.weekNumbers"));
         panel.Children.Add(Heading("Orario di lavoro"));
         var work = _settings?["workTime"];
-        var workDays = (work?["days"]?.AsArray() ?? new JsonArray(0, 1, 2, 3, 4)).Select(d => d?.GetValue<int>() ?? -1).ToHashSet();
+        // Kept as bits (bit 0 Monday … bit 6 Sunday) and minutes from midnight.
+        var bits = work?["days"]?.GetValue<int>() ?? 0b11111;
+        var workDays = Enumerable.Range(0, 7).Where(i => (bits & (1 << i)) != 0).ToHashSet();
         var boxes = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         var checks = new List<CheckBox>();
         for (var i = 0; i < 7; i++)
@@ -105,9 +107,9 @@ public sealed partial class MainWindow
             boxes.Children.Add(cb);
         }
         panel.Children.Add(boxes);
-        TimeSpan Time(string? hhmm, int fallback) => TimeSpan.TryParseExact(hhmm ?? "", "hh\\:mm", CultureInfo.InvariantCulture, out var t) ? t : TimeSpan.FromHours(fallback);
-        var start = new TimePicker { Header = "Dalle", ClockIdentifier = "24HourClock", Time = Time(work?["start"]?.GetValue<string>(), 9) };
-        var end = new TimePicker { Header = "Alle", ClockIdentifier = "24HourClock", Time = Time(work?["end"]?.GetValue<string>(), 17) };
+        TimeSpan Time(JsonNode? minutes, int fallback) => TimeSpan.FromMinutes(minutes?.GetValue<int>() ?? fallback * 60);
+        var start = new TimePicker { Header = "Dalle", ClockIdentifier = "24HourClock", Time = Time(work?["start"], 8) };
+        var end = new TimePicker { Header = "Alle", ClockIdentifier = "24HourClock", Time = Time(work?["end"], 17) };
         var hours = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         hours.Children.Add(start);
         hours.Children.Add(end);
