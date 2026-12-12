@@ -150,6 +150,7 @@ public sealed partial class MainWindow : Window
             var accounts = state["accounts"]?.AsArray() ?? new JsonArray();
             _favorites = state["favorites"]?.DeepClone();
             _viewKind = state["view"]?["kind"]?.GetValue<string>() ?? "";
+            _calendarList = state["calendars"]?.AsArray().DeepClone().AsArray() ?? new JsonArray();
             _oauth = (state["oauth"]?.AsArray() ?? new JsonArray()).Select(x => x?.GetValue<string>() ?? "").ToHashSet();
             ShowFolders(accounts, state["view"]);
             _settings = state["settings"]?.DeepClone();

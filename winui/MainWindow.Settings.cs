@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         ("data", "\uE8A5", "File di dati", [("data", "File PST e OST")]),
         ("general", "\uE713", "Generale", [("look", "Aspetto"), ("notifications", "Notifiche"), ("tray", "Area di notifica"), ("security", "Sicurezza")]),
         ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("writing", "Scrittura"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
-        ("calendar", "\uE787", "Calendario", [("calendars", "Altri calendari")]),
+        ("calendar", "\uE787", "Calendario", [("calendarsList", "I miei calendari"), ("calendarOptions", "Opzioni"), ("calendars", "Altri calendari")]),
         ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
     ];
 
@@ -58,6 +58,8 @@ public sealed partial class MainWindow
         "oauth" => OAuthPage(),
         "favorites" => FavoritesPage(),
         "writing" => WritingPage(),
+        "calendarsList" => CalendarsListPage(),
+        "calendarOptions" => CalendarOptionsPage(),
         "notifications" => NotificationsPage(),
         "tray" => TrayPage(),
         "calendars" => CalendarsPage(),
@@ -368,6 +370,9 @@ public sealed partial class MainWindow
             dav.Click += (_, _) => AfterSettings(() => EditDav(a));
             var remove = new Button { Content = "Rimuovi" };
             remove.Click += (_, _) => AfterSettings(() => RemoveAccount(a));
+            var more = new Button { Content = "Indirizzi e altro…" };
+            more.Click += (_, _) => AfterSettings(() => AccountMore(a));
+            buttons.Children.Add(more);
             buttons.Children.Add(dav);
             buttons.Children.Add(remove);
             card.Children.Add(buttons);

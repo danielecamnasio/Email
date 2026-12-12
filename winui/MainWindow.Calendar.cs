@@ -16,7 +16,7 @@ public sealed partial class MainWindow
     /// <summary>One event as the calendar draws it.</summary>
     private sealed record CalEvent(
         string Uid, string Account, string Title, DateTime Start, DateTime End, bool AllDay, string Location, string Notes,
-        bool Recurring, long Occurrence, string Calendar, string? Organizer, string? Answer, JsonArray Guests);
+        bool Recurring, long Occurrence, string Calendar, string? Organizer, string? Answer, JsonArray Guests, string CalendarId = "");
 
     private DateTime _calDay = DateTime.Today;
     private string _calMode = "month";
@@ -59,6 +59,11 @@ public sealed partial class MainWindow
                     new RibbonItem("Mese", "\uE787", Mode("month")),
                 }),
                 ("Altri calendari", new[] { new RibbonItem("", "", Custom: RibbonMenu("Apri calendario", "\uE8F4", menu, "Il calendario di un'altra persona o uno su Internet")) }),
+                ("Trova", new[]
+                {
+                    new RibbonItem("Prossimo orario libero", "\uE916", NextFree, Tip: "Il primo orario libero di un'ora dal giorno mostrato"),
+                    new RibbonItem("", "", Custom: CalendarSearchBox()),
+                }),
                 ("Promemoria", new[] { new RibbonItem("Promemoria", "\uEA8F", ShowReminders, Tip: "I promemoria di adesso: posticipali o ignorali") }),
                 ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintCalendar, Tip: "Salva i giorni mostrati in PDF") }),
             }),
@@ -82,7 +87,15 @@ public sealed partial class MainWindow
         _ => _calDay.AddDays(7 * by),
     };
 
-    private static DateTime WeekStart(DateTime d) => d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7));
+    /// <summary>The day a week starts on, as Settings › Calendario says (0 Monday … 6 Sunday).</summary>
+    private DateTime WeekStart(DateTime d)
+    {
+        var first = _settings?["firstDay"]?.GetValue<int>() ?? 0;
+        return d.Date.AddDays(-((((int)d.DayOfWeek + 6) % 7 - first + 7) % 7));
+    }
+
+    /// <summary>The work week: Monday to Friday whatever day weeks start on.</summary>
+    private static DateTime Monday(DateTime d) => d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7));
 
     /// <summary>The days the view shows: first and the one after the last.</summary>
     private (DateTime From, DateTime To) CalRange()
@@ -90,7 +103,7 @@ public sealed partial class MainWindow
         switch (_calMode)
         {
             case "day": return (_calDay.Date, _calDay.Date.AddDays(1));
-            case "workWeek": return (WeekStart(_calDay), WeekStart(_calDay).AddDays(5));
+            case "workWeek": return (Monday(_calDay), Monday(_calDay).AddDays(5));
             case "week": return (WeekStart(_calDay), WeekStart(_calDay).AddDays(7));
             default:
                 var first = WeekStart(new DateTime(_calDay.Year, _calDay.Month, 1));
@@ -115,7 +128,8 @@ public sealed partial class MainWindow
                 ["from"] = from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["to"] = to.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             });
-            _events = (r?["events"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().Select(ToEvent).ToList();
+            // The calendars hidden in Settings › Calendario aren't drawn.
+            _events = (r?["events"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().Select(ToEvent).Where(e => CalendarShown(e.Account, e.CalendarId)).ToList();
         }
         catch (EngineException e)
         {
@@ -136,7 +150,8 @@ public sealed partial class MainWindow
             e["location"]?.GetValue<string>() ?? "", e["notes"]?.GetValue<string>() ?? "",
             e["recurring"]?.GetValue<bool>() ?? false, e["occurrence"]?.GetValue<long>() ?? 0,
             e["calendar"]?.GetValue<string>() ?? "", e["organizer"]?.GetValue<string>(), e["yourAnswer"]?.GetValue<string>(),
-            e["guests"]?.AsArray().DeepClone().AsArray() ?? new JsonArray());
+            e["guests"]?.AsArray().DeepClone().AsArray() ?? new JsonArray(),
+            e["calendarId"]?.GetValue<string>() ?? "");
     }
 
     private IEnumerable<CalEvent> On(DateTime day) =>
@@ -146,6 +161,10 @@ public sealed partial class MainWindow
     private Brush EventBrush(CalEvent e)
     {
         // An invitation not yet answered is drawn lighter, as a question.
+        if (CalendarColor(e.Account, e.CalendarId) is { } chosen)
+        {
+            return new SolidColorBrush(e.Answer == "NEEDS-ACTION" ? Microsoft.UI.ColorHelper.FromArgb(150, chosen.R, chosen.G, chosen.B) : chosen);
+        }
         var accent = (Brush)Application.Current.Resources[e.Answer == "NEEDS-ACTION" ? "AccentFillColorTertiaryBrush" : "AccentFillColorDefaultBrush"];
         return accent;
     }
@@ -211,7 +230,18 @@ public sealed partial class MainWindow
                 };
                 ToolTipService.SetToolTip(number, "Apri il giorno");
                 number.Click += async (_, _) => { _calDay = day; _calMode = "day"; await LoadCalendar(); };
-                stack.Children.Add(number);
+                // The week's number beside its first day, when asked for.
+                if (c == 0 && SettingOn("weekNumbers"))
+                {
+                    var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+                    head.Children.Add(number);
+                    head.Children.Add(new TextBlock { Text = "sett. " + ISOWeek.GetWeekOfYear(day).ToString(It), Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center });
+                    stack.Children.Add(head);
+                }
+                else
+                {
+                    stack.Children.Add(number);
+                }
                 var on = On(day).ToList();
                 foreach (var e in on.Take(3)) { stack.Children.Add(Chip(e, true)); }
                 if (on.Count > 3)
@@ -438,6 +468,7 @@ public sealed partial class MainWindow
                     answers.Children.Add(b);
                 }
                 form.Children.Add(answers);
+                form.Children.Add(InviteMore(e.Uid, e.Account, e.Start, e.End));
             }
         }
         var dialog = new ContentDialog
@@ -557,5 +588,12 @@ public sealed partial class MainWindow
             ["path"] = path,
         });
         await OpenFile(path);
+    }
+
+    private AutoSuggestBox CalendarSearchBox()
+    {
+        var box = new AutoSuggestBox { PlaceholderText = "Cerca negli eventi", QueryIcon = new SymbolIcon(Symbol.Find), Width = 220, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+        box.QuerySubmitted += async (_, a) => await SearchCalendar(a.QueryText);
+        return box;
     }
 }
