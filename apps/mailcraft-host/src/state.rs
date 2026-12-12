@@ -68,24 +68,8 @@ pub(crate) fn snapshot(s: &mut Session) -> Value {
         }),
         "oauth": s.oauth_available,
         // How the list is shown, for the ribbon's View tab to tick what's chosen.
-        "settings": {
-            "filter": s.filter,
-            "arrange": s.prefs.arrange,
-            "reverse": s.prefs.reverse_sort,
-            "focused": s.prefs.focused_inbox,
-            "focusOther": s.focus_other,
-            "classicRibbon": s.prefs.classic_ribbon,
-            "conversations": s.prefs.conversations,
-            "groups": s.prefs.groups,
-            "compact": s.prefs.compact,
-            "preview": s.prefs.show_preview,
-            "notify": s.prefs.notify,
-            "notifyOther": s.prefs.notify_other,
-            "notifySound": s.prefs.notify_sound,
-            "closeToTray": s.prefs.close_to_tray,
-            "startInTray": s.prefs.start_in_tray,
-            "trayUnread": s.prefs.tray_unread,
-        },
+        "settings": settings(s),
+        "calendars": calendars(s),
         "categories": s.prefs.categories.iter().map(|c| json!({"name": c.name, "label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
     })
 }
@@ -178,4 +162,71 @@ fn translate_error(v: Option<&mut Value>) {
         let it = italiano::error(e);
         v["error"] = Value::String(it);
     }
+}
+
+/// The options the window shows and changes, in two parts (one json! of them all runs past
+/// the macro's recursion limit).
+fn settings(s: &Session) -> Value {
+    let mut first = json!({
+            "filter": s.filter,
+            "arrange": s.prefs.arrange,
+            "reverse": s.prefs.reverse_sort,
+            "focused": s.prefs.focused_inbox,
+            "focusOther": s.focus_other,
+            "classicRibbon": s.prefs.classic_ribbon,
+            "conversations": s.prefs.conversations,
+            "groups": s.prefs.groups,
+            "compact": s.prefs.compact,
+            "preview": s.prefs.show_preview,
+            "notify": s.prefs.notify,
+            "notifyOther": s.prefs.notify_other,
+            "notifySound": s.prefs.notify_sound,
+            "closeToTray": s.prefs.close_to_tray,
+            "startInTray": s.prefs.start_in_tray,
+            "trayUnread": s.prefs.tray_unread,
+    });
+    let second = json!({
+            "composeHtml": s.prefs.compose_html,
+            "composeFont": s.prefs.compose_font,
+            "composeSize": s.prefs.compose_size,
+            "attachmentReminder": s.prefs.attachment_reminder,
+            "ctrlEnter": s.prefs.ctrl_enter,
+            "undoSend": s.prefs.undo_send_secs,
+            "saveDrafts": s.prefs.save_drafts_minutes,
+            "startIn": s.prefs.start_in,
+            "workOffline": s.prefs.work_offline,
+            "firstDay": s.prefs.first_day,
+            "workTime": s.prefs.work_time,
+            "weekNumbers": s.prefs.calendar_week_numbers,
+            "sideBySide": s.prefs.calendars_side_by_side,
+            "folderDensity": s.prefs.folder_density,
+            "striped": s.prefs.striped_list,
+            "textSize": s.prefs.text_size,
+    });
+    if let (Value::Object(a), Value::Object(b)) = (&mut first, second) {
+        a.extend(b);
+    }
+    first
+}
+
+/// Every account's calendars: their name, the colour chosen for one (0 to 7, red, orange,
+/// green, blue, purple, yellow, teal, pink) and whether it's shown.
+fn calendars(s: &Session) -> Vec<Value> {
+    let mut out = Vec::new();
+    let mut accounts: Vec<&String> = s.pim.keys().collect();
+    accounts.sort();
+    for account in accounts {
+        let Some(p) = s.pim.get(account) else { continue };
+        for c in &p.calendars {
+            out.push(json!({
+                "account": account,
+                "id": c.id,
+                "name": c.name,
+                "color": p.chosen_colors.get(&c.id),
+                "readOnly": c.read_only,
+                "shown": !s.prefs.hidden_calendars.contains(&format!("{account}/{}", c.id)),
+            }));
+        }
+    }
+    out
 }
