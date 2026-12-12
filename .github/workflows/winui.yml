@@ -1,4 +1,5 @@
-# The WinUI 3 app (winui/): the Rust engine (mailcraft-host) and the window, built on Windows
+# The WinUI 3 app (winui/): the Rust engines (mailcraft-host for mail, docs-host for documents)
+# and the window, built on Windows
 # and handed out as a zip that runs from its folder (Email.exe), for x64.
 name: WinUI app
 
@@ -8,6 +9,7 @@ on:
     paths:
       - "winui/**"
       - "apps/mailcraft-host/**"
+      - "apps/docs-host/**"
       - "crates/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -16,6 +18,7 @@ on:
     paths:
       - "winui/**"
       - "apps/mailcraft-host/**"
+      - "apps/docs-host/**"
       - ".github/workflows/winui.yml"
   workflow_dispatch:
 
@@ -43,12 +46,24 @@ jobs:
           shared-key: winui-host
           # Kept when a later step fails, so the next try doesn't build the engine from nothing.
           cache-on-failure: true
+          # The documents engine is a workspace of its own, with its own target folder.
+          workspaces: |
+            . -> target
+            apps/docs-host -> target
 
       - name: Test the engine's host
         run: cargo test --release -p mailcraft-host
 
       - name: Build the engine's host
         run: cargo build --release -p mailcraft-host
+
+      - name: Test the documents engine
+        working-directory: apps/docs-host
+        run: cargo test --release
+
+      - name: Build the documents engine
+        working-directory: apps/docs-host
+        run: cargo build --release
 
       - name: .NET
         uses: actions/setup-dotnet@v4
@@ -71,6 +86,7 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item target/release/mailcraft-host.exe out/Email/ -Force
+          Copy-Item apps/docs-host/target/release/docs-host.exe out/Email/ -Force
           if (-not (Test-Path out/Email/Email.exe)) { throw "Email.exe wasn't built" }
           # Without the app's resources (its compiled XAML) the window can't load: never ship that.
           $pri = Get-ChildItem out/Email -Filter *.pri | Where-Object { $_.Name -notlike "Microsoft.*" }

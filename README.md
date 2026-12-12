@@ -174,11 +174,12 @@ Servono, su Windows, [Rust](https://rustup.rs) (stabile), il
 Build Tools) con il carico di lavoro per lo sviluppo di app Windows.
 
 ```powershell
-# 1. Il motore
+# 1. I motori: la posta, e i documenti (un progetto Rust a parte, il motore di WordCraft)
 cargo build --release -p mailcraft-host
+cargo build --release --manifest-path apps\docs-host\Cargo.toml
 
 # 2. L'interfaccia, con l'MSBuild di Visual Studio (crea anche le risorse dell'app, resources.pri);
-#    prende il motore da target\release e lo mette accanto a Email.exe
+#    prende i motori da target\release e apps\docs-host\target\release e li mette accanto a Email.exe
 msbuild winui\Email.WinUI.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:PublishDir=out\Email\
 
 # 3. Avvio
@@ -196,6 +197,7 @@ Le icone si rifanno dagli SVG in `winui/Assets/` con `python3 winui/Assets/icone
 |---|---|---|---|
 | Interfaccia | `winui/` | C#, XAML (WinUI 3) | Finestra, riquadri, comandi, finestre di dialogo |
 | Ponte | `apps/mailcraft-host/` | Rust | Tiene aperto il motore, conserva le password e dialoga con l'interfaccia |
+| Documenti | `apps/docs-host/` | Rust | Il motore di [WordCraft](https://github.com/storytold/wordcraft): apre e salva .docx e .odt, impagina e disegna le pagine (prima prova) |
 | Motore | `crates/` | Rust | Account, sincronizzazione IMAP/SMTP/JMAP/Exchange, cache, ricerca, sicurezza |
 
 L'interfaccia avvia il ponte come processo separato e gli parla in JSON, un oggetto per riga,
