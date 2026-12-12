@@ -135,15 +135,15 @@
                     <Grid RowSpacing="2" Padding="4,0,4,0">
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
-                            <Button Style="{StaticResource RibbonBig}" Tag="mail.delete" Click="Command_Click" ToolTipService.ToolTip="Elimina (Canc)">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE74D;" FontSize="24" /><TextBlock Text="Elimina" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.delete" Click="Command_Click" ToolTipService.ToolTip="Elimina (Canc)" AutomationProperties.Name="Elimina" MinWidth="44">
+                                <FontIcon Glyph="&#xE74D;" FontSize="24" />
                             </Button>
-                            <Button Style="{StaticResource RibbonBig}" Tag="mail.archive" Click="Command_Click" ToolTipService.ToolTip="Archivia">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7B8;" FontSize="24" /><TextBlock Text="Archivia" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.archive" Click="Command_Click" ToolTipService.ToolTip="Archivia" AutomationProperties.Name="Archivia" MinWidth="44">
+                                <FontIcon Glyph="&#xE7B8;" FontSize="24" Foreground="#0F7B6C" />
                             </Button>
                             <StackPanel VerticalAlignment="Center">
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.ignore" Click="Command_Click" ToolTipService.ToolTip="Ignora la conversazione: i messaggi nuovi vanno negli elementi eliminati">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8D8;" FontSize="16" /><TextBlock Text="Ignora" VerticalAlignment="Center" /></StackPanel>
+                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.ignore" Click="Command_Click" AutomationProperties.Name="Ignora" ToolTipService.ToolTip="Ignora la conversazione: i messaggi nuovi vanno negli elementi eliminati">
+                                    <FontIcon Glyph="&#xE8D8;" FontSize="16" />
                                 </Button>
                             </StackPanel>
                         </StackPanel>
@@ -154,10 +154,10 @@
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Posta indesiderata: segnala, blocca o fidati di un mittente">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7BA;" FontSize="24" /><TextBlock Text="Indesiderata" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7BA;" FontSize="24" Foreground="#E3463C" /><TextBlock Text="Indesiderata" Style="{StaticResource RibbonLabel}" /></StackPanel>
                                 <DropDownButton.Flyout>
                                     <MenuFlyout>
-                                        <MenuFlyoutItem Text="Segnala come posta indesiderata" Tag="mail.junk" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7BA;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                        <MenuFlyoutItem Text="Segnala come posta indesiderata" Tag="mail.junk" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE7BA;" Foreground="#E3463C" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                                         <MenuFlyoutItem Text="Non è posta indesiderata" Tag="mail.notJunk" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE73E;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
                                         <MenuFlyoutSeparator />
                                         <MenuFlyoutItem Text="Blocca il mittente" Tag="junk.blockSender" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8F8;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
@@ -194,7 +194,7 @@
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <DropDownButton x:Name="MoveButton" Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Sposta in un'altra cartella">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8DE;" FontSize="24" /><TextBlock Text="Sposta in" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8DE;" FontSize="24" Foreground="#D9A21B" /><TextBlock Text="Sposta in" Style="{StaticResource RibbonLabel}" /></StackPanel>
                                 <DropDownButton.Flyout>
                                     <MenuFlyout x:Name="MoveMenu" Opening="MoveMenu_Opening" Placement="Bottom" />
                                 </DropDownButton.Flyout>
@@ -210,15 +210,17 @@
                                 <Button Style="{StaticResource RibbonSmall}" Tag="mail.toggleRead" Click="Command_Click" ToolTipService.ToolTip="Letto / non letto (Ctrl+Q)">
                                     <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8C3;" FontSize="16" /><TextBlock Text="Letto / non letto" VerticalAlignment="Center" /></StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.flag" Click="Command_Click" ToolTipService.ToolTip="Contrassegna">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7C1;" FontSize="16" /><TextBlock Text="Contrassegna" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.pin" Click="Command_Click" ToolTipService.ToolTip="Fissa in cima all'elenco, o sblocca">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE718;" FontSize="16" /><TextBlock Text="Fissa in alto" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
+                                <StackPanel Orientation="Horizontal" Spacing="2">
+                                    <Button Style="{StaticResource RibbonSmall}" Tag="mail.flag" Click="Command_Click" ToolTipService.ToolTip="Contrassegna" AutomationProperties.Name="Contrassegna">
+                                        <FontIcon Glyph="&#xE7C1;" FontSize="16" Foreground="#E3463C" />
+                                    </Button>
+                                    <Button Style="{StaticResource RibbonSmall}" Tag="mail.pin" Click="Command_Click" ToolTipService.ToolTip="Fissa in cima all'elenco, o sblocca" AutomationProperties.Name="Fissa in alto">
+                                        <FontIcon Glyph="&#xE718;" FontSize="16" Foreground="#2F86F2" />
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
                             <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Assegna una categoria">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8EC;" FontSize="24" /><TextBlock Text="Categorizza" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8EC;" FontSize="24" Foreground="#8764B8" /><TextBlock Text="Categorizza" Style="{StaticResource RibbonLabel}" /></StackPanel>
                                 <DropDownButton.Flyout><MenuFlyout x:Name="CategorizeMenu" Opening="CategorizeMenu_Opening" Placement="Bottom" /></DropDownButton.Flyout>
                             </DropDownButton>
                             <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Nascondi il messaggio fino a…">

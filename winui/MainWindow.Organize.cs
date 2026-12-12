@@ -409,6 +409,10 @@ public sealed partial class MainWindow
                                 case StackPanel stack:
                                     stack.Orientation = classic ? Orientation.Vertical : Orientation.Horizontal;
                                     break;
+                                // A button with its icon alone (Elimina, Archivia): smaller in the compact ribbon.
+                                case ButtonBase { Content: FontIcon alone }:
+                                    alone.FontSize = classic ? 24 : 16;
+                                    break;
                                 case ButtonBase { Content: StackPanel face } button:
                                     face.Orientation = classic ? Orientation.Vertical : Orientation.Horizontal;
                                     face.Spacing = classic ? 4 : 8;
