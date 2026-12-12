@@ -129,6 +129,7 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
 | Tiscali Mail (`tiscali.it`) | Posta riconosciuta subito (`imap.tiscali.it`, `smtp.tiscali.it`); calendario e contatti non offerti ad altre app |
 | Virgilio Mail (`virgilio.it`) | Posta riconosciuta subito (`in.virgilio.it`, `out.virgilio.it`); con Password Sicura serve una password per le app |
 | TIM Mail (`tim.it`, `alice.it`, `tin.it`) | Posta riconosciuta subito, con STARTTLS sulle porte 143 e 587; TIM accetta le app di posta solo per le caselle collegate a una linea TIM |
+| GMX (`gmx.com`, `gmx.net`, `gmx.de`, `gmx.at`, `gmx.ch` e altri) | Posta riconosciuta subito (`imap.gmx.com` o `imap.gmx.net`); va prima attivato l'accesso IMAP nelle impostazioni di GMX |
 | Aruba, Tiscali, domini propri e altri IMAP | Con la password dell'account; server cercati in rete |
 | Outlook.com, Hotmail, Microsoft 365 | Serve l'accesso con Microsoft (OAuth): non ancora disponibile in questa build, perché richiede un'app registrata presso Microsoft |
 

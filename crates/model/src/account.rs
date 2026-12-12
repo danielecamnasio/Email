@@ -479,6 +479,13 @@ const TISCALI: [&str; 1] = ["tiscali.it"];
 /// app password when Password Sicura is on).
 const VIRGILIO: [&str; 1] = ["virgilio.it"];
 
+/// GMX's international domains: IMAP at `imap.gmx.com` and SMTP at `mail.gmx.com`, over TLS
+/// (993 and 465). IMAP access has to be turned on in GMX's own settings first.
+const GMX_COM: [&str; 5] = ["gmx.com", "gmx.us", "gmx.co.uk", "gmx.fr", "gmx.es"];
+
+/// GMX's German-speaking domains: the same service at `imap.gmx.net` and `mail.gmx.net`.
+const GMX_NET: [&str; 4] = ["gmx.net", "gmx.de", "gmx.at", "gmx.ch"];
+
 /// TIM Mail's domains, each with servers of its own, all with STARTTLS on 143 and 587 (TIM has
 /// no TLS ports): `imap.tim.it` and `smtp.tim.it`, `in.alice.it` and `out.alice.it`,
 /// `imaps.tin.it` and `smtps.tin.it`. TIM lets a mail app in only for a box tied to a TIM line.
@@ -505,7 +512,7 @@ fn known_dav(domain: &str, email: &str) -> Option<DavSettings> {
 
 impl AccountConfig {
     /// The settings of a mail service known here, for an address at one of its domains: found at
-    /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail, iCloud Mail, Infomaniak, Tiscali, Virgilio, TIM). `None` for any
+    /// once, with no lookup on the network (Gmail, Libero Mail, Yahoo Mail, iCloud Mail, Infomaniak, Tiscali, Virgilio, TIM, GMX). `None` for any
     /// other address, whose servers are discovered.
     pub fn known(email: &str) -> Option<(AccountConfig, &'static str)> {
         let domain = lookalike::domain_of(email.trim());
@@ -525,6 +532,8 @@ impl AccountConfig {
             "Virgilio Mail"
         } else if TIM.contains(&domain.as_str()) {
             "TIM Mail"
+        } else if GMX_COM.contains(&domain.as_str()) || GMX_NET.contains(&domain.as_str()) {
+            "GMX"
         } else {
             return None;
         };
@@ -548,6 +557,8 @@ impl AccountConfig {
             d if INFOMANIAK.contains(&d) => ("mail.infomaniak.com".to_string(), "mail.infomaniak.com".to_string()),
             d if TISCALI.contains(&d) => ("imap.tiscali.it".to_string(), "smtp.tiscali.it".to_string()),
             d if VIRGILIO.contains(&d) => ("in.virgilio.it".to_string(), "out.virgilio.it".to_string()),
+            d if GMX_COM.contains(&d) => ("imap.gmx.com".to_string(), "mail.gmx.com".to_string()),
+            d if GMX_NET.contains(&d) => ("imap.gmx.net".to_string(), "mail.gmx.net".to_string()),
             "tim.it" => ("imap.tim.it".to_string(), "smtp.tim.it".to_string()),
             "alice.it" => ("in.alice.it".to_string(), "out.alice.it".to_string()),
             "tin.it" => ("imaps.tin.it".to_string(), "smtps.tin.it".to_string()),
@@ -756,6 +767,8 @@ mod tests {
             ("anna@virgilio.it", "Virgilio Mail", ("in.virgilio.it", 993, Security::Tls), ("out.virgilio.it", 465, Security::Tls)),
             ("anna@tim.it", "TIM Mail", ("imap.tim.it", 143, Security::StartTls), ("smtp.tim.it", 587, Security::StartTls)),
             ("anna@alice.it", "TIM Mail", ("in.alice.it", 143, Security::StartTls), ("out.alice.it", 587, Security::StartTls)),
+            ("anna@gmx.com", "GMX", ("imap.gmx.com", 993, Security::Tls), ("mail.gmx.com", 465, Security::Tls)),
+            ("anna@gmx.de", "GMX", ("imap.gmx.net", 993, Security::Tls), ("mail.gmx.net", 465, Security::Tls)),
             ("anna@tin.it", "TIM Mail", ("imaps.tin.it", 143, Security::StartTls), ("smtps.tin.it", 587, Security::StartTls)),
         ] {
             let (a, source) = AccountConfig::known(email).unwrap_or_else(|| panic!("{email} not known"));

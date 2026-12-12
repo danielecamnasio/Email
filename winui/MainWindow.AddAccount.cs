@@ -35,6 +35,8 @@ public sealed partial class MainWindow
             "Usa la password con cui entri in Virgilio Mail. Se hai attivato Password Sicura, crea una password per le app e usa quella.", null, "Virgilio non li offre ad altre app"),
         new("tim", "TIM Mail", "Configurazione automatica", "#2E6FD8", "#163E8C", "\uE715", ["tim.it", "alice.it", "tin.it"],
             "Usa la password di TIM Mail. TIM permette alle app di posta solo le caselle collegate a una linea TIM attiva, fissa o mobile.", null, "TIM non li offre ad altre app"),
+        new("gmx", "GMX", "Attiva prima IMAP su GMX", "#3B6FD9", "#1C3F99", "\uE715", ["gmx.com", "gmx.us", "gmx.co.uk", "gmx.fr", "gmx.es", "gmx.net", "gmx.de", "gmx.at", "gmx.ch"],
+            "Prima di aggiungere l'account, attiva l'accesso POP3/IMAP nelle impostazioni di GMX (è spento all'inizio). Se usi la verifica in due passaggi, serve una password per le app.", "https://support.gmx.com/pop-imap/toggle.html", "Non impostati da soli per GMX"),
         new("other", "Altro account", "IMAP / SMTP manuale", "#6B6B6B", "#3D3D3D", "@", [],
             "La password viene salvata nel Gestore credenziali di Windows, mai nei file dell'app.", null, "Cercati dall'indirizzo, se il provider li offre"),
     ];
@@ -292,7 +294,7 @@ public sealed partial class MainWindow
         var help = new InfoBar { IsOpen = true, IsClosable = false, Severity = InfoBarSeverity.Informational, Message = p.Help };
         if (p.HelpLink is { } link)
         {
-            var go = new HyperlinkButton { Content = p.Id == "infomaniak" ? "Apri config.infomaniak.com" : "Crea la password per le app" };
+            var go = new HyperlinkButton { Content = p.Id switch { "infomaniak" => "Apri config.infomaniak.com", "gmx" => "Come attivare IMAP su GMX", _ => "Crea la password per le app" } };
             go.Click += async (_, _) => await Windows.System.Launcher.LaunchUriAsync(new Uri(link));
             help.ActionButton = go;
         }
