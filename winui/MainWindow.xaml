@@ -596,16 +596,16 @@
                         </Button>
                     </StackPanel>
                     <StackPanel Grid.Row="1" Spacing="6">
-                        <TextBox x:Name="ComposeTo" Header="A" TextChanged="Compose_Changed" />
+                        <TextBox x:Name="ComposeTo" Language="it-IT" Header="A" TextChanged="Compose_Changed" />
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ComposeCc" Header="Cc" TextChanged="Compose_Changed" />
+                            <TextBox x:Name="ComposeCc" Language="it-IT" Header="Cc" TextChanged="Compose_Changed" />
                             <HyperlinkButton x:Name="ShowBcc" Grid.Column="1" Content="Ccn" VerticalAlignment="Bottom" Click="ShowBcc_Click" />
                         </Grid>
-                        <TextBox x:Name="ComposeBcc" Header="Ccn" Visibility="Collapsed" TextChanged="Compose_Changed" />
+                        <TextBox x:Name="ComposeBcc" Language="it-IT" Header="Ccn" Visibility="Collapsed" TextChanged="Compose_Changed" />
                         <TextBox x:Name="ComposeSubject" Header="Oggetto" TextChanged="Compose_Changed" />
                     </StackPanel>
                     <ItemsRepeater x:Name="ComposeAttachments" Grid.Row="2">
@@ -629,8 +629,17 @@
                             </DataTemplate>
                         </ItemsRepeater.ItemTemplate>
                     </ItemsRepeater>
-                    <TextBox x:Name="ComposeBody" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" IsSpellCheckEnabled="True"
-                             ScrollViewer.VerticalScrollBarVisibility="Auto" TextChanged="Compose_Changed" KeyDown="ComposeBody_KeyDown" />
+                    <Grid Grid.Row="3" RowSpacing="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <!-- The message's look: filled in code (MainWindow.Writing.cs). -->
+                        <StackPanel x:Name="FormatBar" Orientation="Horizontal" Spacing="2" />
+                        <RichEditBox x:Name="ComposeBody" Grid.Row="1" IsSpellCheckEnabled="True" Language="it-IT" TextWrapping="Wrap"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto" TextChanged="ComposeBody_TextChanged"
+                                     PreviewKeyDown="ComposeBody_KeyDown" />
+                    </Grid>
                     <TextBlock x:Name="ComposeInfo" Grid.Row="4" Style="{StaticResource CaptionTextBlockStyle}"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </Grid>

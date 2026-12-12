@@ -57,6 +57,7 @@ public sealed partial class MainWindow : Window
         AddShortcuts();
         BuildRail();
         BuildSplitters();
+        BuildFormatBar();
         // The theme chosen in Settings (Windows' own unless one was).
         if (Content is FrameworkElement root) { root.RequestedTheme = Views.Interfaccia.Load().ElementTheme; }
         ReadAttachments.ItemsSource = Attachments;
@@ -488,7 +489,7 @@ public sealed partial class MainWindow : Window
             ComposeCc.Text = c["cc"]?.GetValue<string>() ?? "";
             ComposeBcc.Text = c["bcc"]?.GetValue<string>() ?? "";
             ComposeSubject.Text = c["subject"]?.GetValue<string>() ?? "";
-            ComposeBody.Text = c["body"]?.GetValue<string>() ?? "";
+            SetBodyText(c["body"]?.GetValue<string>() ?? "");
             var bcc = (c["showBcc"]?.GetValue<bool>() ?? false) || ComposeBcc.Text.Length > 0;
             ComposeBcc.Visibility = bcc ? Visibility.Visible : Visibility.Collapsed;
             ShowBcc.Visibility = bcc ? Visibility.Collapsed : Visibility.Visible;
@@ -496,7 +497,7 @@ public sealed partial class MainWindow : Window
             ShowPanes();
             // A reply starts in its text; a new message in To.
             (c["mode"] is null ? ComposeTo : ComposeBody).Focus(FocusState.Programmatic);
-            if (c["mode"] is not null) { ComposeBody.SelectionStart = 0; }
+            if (c["mode"] is not null) { ComposeBody.Document.Selection.SetRange(0, 0); }
         }
         ComposeFiles.Clear();
         foreach (var a in c["attachments"]?.AsArray() ?? new JsonArray())
@@ -535,10 +536,11 @@ public sealed partial class MainWindow : Window
         if (_host is null || _composeId is null) { return; }
         try
         {
+            var body = BodyMarkup(out var marks);
             await _host.Run("compose.update", new JsonObject
             {
                 ["to"] = ComposeTo.Text, ["cc"] = ComposeCc.Text, ["bcc"] = ComposeBcc.Text,
-                ["subject"] = ComposeSubject.Text, ["body"] = ComposeBody.Text,
+                ["subject"] = ComposeSubject.Text, ["body"] = body, ["marks"] = marks,
             });
         }
         catch (EngineException e)
