@@ -10,9 +10,9 @@ namespace Email;
 /// day's all-day row. The engine moves them (event.move); a series' occurrence moves alone.</summary>
 public sealed partial class MainWindow
 {
-    private CalEvent? _dragged;
+    private CalEvent? _draggedEvent;
     /// <summary>How far down the event it was taken, so it lands where it was held.</summary>
-    private double _draggedGrab;
+    private double _draggedEventGrab;
 
     private void Draggable(Button b, CalEvent e)
     {
@@ -20,12 +20,12 @@ public sealed partial class MainWindow
         b.CanDrag = true;
         b.DragStarting += (_, args) =>
         {
-            _dragged = e;
-            _draggedGrab = Math.Max(0, args.GetPosition(b).Y);
+            _draggedEvent = e;
+            _draggedEventGrab = Math.Max(0, args.GetPosition(b).Y);
             args.Data.SetText(e.Title);
             args.Data.RequestedOperation = DataPackageOperation.Move;
         };
-        b.DropCompleted += (_, _) => _dragged = null;
+        b.DropCompleted += (_, _) => _draggedEvent = null;
     }
 
     private void Accept(UIElement target)
@@ -33,7 +33,7 @@ public sealed partial class MainWindow
         target.AllowDrop = true;
         target.DragOver += (_, args) =>
         {
-            if (_dragged is null) { return; }
+            if (_draggedEvent is null) { return; }
             args.AcceptedOperation = DataPackageOperation.Move;
             args.DragUIOverride.Caption = "Sposta";
             args.DragUIOverride.IsGlyphVisible = false;
@@ -46,8 +46,8 @@ public sealed partial class MainWindow
         Accept(target);
         target.Drop += async (_, _) =>
         {
-            if (_dragged is not { } e) { return; }
-            _dragged = null;
+            if (_draggedEvent is not { } e) { return; }
+            _draggedEvent = null;
             await MoveEvent(e, (long)(day.Date - e.Start.Date).TotalSeconds);
         };
     }
@@ -58,14 +58,14 @@ public sealed partial class MainWindow
         Accept(target);
         target.Drop += async (_, args) =>
         {
-            if (_dragged is not { } e) { return; }
-            _dragged = null;
+            if (_draggedEvent is not { } e) { return; }
+            _draggedEvent = null;
             if (e.AllDay)
             {
                 await MoveEvent(e, (long)(day.Date - e.Start.Date).TotalSeconds);
                 return;
             }
-            var y = args.GetPosition(target).Y - _draggedGrab;
+            var y = args.GetPosition(target).Y - _draggedEventGrab;
             var minutes = Math.Clamp(Math.Round(y / HourHeight * 4) * 15, 0, (24 * 60) - 15);
             var start = day.Date.AddMinutes(minutes);
             await MoveEvent(e, (long)(start - e.Start).TotalSeconds);
