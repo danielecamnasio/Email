@@ -329,8 +329,12 @@ public sealed partial class MainWindow
                 Say("Il nuovo colore di accento si vedrà alla prossima apertura di Email.", false);
             }
         };
+        // Off for now: each app takes the colour of its icon. Kept, greyed, to come back.
+        accent.IsEnabled = Interfaccia.AccentChoiceOn;
         panel.Children.Add(accent);
-        panel.Children.Add(Note("Il colore di accento si applica alla prossima apertura dell'app."));
+        panel.Children.Add(Note(Interfaccia.AccentChoiceOn
+            ? "Il colore di accento si applica alla prossima apertura dell'app."
+            : "Per ora ogni app usa il colore della sua icona: Email il giallo, Calendario il rosso, Persone il blu, Note il verde."));
 
         panel.Children.Add(Heading("Barra multifunzione"));
         panel.Children.Add(EngineSwitch("Barra estesa (pulsanti grandi con i nomi dei gruppi)", "classicRibbon", "view.classicRibbon"));

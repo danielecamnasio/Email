@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Email.Views;
 
 namespace Email;
 
@@ -8,15 +9,17 @@ namespace Email;
 /// was (ribbon, folders, list, reading pane); the others are drawn in <see cref="ModuleHost"/>.</summary>
 public sealed partial class MainWindow
 {
-    private static readonly (string Id, string Glyph, string Label, string? Picture)[] Modules =
+    /// <summary>The rail's apps in their first order, each with its accent: the dominant colour of
+    /// its icon.</summary>
+    private static readonly (string Id, string Glyph, string Label, string? Picture, string Accent)[] Modules =
     [
-        ("mail", "\uE715", "Posta", "MailRail.png"),
-        ("people", "\uE716", "Persone", "PeopleRail.png"),
-        ("calendar", "\uE787", "Calendario", "CalendarRail.png"),
-        ("tasks", "\uE9D5", "Attività", "TasksRail.png"),
+        ("mail", "\uE715", "Email", "MailRail.png", "#D08A00"),
+        ("calendar", "\uE787", "Calendario", "CalendarRail.png", "#B0174A"),
+        ("people", "\uE716", "Persone", "PeopleRail.png", "#1A4FC4"),
+        ("tasks", "\uE9D5", "Note", "TasksRail.png", "#0B7A55"),
+        ("drive", "\uE753", "Drive", "DriveRail.png", "#7438DC"),
         // Still to come: in the rail, opening nothing yet.
-        ("documents", "\uE8A5", "Documenti (presto)", "DocumentsRail.png"),
-        ("drive", "\uE753", "Drive", "DriveRail.png"),
+        ("documents", "\uE8A5", "Documenti (presto)", "DocumentsRail.png", "#D24A0A"),
     ];
 
     /// <summary>The rail's modules that aren't there yet: shown, and nothing opens.</summary>
@@ -30,9 +33,13 @@ public sealed partial class MainWindow
 
     private void BuildRail()
     {
-        foreach (var (id, glyph, label, picture) in Modules)
+        // The order the person left them in (any app not in it after them), else the first.
+        var saved = Interfaccia.Load().RailOrder;
+        var order = saved.Where(id => Modules.Any(m => m.Id == id)).Distinct()
+            .Concat(Modules.Select(m => m.Id).Where(id => !saved.Contains(id))).ToList();
+        foreach (var id in order)
         {
-            // The app's own icons where it has one (Email, Calendario, Persone), else a symbol.
+            var (_, glyph, label, picture, _) = Modules.First(m => m.Id == id);
             UIElement face = picture is null
                 ? new FontIcon { Glyph = glyph, FontSize = 20 }
                 : new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/" + picture)), Width = 22, Height = 22 };
@@ -45,14 +52,54 @@ public sealed partial class MainWindow
                 BorderThickness = new Thickness(0),
                 Content = face,
                 Tag = id,
+                CanDrag = true,
             };
-            ToolTipService.SetToolTip(b, label);
+            ToolTipService.SetToolTip(b, label + " (trascina per spostare)");
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, label);
             b.Click += async (_, _) => { if (!Coming.Contains(id)) { await SwitchModule(id); } };
+            b.DragStarting += (_, e) =>
+            {
+                e.Data.SetText("rail:" + id);
+                e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+                _railDragged = b;
+            };
+            b.DropCompleted += (_, _) => { _railDragged = null; SaveRailOrder(); };
             _railButtons[id] = b;
             ModuleRail.Children.Add(b);
         }
+        // Dragged over the rail, the icon takes the place under the pointer as it goes.
+        ModuleRail.AllowDrop = true;
+        ModuleRail.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        ModuleRail.DragOver += (_, e) =>
+        {
+            if (_railDragged is not { } dragged) { return; }
+            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+            e.DragUIOverride.IsCaptionVisible = false;
+            e.DragUIOverride.IsGlyphVisible = false;
+            var y = e.GetPosition(ModuleRail).Y;
+            var at = Math.Clamp((int)(y / (44 + ModuleRail.Spacing)), 0, ModuleRail.Children.Count - 1);
+            var now = ModuleRail.Children.IndexOf(dragged);
+            if (now >= 0 && now != at)
+            {
+                ModuleRail.Children.RemoveAt(now);
+                ModuleRail.Children.Insert(at, dragged);
+            }
+        };
+        ModuleRail.Drop += (_, _) => SaveRailOrder();
         MarkRail();
+        ApplyModuleAccent(_module);
+    }
+
+    /// <summary>The icon being dragged along the rail.</summary>
+    private Button? _railDragged;
+
+    private void SaveRailOrder()
+    {
+        var ui = Interfaccia.Load();
+        var order = ModuleRail.Children.OfType<Button>().Select(b => b.Tag as string ?? "").Where(t => t.Length > 0).ToList();
+        if (order.SequenceEqual(ui.RailOrder)) { return; }
+        ui.RailOrder = order;
+        ui.Save();
     }
 
     private void MarkRail()
@@ -77,6 +124,7 @@ public sealed partial class MainWindow
         if (notes) { id = "tasks"; }
         _module = id;
         MarkRail();
+        ApplyModuleAccent(id);
         var mail = id == "mail";
         MailView.Visibility = mail ? Visibility.Visible : Visibility.Collapsed;
         RibbonArea.Visibility = mail ? Visibility.Visible : Visibility.Collapsed;
