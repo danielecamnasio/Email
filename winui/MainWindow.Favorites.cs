@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Email.Views;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Email;
@@ -112,5 +113,30 @@ public sealed partial class MainWindow
             Item("Togli dai Preferiti", "", () => Run("folder.favorite", new JsonObject { ["account"] = real.Account, ["folder"] = real.Folder, ["on"] = false }));
             Item("Segna tutti come letti", "", () => Run("mail.markAllRead", new JsonObject { ["account"] = real.Account, ["folder"] = real.Folder }));
         }
+    }
+
+    /// <summary>Settings › Posta › Preferiti e posta unificata: each part on or off.</summary>
+    private FrameworkElement FavoritesPage()
+    {
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(Note("I Preferiti stanno in cima alla colonna delle cartelle. La posta unificata mette insieme la stessa cartella di tutti gli account."));
+        ToggleSwitch Switch(string header, string key, string command)
+        {
+            var t = new ToggleSwitch { Header = header, IsOn = _favorites?[key]?.GetValue<bool>() ?? false, OnContent = "Sì", OffContent = "No" };
+            t.Toggled += async (_, _) => await Run(command, new JsonObject { ["on"] = t.IsOn });
+            return t;
+        }
+        var show = Switch("Mostra i Preferiti", "show", "view.favorites");
+        var inboxes = Switch("Tutta la Posta in arrivo (di tutti gli account insieme)", "allInboxes", "view.allInboxes");
+        var sent = Switch("Tutta la Posta inviata (di tutti gli account insieme)", "allSent", "view.allSent");
+        // Without Favorites, what's in them has nowhere to show.
+        void Follow() => inboxes.IsEnabled = sent.IsEnabled = show.IsOn;
+        show.Toggled += (_, _) => Follow();
+        Follow();
+        panel.Children.Add(show);
+        panel.Children.Add(inboxes);
+        panel.Children.Add(sent);
+        panel.Children.Add(Note("Le cartelle si aggiungono e si tolgono dai Preferiti con il tasto destro sulla cartella."));
+        return panel;
     }
 }

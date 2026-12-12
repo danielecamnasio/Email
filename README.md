@@ -73,7 +73,8 @@ La posta viene conservata sul computer, quindi si può leggere anche senza conne
   bloccati (Impostazioni › Posta › Posta indesiderata)
 - **Allegati**: anteprima di immagini, testi e messaggi allegati, **Salva tutti gli allegati**
 - **Preferiti** in cima alle cartelle, con Tutta la Posta in arrivo e Tutta la Posta inviata di
-  ogni account insieme (tasto destro su una cartella › Aggiungi ai Preferiti)
+  ogni account insieme (tasto destro su una cartella › Aggiungi ai Preferiti); si spengono in
+  Impostazioni › Posta › Preferiti e posta unificata
 - **Promemoria** degli eventi: una notifica e la finestra Promemoria per posticipare o ignorare
 - **Area di notifica**: chiudendo la finestra Email può restare accanto all'orologio, avviarsi lì
   e mostrare i messaggi da leggere; **notifiche** con un suono per ogni account
