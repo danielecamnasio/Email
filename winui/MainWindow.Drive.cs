@@ -310,8 +310,16 @@ public sealed partial class MainWindow
             ground.PointerExited += (_, _) => { if (index != _driveSelected) { ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent); } };
             ground.Tapped += (_, _) => { _driveSelected = index; ShowDrive(); };
             // Right-click (or Shift+F10, or a long press) opens what can be done with it.
-            var menu = DriveMenu(item);
-            ground.ContextFlyout = menu;
+            // Right-click, Shift+F10 or the menu key: shown where the pointer is, by hand rather than through
+            // ContextFlyout.
+            ground.ContextRequested += (_, e) =>
+            {
+                var where = new FlyoutShowOptions();
+                if (e.TryGetPosition(ground, out var point)) { where.Position = point; }
+                DriveMenu(item).ShowAt(ground, where);
+                e.Handled = true;
+            };
+            DriveDragAndDrop(ground, item);
             Grid.SetRow(ground, r);
             Grid.SetColumnSpan(ground, 4);
             _driveRows.Children.Add(ground);
@@ -329,15 +337,15 @@ public sealed partial class MainWindow
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
                 Margin = new Thickness(0, 0, 8, 0),
-                Opacity = index == _driveSelected ? 1 : 0,
-                Flyout = menu,
+                Opacity = index == _driveSelected ? 1 : 0.45,
+                Flyout = DriveMenu(item),
             };
             ToolTipService.SetToolTip(more, "Altre azioni");
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(more, "Altre azioni per " + item.Name);
             ground.PointerEntered += (_, _) => more.Opacity = 1;
-            ground.PointerExited += (_, _) => { if (index != _driveSelected) { more.Opacity = 0; } };
+            ground.PointerExited += (_, _) => { if (index != _driveSelected) { more.Opacity = 0.45; } };
             more.PointerEntered += (_, _) => more.Opacity = 1;
-            more.PointerExited += (_, _) => { if (index != _driveSelected) { more.Opacity = 0; } };
+            more.PointerExited += (_, _) => { if (index != _driveSelected) { more.Opacity = 0.45; } };
             more.GotFocus += (_, _) => more.Opacity = 1;
             Grid.SetRow(more, r);
             Grid.SetColumn(more, 0);
@@ -359,6 +367,60 @@ public sealed partial class MainWindow
             Grid.SetColumnSpan(none, 4);
             _driveRows.Children.Add(none);
         }
+    }
+
+    /// <summary>The item being dragged in the list, while it is.</summary>
+    private DriveItem? _driveDragged;
+
+    /// <summary>A row is dragged onto a folder to move it there; a folder takes what is dropped on it,
+    /// and files dropped from Explorer are said to come with the connection.</summary>
+    private void DriveDragAndDrop(Border ground, DriveItem item)
+    {
+        ground.CanDrag = true;
+        ground.DragStarting += (_, e) =>
+        {
+            _driveDragged = item;
+            e.Data.SetText(item.Name);
+            e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        };
+        ground.DropCompleted += (_, _) => _driveDragged = null;
+        if (!item.Folder) { return; }
+        ground.AllowDrop = true;
+        ground.DragOver += (_, e) =>
+        {
+            if (_driveDragged is { } dragged && !ReferenceEquals(dragged, item))
+            {
+                e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+                e.DragUIOverride.Caption = "Sposta in " + item.Name;
+            }
+            else if (_driveDragged is null && e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
+            {
+                e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = "Carica in " + item.Name;
+            }
+            else { return; }
+            ground.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x40, DriveViolet.R, DriveViolet.G, DriveViolet.B));
+        };
+        ground.DragLeave += (_, _) => ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        ground.Drop += (_, e) =>
+        {
+            ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            if (_driveDragged is { } dragged && !ReferenceEquals(dragged, item))
+            {
+                // The sample list: the file leaves this folder and the folder counts one more.
+                _driveItems.Remove(dragged);
+                var at = _driveItems.IndexOf(item);
+                if (at >= 0) { _driveItems[at] = item with { Items = item.Items + 1, Modified = DateTime.Now }; }
+                _driveDragged = null;
+                _driveSelected = -1;
+                ShowDrive();
+                Say($"\"{dragged.Name}\" spostato in {item.Name} (file di esempio).", false);
+            }
+            else if (_driveDragged is null)
+            {
+                Say("Caricare file dal computer arriverà con il collegamento a Nextcloud.", false);
+            }
+        };
     }
 
     /// <summary>What can be done with a file or folder. Until the engine reaches a server, deleting and
