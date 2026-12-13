@@ -61,7 +61,7 @@
   </ItemGroup>
 
   <!-- The engine, built by cargo (the release build of mailcraft-host), goes beside Email.exe. -->
-  <ItemGroup Condition="Exists('..\target\release\mailcraft-host.exe')">
-    <None Include="..\target\release\mailcraft-host.exe" Link="mailcraft-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  <ItemGroup Condition="Exists('..\target\release\deskloft-host.exe')">
+    <None Include="..\target\release\deskloft-host.exe" Link="deskloft-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

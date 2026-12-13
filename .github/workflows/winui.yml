@@ -1,4 +1,4 @@
-# The WinUI 3 app (winui/): the Rust engine (mailcraft-host) and the window, built on Windows
+# The WinUI 3 app (winui/): the Rust engine (mailcraft-host, built as deskloft-host.exe) and the window, built on Windows
 # and handed out as a zip that runs from its folder (Email.exe), for x64.
 name: WinUI app
 
@@ -70,7 +70,7 @@ jobs:
       - name: The engine beside the app
         shell: pwsh
         run: |
-          Copy-Item target/release/mailcraft-host.exe out/Email/ -Force
+          Copy-Item target/release/deskloft-host.exe out/Email/ -Force
           if (-not (Test-Path out/Email/Email.exe)) { throw "Email.exe wasn't built" }
           # Without the app's resources (its compiled XAML) the window can't load: never ship that.
           $pri = Get-ChildItem out/Email -Filter *.pri | Where-Object { $_.Name -notlike "Microsoft.*" }

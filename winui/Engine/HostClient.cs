@@ -6,7 +6,7 @@ using System.Text.Json.Nodes;
 namespace Email.Engine;
 
 /// <summary>
-/// MailCraft's engine, run as <c>mailcraft-host.exe</c> beside the app: one JSON object per line
+/// MailCraft's engine, run as <c>deskloft-host.exe</c> beside the app: one JSON object per line
 /// each way (apps/mailcraft-host). Requests are answered in order; events (<c>changed</c>,
 /// <c>notice</c>) come between answers and are raised on the thread that reads them.
 /// </summary>
@@ -38,10 +38,10 @@ public sealed class HostClient : IAsyncDisposable
     /// <summary>Starts the engine on the data folder <paramref name="data"/>.</summary>
     public static HostClient Start(string data, bool sample, IReadOnlyDictionary<string, string>? environment = null)
     {
-        var exe = Path.Combine(AppContext.BaseDirectory, "mailcraft-host.exe");
+        var exe = Path.Combine(AppContext.BaseDirectory, "deskloft-host.exe");
         if (!File.Exists(exe))
         {
-            throw new FileNotFoundException("mailcraft-host.exe is missing beside the app.", exe);
+            throw new FileNotFoundException("deskloft-host.exe manca accanto all'app.", exe);
         }
         var info = new ProcessStartInfo(exe)
         {

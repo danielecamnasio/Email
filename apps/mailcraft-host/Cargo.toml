@@ -11,8 +11,10 @@ description = "MailCraft's engine for another front end (the WinUI app): JSON li
 [lints]
 workspace = true
 
+# The program is the app's own: Deskloft's engine, as Task Manager and the app folder name it
+# (the package keeps the engine's name, so cargo -p mailcraft-host still builds it).
 [[bin]]
-name = "mailcraft-host"
+name = "deskloft-host"
 path = "src/main.rs"
 
 [dependencies]

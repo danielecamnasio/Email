@@ -138,8 +138,16 @@ fn fill(template: &str, values: &[(String, String)]) -> String {
     out
 }
 
-/// `s` in Italian: as the catalog has it, or matched to one of its templates; as it is otherwise.
+/// The app's name, where the engine's words name the engine (MailCraft) to the user.
+pub(crate) const APP: &str = "Deskloft";
+
+/// `s` in Italian: as the catalog has it, or matched to one of its templates; as it is otherwise
+/// (in each, the engine's name is the app's).
 pub(crate) fn t(s: &str) -> String {
+    italian(s).replace("MailCraft", APP)
+}
+
+fn italian(s: &str) -> String {
     let c = catalog();
     if let Some(it) = c.plain.get(s) {
         return it.clone();
@@ -351,5 +359,14 @@ mod tests {
         let shown = notice("mario@libero.it needs its password");
         assert!(shown.starts_with("mario@libero.it"), "{shown}");
         assert_ne!(shown, "mario@libero.it needs its password");
+    }
+}
+
+#[cfg(test)]
+mod named {
+    #[test]
+    fn the_engine_is_named_as_the_app() {
+        assert_eq!(super::t("MailCraft couldn't open the file"), "Deskloft couldn't open the file");
+        assert!(!super::error("signing in with Microsoft isn't set up in this copy of MailCraft").contains("MailCraft"));
     }
 }

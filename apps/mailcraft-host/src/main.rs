@@ -69,7 +69,7 @@ fn options() -> Result<Options, String> {
             }
             "--sample" => sample = true,
             "--version" => {
-                println!("{}", mailcraft_engine::version_line("mailcraft-host"));
+                println!("{}", mailcraft_engine::version_line("deskloft-host"));
                 std::process::exit(0);
             }
             other => return Err(format!("unknown option `{other}`")),
