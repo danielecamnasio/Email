@@ -47,6 +47,7 @@ public sealed partial class MainWindow
                     new RibbonItem("Prossimi 7 giorni", "\uE787", View("next7Days"), Small: true),
                     new RibbonItem("Scadute", "\uE7BA", View("overdue"), Small: true),
                     new RibbonItem("Completate", "\uE73E", View("completed"), Small: true),
+                    new RibbonItem("Importanti", "\uE734", async () => { _taskImportant = !_taskImportant; await LoadTasks(); }, Small: true, Tip: "Solo le attività con la stella (priorità alta), o di nuovo tutte"),
                     new RibbonItem("Tutte", "\uE8FD", View("all")),
                 }),
                 ("Elenchi", new[]
@@ -72,9 +73,17 @@ public sealed partial class MainWindow
         });
         root.Children.Add(ribbon);
         _tasksTabs = ModuleTabsOf(ribbon);
-        _taskLines = new StackPanel { Spacing = 2, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
-        // On a card as Mail's list, lined up with the ribbon above (it touched the work area's edge).
-        _tasksBody = Card(new ScrollViewer { Content = _taskLines, Padding = new Thickness(16, 12, 16, 12) });
+        _taskLines = new StackPanel { Spacing = 2, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch };
+        // On a card as Mail's list, lined up with the ribbon above (it touched the work area's edge),
+        // with the bar to add one at once above the list.
+        var tasksInside = new Grid { RowSpacing = 8, Padding = new Thickness(16, 12, 16, 12) };
+        tasksInside.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        tasksInside.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        tasksInside.Children.Add(QuickTaskBar());
+        var taskScroll = new ScrollViewer { Content = _taskLines };
+        Grid.SetRow(taskScroll, 1);
+        tasksInside.Children.Add(taskScroll);
+        _tasksBody = Card(tasksInside);
         _notesBody = Card(BuildNotesBody());
         _notesBody.Visibility = Visibility.Collapsed;
         foreach (var body in new[] { _tasksBody, _notesBody })
@@ -125,12 +134,13 @@ public sealed partial class MainWindow
             }
             var uid = line["uid"]?.GetValue<string>() ?? "";
             if (!tasks.TryGetValue(uid, out var t)) { continue; }
+            if (_taskImportant && t["priority"]?.GetValue<string>() != "high") { continue; }
             _taskLines.Children.Add(TaskRow(t, line["depth"]?.GetValue<int>() ?? 0));
             shown++;
         }
         if (shown == 0)
         {
-            _taskLines.Children.Add(new TextBlock { Text = "Nessuna attività qui.", Opacity = 0.7, Margin = new Thickness(0, 12, 0, 0) });
+            _taskLines.Children.Add(new TextBlock { Text = _taskImportant ? "Nessuna attività con la stella." : "Nessuna attività qui.", Opacity = 0.7, Margin = new Thickness(0, 12, 0, 0) });
         }
     }
 
@@ -160,9 +170,10 @@ public sealed partial class MainWindow
             var d = DateTimeOffset.FromUnixTimeSeconds(due).LocalDateTime.Date;
             details.Add((d < DateTime.Today && !done ? "Scaduta: " : "Scadenza: ") + d.ToString("ddd d MMM", It));
         }
-        if (t["priority"]?.GetValue<string>() == "high") { details.Add("Priorità alta"); }
         if (t["percent"]?.GetValue<int>() is > 0 and < 100 and var pc) { details.Add($"{pc}%"); }
-        if (t["notes"]?.GetValue<string>() is { Length: > 0 } notes) { details.Add(notes.Split('\n')[0]); }
+        var (steps, rest) = Steps(t["notes"]?.GetValue<string>() ?? "");
+        if (steps.Count > 0) { details.Add($"Passaggi: {steps.Count(x => x.Done)} di {steps.Count}"); }
+        if (rest.Trim().Length > 0) { details.Add(rest.Trim().Split('\n')[0]); }
         if (details.Count > 0)
         {
             text.Children.Add(new TextBlock { Text = string.Join(" · ", details), Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8, TextTrimming = TextTrimming.CharacterEllipsis });
@@ -195,6 +206,7 @@ public sealed partial class MainWindow
             };
             more.Children.Add(open);
         }
+        more.Children.Add(StarButton(t));
         more.Children.Add(edit);
         more.Children.Add(delete);
         Grid.SetColumn(more, 2);
@@ -221,7 +233,9 @@ public sealed partial class MainWindow
             status.Items.Add(new ComboBoxItem { Content = label, Tag = code, IsSelected = (t?["status"]?.GetValue<string>() ?? "notStarted") == code });
         }
         var percent = new NumberBox { Header = "Completamento (%)", Minimum = 0, Maximum = 100, Value = t?["percent"]?.GetValue<int>() ?? 0, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact, SmallChange = 10 };
-        var notes = new TextBox { Header = "Note", Text = t?["notes"]?.GetValue<string>() ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200 };
+        var (stepList, noteText) = Steps(t?["notes"]?.GetValue<string>() ?? "");
+        var steps = StepsEditor(stepList);
+        var notes = new TextBox { Header = "Note", Text = noteText, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200 };
         var form = new StackPanel { Spacing = 10, Width = 420 };
         form.Children.Add(title);
         var dates = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
@@ -233,6 +247,7 @@ public sealed partial class MainWindow
         more.Children.Add(status);
         form.Children.Add(more);
         form.Children.Add(percent);
+        form.Children.Add(steps.Panel);
         form.Children.Add(notes);
         var dialog = new ContentDialog
         {
@@ -251,7 +266,7 @@ public sealed partial class MainWindow
         var args = new JsonObject
         {
             ["title"] = name,
-            ["notes"] = notes.Text,
+            ["notes"] = WithSteps(steps.Read(), notes.Text),
             ["due"] = DayText(due),
             ["start"] = DayText(start),
             ["priority"] = (priority.SelectedItem as ComboBoxItem)?.Tag as string ?? "normal",
