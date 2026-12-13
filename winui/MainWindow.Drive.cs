@@ -309,14 +309,20 @@ public sealed partial class MainWindow
             ground.PointerEntered += (_, _) => { if (index != _driveSelected) { ground.Background = Res("SubtleFillColorSecondaryBrush"); } };
             ground.PointerExited += (_, _) => { if (index != _driveSelected) { ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent); } };
             ground.Tapped += (_, _) => { _driveSelected = index; ShowDrive(); };
-            // Right-click (or Shift+F10, or a long press) opens what can be done with it.
-            // Right-click, Shift+F10 or the menu key: shown where the pointer is, by hand rather than through
-            // ContextFlyout.
+            // What can be done with it, where the pointer is: right-click (RightTapped, raised on any element
+            // with a ground), and Shift+F10 or the menu key (ContextRequested). Shown by hand, once.
+            void OpenMenu(Windows.Foundation.Point? at)
+            {
+                if (_driveMenu is { IsOpen: true }) { return; }
+                _driveMenu = DriveMenu(item);
+                var where = new FlyoutShowOptions();
+                if (at is { } p) { where.Position = p; }
+                _driveMenu.ShowAt(ground, where);
+            }
+            ground.RightTapped += (_, e) => { OpenMenu(e.GetPosition(ground)); e.Handled = true; };
             ground.ContextRequested += (_, e) =>
             {
-                var where = new FlyoutShowOptions();
-                if (e.TryGetPosition(ground, out var point)) { where.Position = point; }
-                DriveMenu(item).ShowAt(ground, where);
+                OpenMenu(e.TryGetPosition(ground, out var point) ? point : null);
                 e.Handled = true;
             };
             DriveDragAndDrop(ground, item);
@@ -371,6 +377,9 @@ public sealed partial class MainWindow
 
     /// <summary>The item being dragged in the list, while it is.</summary>
     private DriveItem? _driveDragged;
+
+    /// <summary>The menu last opened on a row, so one gesture opens it once.</summary>
+    private MenuFlyout? _driveMenu;
 
     /// <summary>A row is dragged onto a folder to move it there; a folder takes what is dropped on it,
     /// and files dropped from Explorer are said to come with the connection.</summary>
