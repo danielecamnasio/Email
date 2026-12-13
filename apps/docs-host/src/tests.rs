@@ -73,3 +73,16 @@ fn bad_requests_are_errors_not_crashes() {
         assert!(answer(&mut e, line).get("error").is_some(), "{line}");
     }
 }
+
+#[test]
+fn the_view_says_how_the_text_at_the_caret_is_formatted() {
+    let dir = folder("format");
+    let mut e = Editor::new(dir.join("cache"));
+    ask(&mut e, json!({"id": 1, "method": "run", "cmd": "format.bold"}));
+    ask(&mut e, json!({"id": 2, "method": "run", "cmd": "format.size", "params": {"size": 14}}));
+    let v = ask(&mut e, json!({"id": 3, "method": "type", "text": "Forte"}));
+    assert_eq!(v["format"]["bold"], true);
+    assert_eq!(v["format"]["size"].as_f64(), Some(14.0));
+    assert!(v["format"]["font"].is_string());
+    assert_eq!(v["format"]["style"], "Normal");
+}

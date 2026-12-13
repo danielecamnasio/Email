@@ -70,8 +70,9 @@ impl Editor {
         Ok(())
     }
 
-    /// The pages' sizes, the caret and the selection, in page points, and the document's
-    /// revision: the window draws again the pages it shows when the revision moves on.
+    /// The pages' sizes, the caret and the selection, in page points, the formatting at the
+    /// caret, and the document's revision: the window draws again the pages it shows when the
+    /// revision moves on.
     fn view(&mut self) -> Value {
         let layout = self.session.layout();
         let pages: Vec<Value> = layout.pages.iter().map(|p| json!({"w": p.w, "h": p.h})).collect();
@@ -87,7 +88,22 @@ impl Editor {
                 .map(|(page, r)| json!({"page": page, "x": r.x, "y": r.y, "w": r.w, "h": r.h}))
                 .collect()
         };
+        // What the ribbon shows as on at the caret: the font, its size, bold… and the style.
+        let format = self.session.run("format.state", &json!({})).ok().map(|state| {
+            let pick = |k: &str| state.get(k).cloned().unwrap_or(Value::Null);
+            json!({
+                "font": pick("font"),
+                "size": pick("size"),
+                "bold": pick("bold"),
+                "italic": pick("italic"),
+                "underline": pick("underline"),
+                "strike": pick("strike"),
+                "style": pick("style"),
+                "styleName": pick("styleName"),
+            })
+        });
         json!({
+            "format": format,
             "pages": pages,
             "caret": caret,
             "selection": selection,

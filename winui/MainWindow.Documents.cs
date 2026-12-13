@@ -57,46 +57,7 @@ public sealed partial class MainWindow
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        Func<Task> Cmd(string id, JsonObject? p = null) => () => DocRun(id, p);
-        var ribbon = ModuleRibbon(new[]
-        {
-            ("Home", new[]
-            {
-                ("File", new[]
-                {
-                    new RibbonItem("Nuovo", "", DocNew),
-                    new RibbonItem("Apri", "", DocOpen),
-                    new RibbonItem("Salva", "", () => DocSave(false), Small: true),
-                    new RibbonItem("Salva con nome", "", () => DocSave(true), Small: true),
-                }),
-                ("Annulla", new[]
-                {
-                    new RibbonItem("Annulla", "", Cmd("edit.undo"), Small: true, Tip: "Ctrl+Z"),
-                    new RibbonItem("Ripeti", "", Cmd("edit.redo"), Small: true, Tip: "Ctrl+Y"),
-                }),
-                ("Carattere", new[]
-                {
-                    new RibbonItem("Grassetto", "", Cmd("format.bold"), Small: true, Tip: "Ctrl+B"),
-                    new RibbonItem("Corsivo", "", Cmd("format.italic"), Small: true, Tip: "Ctrl+I"),
-                    new RibbonItem("Sottolineato", "", Cmd("format.underline"), Small: true, Tip: "Ctrl+U"),
-                }),
-                ("Paragrafo", new[]
-                {
-                    new RibbonItem("Elenco puntato", "", Cmd("para.bullets"), Small: true),
-                    new RibbonItem("Elenco numerato", "", Cmd("para.numbering"), Small: true),
-                    new RibbonItem("A sinistra", "", Cmd("para.alignLeft"), Small: true),
-                    new RibbonItem("Al centro", "", Cmd("para.alignCenter"), Small: true),
-                    new RibbonItem("A destra", "", Cmd("para.alignRight"), Small: true),
-                    new RibbonItem("Giustificato", "", Cmd("para.justify"), Small: true),
-                }),
-                ("Zoom", new[]
-                {
-                    new RibbonItem("Ingrandisci", "", () => DocZoom(0.1), Small: true),
-                    new RibbonItem("Riduci", "", () => DocZoom(-0.1), Small: true),
-                    new RibbonItem("100%", "", () => DocZoom(1.0 - _docZoom), Small: true),
-                }),
-            }),
-        });
+        var ribbon = BuildDocumentsRibbon();
         root.Children.Add(ribbon);
 
         _docPagesPanel = new StackPanel { Spacing = 16, Padding = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center };
@@ -123,9 +84,12 @@ public sealed partial class MainWindow
         Grid.SetRow(_docSurface, 1);
         root.Children.Add(_docSurface);
 
-        _docStatus = new TextBlock { Style = TextStyle("CaptionTextBlockStyle"), Margin = new Thickness(8, 0, 8, 0) };
-        Grid.SetRow(_docStatus, 2);
-        root.Children.Add(_docStatus);
+        var status = new Grid();
+        _docStatus = new TextBlock { Style = TextStyle("CaptionTextBlockStyle"), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+        status.Children.Add(_docStatus);
+        status.Children.Add(DocZoomBar());
+        Grid.SetRow(status, 2);
+        root.Children.Add(status);
         _ = DocStart();
         return root;
     }
@@ -194,6 +158,7 @@ public sealed partial class MainWindow
     private async Task DocZoom(double by)
     {
         _docZoom = Math.Clamp(Math.Round(_docZoom + by, 2), 0.5, 3.0);
+        if (_docZoomText is not null) { _docZoomText.Text = $"{Math.Round(_docZoom * 100)}%"; }
         foreach (var p in _docPages) { p.Drawn = -1; }
         DocSizePages();
         await DocDrawVisible();
@@ -250,7 +215,8 @@ public sealed partial class MainWindow
         DocDrawMarks(view);
         var dirty = view["dirty"]?.GetValue<bool>() ?? false;
         var name = _docPath is null ? "Documento nuovo" : System.IO.Path.GetFileName(_docPath);
-        DocSay($"{name}{(dirty ? " (modificato)" : "")} · {_docPages.Count} {(_docPages.Count == 1 ? "pagina" : "pagine")} · {Math.Round(_docZoom * 100)}%");
+        DocSay($"{name}{(dirty ? " (modificato)" : "")} · {_docPages.Count} {(_docPages.Count == 1 ? "pagina" : "pagine")}");
+        DocShowFormat(view["format"]);
         // The caret's page first, so a typed letter shows at once; then those on screen.
         if (view["caret"]?["page"]?.GetValue<int>() is int cp && cp >= 0 && cp < _docPages.Count) { await DocDraw(cp); }
         await DocDrawVisible();
@@ -435,6 +401,9 @@ public sealed partial class MainWindow
             case VirtualKey.I when ctrl: id = "format.italic"; break;
             case VirtualKey.U when ctrl: id = "format.underline"; break;
             case VirtualKey.E when ctrl: id = "para.alignCenter"; break;
+            case VirtualKey.L when ctrl: id = "para.alignLeft"; break;
+            case VirtualKey.R when ctrl: id = "para.alignRight"; break;
+            case VirtualKey.J when ctrl: id = "para.justify"; break;
             case VirtualKey.N when ctrl: e.Handled = true; await DocNew(); return;
             case VirtualKey.O when ctrl: e.Handled = true; await DocOpen(); return;
             case VirtualKey.S when ctrl: e.Handled = true; await DocSave(shift); return;
