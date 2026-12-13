@@ -66,7 +66,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A task's notes parted: its steps (the "[ ]"/"[x]" lines) and the rest.</summary>
-    private static (List<(bool Done, string Text)> Steps, string Rest) Steps(string notes)
+    private static (List<(bool Done, string Text)> Steps, string Other) Steps(string notes)
     {
         var steps = new List<(bool, string)>();
         var rest = new List<string>();
