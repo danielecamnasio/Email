@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         ("account", "\uE77B", "Account", [("accounts", "Account di posta"), ("signatures", "Firme"), ("oauth", "Accesso con Google e Microsoft")]),
         ("data", "\uE8A5", "File di dati", [("data", "File PST e OST")]),
         ("general", "\uE713", "Generale", [("look", "Aspetto"), ("text", "Testo ed elenchi"), ("start", "Avvio e aggiornamenti"), ("notifications", "Notifiche"), ("tray", "Area di notifica"), ("keys", "Scorciatoie da tastiera"), ("security", "Sicurezza")]),
-        ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("writing", "Scrittura"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("categories", "Categorie"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
+        ("mail", "\uE715", "Email", [("list", "Elenco dei messaggi"), ("writing", "Scrittura"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("categories", "Categorie"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
         ("calendar", "\uE787", "Calendario", [("calendarsList", "I miei calendari"), ("calendarOptions", "Opzioni"), ("calendars", "Altri calendari")]),
         ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
     ];

@@ -38,6 +38,7 @@ public sealed partial class MainWindow
     private bool _driveDescending;
     private int _driveSelected = -1;
     private List<DriveItem> _driveItems = new();
+    private string _drivePlace = "File";
 
     private FrameworkElement BuildDrive()
     {
@@ -240,6 +241,7 @@ public sealed partial class MainWindow
     /// <summary>The sample files of a place: what the list will show once the engine reads a server.</summary>
     private void LoadDrive(string place = "File")
     {
+        _drivePlace = place;
         var now = DateTime.Now;
         _driveItems = place switch
         {
@@ -307,14 +309,59 @@ public sealed partial class MainWindow
             ground.PointerEntered += (_, _) => { if (index != _driveSelected) { ground.Background = Res("SubtleFillColorSecondaryBrush"); } };
             ground.PointerExited += (_, _) => { if (index != _driveSelected) { ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent); } };
             ground.Tapped += (_, _) => { _driveSelected = index; ShowDrive(); };
+            // What can be done with it, where the pointer is: right-click (RightTapped, raised on any element
+            // with a ground), and Shift+F10 or the menu key (ContextRequested). Shown by hand, once.
+            void OpenMenu(Windows.Foundation.Point? at)
+            {
+                if (_driveMenu is { IsOpen: true }) { return; }
+                _driveMenu = DriveMenu(item);
+                var where = new FlyoutShowOptions();
+                if (at is { } p) { where.Position = p; }
+                _driveMenu.ShowAt(ground, where);
+            }
+            ground.RightTapped += (_, e) => { OpenMenu(e.GetPosition(ground)); e.Handled = true; };
+            ground.ContextRequested += (_, e) =>
+            {
+                OpenMenu(e.TryGetPosition(ground, out var point) ? point : null);
+                e.Handled = true;
+            };
+            DriveDragAndDrop(ground, item);
             Grid.SetRow(ground, r);
             Grid.SetColumnSpan(ground, 4);
             _driveRows.Children.Add(ground);
+
+            // "⋯" at the end of the name, shown while the pointer is on the row or the row is picked:
+            // the same menu, for those who don't right-click.
+            var more = new Button
+            {
+                Content = new FontIcon { Glyph = "\uE712", FontSize = 14 },
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                BorderThickness = new Thickness(0),
+                Width = 32,
+                Height = 32,
+                Padding = new Thickness(0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0),
+                Opacity = index == _driveSelected ? 1 : 0.45,
+                Flyout = DriveMenu(item),
+            };
+            ToolTipService.SetToolTip(more, "Altre azioni");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(more, "Altre azioni per " + item.Name);
+            ground.PointerEntered += (_, _) => more.Opacity = 1;
+            ground.PointerExited += (_, _) => { if (index != _driveSelected) { more.Opacity = 0.45; } };
+            more.PointerEntered += (_, _) => more.Opacity = 1;
+            more.PointerExited += (_, _) => { if (index != _driveSelected) { more.Opacity = 0.45; } };
+            more.GotFocus += (_, _) => more.Opacity = 1;
+            Grid.SetRow(more, r);
+            Grid.SetColumn(more, 0);
+            Canvas.SetZIndex(more, 1);
 
             var name = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, Padding = new Thickness(8, 0, 8, 0), IsHitTestVisible = false };
             name.Children.Add(DriveIcon(item));
             name.Children.Add(new TextBlock { Text = item.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
             DriveCell(name, r, 0);
+            _driveRows.Children.Add(more);
             DriveCell(DriveText(DriveWhen(item.Modified)), r, 1);
             DriveCell(DriveText(item.Folder ? (item.Items == 1 ? "1 elemento" : $"{item.Items} elementi") : DriveSize(item.Size)), r, 2);
             DriveCell(DriveText(item.Shared ? "Condivisa" : "Privata"), r, 3);
@@ -326,6 +373,125 @@ public sealed partial class MainWindow
             Grid.SetColumnSpan(none, 4);
             _driveRows.Children.Add(none);
         }
+    }
+
+    /// <summary>The item being dragged in the list, while it is.</summary>
+    private DriveItem? _driveDragged;
+
+    /// <summary>The menu last opened on a row, so one gesture opens it once.</summary>
+    private MenuFlyout? _driveMenu;
+
+    /// <summary>A row is dragged onto a folder to move it there; a folder takes what is dropped on it,
+    /// and files dropped from Explorer are said to come with the connection.</summary>
+    private void DriveDragAndDrop(Border ground, DriveItem item)
+    {
+        ground.CanDrag = true;
+        ground.DragStarting += (_, e) =>
+        {
+            _driveDragged = item;
+            e.Data.SetText(item.Name);
+            e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        };
+        ground.DropCompleted += (_, _) => _driveDragged = null;
+        if (!item.Folder) { return; }
+        ground.AllowDrop = true;
+        ground.DragOver += (_, e) =>
+        {
+            if (_driveDragged is { } dragged && !ReferenceEquals(dragged, item))
+            {
+                e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+                e.DragUIOverride.Caption = "Sposta in " + item.Name;
+            }
+            else if (_driveDragged is null && e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
+            {
+                e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = "Carica in " + item.Name;
+            }
+            else { return; }
+            ground.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x40, DriveViolet.R, DriveViolet.G, DriveViolet.B));
+        };
+        ground.DragLeave += (_, _) => ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        ground.Drop += (_, e) =>
+        {
+            ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+            if (_driveDragged is { } dragged && !ReferenceEquals(dragged, item))
+            {
+                // The sample list: the file leaves this folder and the folder counts one more.
+                _driveItems.Remove(dragged);
+                var at = _driveItems.IndexOf(item);
+                if (at >= 0) { _driveItems[at] = item with { Items = item.Items + 1, Modified = DateTime.Now }; }
+                _driveDragged = null;
+                _driveSelected = -1;
+                ShowDrive();
+                Say($"\"{dragged.Name}\" spostato in {item.Name} (file di esempio).", false);
+            }
+            else if (_driveDragged is null)
+            {
+                Say("Caricare file dal computer arriverà con il collegamento a Nextcloud.", false);
+            }
+        };
+    }
+
+    /// <summary>What can be done with a file or folder. Until the engine reaches a server, deleting and
+    /// renaming change the sample list only, and the rest says it is coming.</summary>
+    private MenuFlyout DriveMenu(DriveItem item)
+    {
+        var menu = new MenuFlyout();
+        void Add(string text, string glyph, Action act)
+        {
+            var i = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            i.Click += (_, _) => act();
+            menu.Items.Add(i);
+        }
+        void Later(string what) => Say(what + " arriverà con il collegamento a Nextcloud.", false);
+        if (_drivePlace == "Cestino")
+        {
+            Add("Ripristina", "\uE777", () => { _driveItems.Remove(item); ShowDrive(); Say($"\"{item.Name}\" ripristinato (file di esempio).", false); });
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Add("Elimina definitivamente", "\uE74D", () => { _driveItems.Remove(item); ShowDrive(); });
+            return menu;
+        }
+        Add("Apri", item.Folder ? "\uE838" : "\uE8E5", () => Later("Aprire i file e le cartelle"));
+        if (!item.Folder) { Add("Scarica", "\uE896", () => Later("Scaricare i file")); }
+        Add("Condividi", "\uE72D", () => Later("Condividere"));
+        Add("Copia link", "\uE71B", () => Later("Copiare il link"));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Add("Rinomina", "\uE8AC", async () => await RenameDriveItem(item));
+        Add("Sposta in…", "\uE8DE", () => Later("Spostare"));
+        Add("Copia in…", "\uE8C8", () => Later("Copiare"));
+        Add("Elimina", "\uE74D", () => { _driveItems.Remove(item); _driveSelected = -1; ShowDrive(); Say($"\"{item.Name}\" spostato nel Cestino (file di esempio).", false); });
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Add("Dettagli", "\uE946", () => Later("Il pannello Dettagli"));
+        return menu;
+    }
+
+    private async Task RenameDriveItem(DriveItem item)
+    {
+        var box = new TextBox { Header = "Nuovo nome", Text = item.Name };
+        box.Loaded += (_, _) =>
+        {
+            // The name picked without its extension, as Explorer does.
+            var dot = item.Folder ? -1 : item.Name.LastIndexOf('.');
+            box.Focus(FocusState.Programmatic);
+            box.Select(0, dot > 0 ? dot : item.Name.Length);
+        };
+        var dialog = new ContentDialog
+        {
+            Title = "Rinomina",
+            Content = box,
+            PrimaryButtonText = "Rinomina",
+            CloseButtonText = "Annulla",
+            DefaultButton = ContentDialogButton.Primary,
+            XamlRoot = DialogRoot,
+            RequestedTheme = DialogTheme,
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
+        var name = box.Text.Trim();
+        if (name.Length == 0 || name == item.Name) { return; }
+        var at = _driveItems.IndexOf(item);
+        if (at < 0) { return; }
+        _driveItems[at] = item with { Name = name, Modified = DateTime.Now };
+        ShowDrive();
     }
 
     private void DriveCell(FrameworkElement e, int row, int column)
