@@ -83,6 +83,10 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/DocumentsIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/DriveRail.svg` | Daniele Camnasio | Drawn for Email: Drive (the violet cloud), for the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/DriveRail.png` | Daniele Camnasio | Rendered from `winui/Assets/DriveRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SheetsRail.svg` | Daniele Camnasio | Drawn for Email: Fogli (the blue sheet and bars), for the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/SheetsRail.png` | Daniele Camnasio | Rendered from `winui/Assets/SheetsRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesRail.svg` | Daniele Camnasio | Drawn for Email: Presentazioni (the green slide on its stand), for the modules rail | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesRail.png` | Daniele Camnasio | Rendered from `winui/Assets/SlidesRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `docs/email/Le tappe di Email con WinUI.pdf` | Daniele Camnasio | The guide to the stages, made by `docs/email/genera.py` from `docs/email/contenuto.js` | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email: the stamp alone, for the title bar | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |

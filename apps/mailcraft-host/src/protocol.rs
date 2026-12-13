@@ -76,6 +76,8 @@ pub(crate) fn answer(session: &mut Session, line: &str) -> Value {
             v
         }),
         "commands" => Ok(session.registry().describe()),
+        // One contact whole, for the form that changes it.
+        "contact" => crate::state::contact(session, text(&request, "uid")),
         other => Err(format!("no method `{other}`")),
     };
     match result {
@@ -159,6 +161,19 @@ mod tests {
             assert!(page.contains("default-src 'none'"));
         }
         assert!(pages > 0, "the sample has an HTML message");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_contact_comes_whole_for_its_form() {
+        let (mut s, dir) = sample();
+        let list = answer(&mut s, r#"{"id":1,"method":"run","command":"contact.list","params":{}}"#);
+        let uid = list["ok"][0]["uid"].as_str().unwrap_or_default().to_string();
+        assert!(!uid.is_empty(), "the sample has people");
+        let c = answer(&mut s, &json!({"id": 2, "method": "contact", "uid": uid}).to_string());
+        assert_eq!(c["ok"]["uid"], uid.as_str());
+        assert!(c["ok"]["emails"].is_array() && c["ok"]["addresses"].is_array());
+        assert!(answer(&mut s, r#"{"id":3,"method":"contact","uid":"nobody"}"#)["error"].is_string());
         let _ = std::fs::remove_dir_all(dir);
     }
 

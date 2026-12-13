@@ -49,6 +49,8 @@
     <Content Include="Assets\PeopleRail.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\TasksRail.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\DocumentsRail.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\SheetsRail.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\SlidesRail.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\MailRail.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\CalendarRail.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\PeopleRail.ico" CopyToOutputDirectory="PreserveNewest" />

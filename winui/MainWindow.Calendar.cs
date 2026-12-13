@@ -255,8 +255,11 @@ public sealed partial class MainWindow
                 cell.Child = stack;
                 // An event dropped here moves to this day, at its own time.
                 DropDay(cell, day);
-                // A double-click on an empty part of the day: a new event that day.
-                cell.DoubleTapped += async (_, _) => await EditEvent(null, day.AddHours(9));
+                // A double-click on an empty part of the day: a new event that day. The cell
+                // needs a ground to be clicked where nothing is drawn (none, it let clicks through).
+                cell.Background ??= new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                cell.IsDoubleTapEnabled = true;
+                cell.DoubleTapped += async (_, e) => { e.Handled = true; await EditEvent(null, day.AddHours(9)); };
                 Grid.SetRow(cell, r + 1);
                 Grid.SetColumn(cell, c);
                 grid.Children.Add(cell);
@@ -324,7 +327,8 @@ public sealed partial class MainWindow
             }
             var sideLine = new Border { Width = 1, Height = HourHeight * 24, Background = line };
             canvas.Children.Add(sideLine);
-            // A click on the hour: a new event then.
+            // A double-click on the hour: a new event then.
+            canvas.IsDoubleTapEnabled = true;
             canvas.DoubleTapped += async (_, e) =>
             {
                 var y = e.GetPosition(canvas).Y;
