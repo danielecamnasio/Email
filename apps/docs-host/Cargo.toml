@@ -1,0 +1,31 @@
+# The documents engine for the WinUI app: WordCraft's engine (document, layout, .docx/.odt,
+# pages drawn as pictures) behind JSON lines on stdin and stdout, as mailcraft-host does for mail.
+#
+# A workspace of its own: WordCraft's crates come from its repository at one commit, with the
+# patches its workspace makes, and stay out of the mail workspace's lock file and checks.
+[package]
+name = "docs-host"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "WordCraft's document engine for the WinUI app: JSON lines on stdin and stdout"
+
+[workspace]
+
+[[bin]]
+name = "docs-host"
+path = "src/main.rs"
+
+[dependencies]
+wordcraft-engine = { git = "https://github.com/storytold/wordcraft", rev = "f1a73fcbb1cfa224373399b2ed82727fb1b0ed7b" }
+serde_json = "1"
+
+# What WordCraft's own workspace patches (storytold/wordcraft Cargo.toml), for the crates its
+# engine uses; its egui patches are left out, as the engine has no egui.
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "823197fcff9ec689f6e09abca9d6976f64f06f84" }
+
+[profile.release]
+debug = "line-tables-only"

@@ -5,7 +5,7 @@ using Email.Views;
 
 namespace Email;
 
-/// <summary>The rail on the left: Mail, People, Calendar, Attività (tasks and notes) and Drive. Mail is the window as it
+/// <summary>The rail on the left: Mail, People, Calendar, Attività (tasks and notes), Drive and Documenti. Mail is the window as it
 /// was (ribbon, folders, list, reading pane); the others are drawn in <see cref="ModuleHost"/>.</summary>
 public sealed partial class MainWindow
 {
@@ -18,14 +18,14 @@ public sealed partial class MainWindow
         ("people", "\uE716", "Persone", "PeopleRail.png", "#1A4FC4"),
         ("tasks", "\uE9D5", "Note", "TasksRail.png", "#0B7A55"),
         ("drive", "\uE753", "Drive", "DriveRail.png", "#7438DC"),
+        ("documents", "\uE8A5", "Documenti", "DocumentsRail.png", "#D24A0A"),
         // Still to come: in the rail, opening nothing yet.
-        ("documents", "\uE8A5", "Documenti (presto)", "DocumentsRail.png", "#D24A0A"),
         ("sheets", "\uE80A", "Fogli (presto)", "SheetsRail.png", "#0A86B8"),
         ("slides", "\uE7F4", "Presentazioni (presto)", "SlidesRail.png", "#3E951C"),
     ];
 
     /// <summary>The rail's modules that aren't there yet: shown, and nothing opens.</summary>
-    private static readonly string[] Coming = ["documents", "sheets", "slides"];
+    private static readonly string[] Coming = ["sheets", "slides"];
 
     private string _module = "mail";
     private readonly Dictionary<string, Button> _railButtons = new();
@@ -139,6 +139,7 @@ public sealed partial class MainWindow
                 "calendar" => BuildCalendar(),
                 "people" => BuildPeople(),
                 "drive" => BuildDrive(),
+                "documents" => BuildDocuments(),
                 _ => BuildTasks(),
             };
             _moduleViews[id] = view;

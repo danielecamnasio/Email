@@ -64,4 +64,8 @@
   <ItemGroup Condition="Exists('..\target\release\mailcraft-host.exe')">
     <None Include="..\target\release\mailcraft-host.exe" Link="mailcraft-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The documents engine (apps/docs-host, WordCraft's engine), a workspace of its own. -->
+  <ItemGroup Condition="Exists('..\apps\docs-host\target\release\docs-host.exe')">
+    <None Include="..\apps\docs-host\target\release\docs-host.exe" Link="docs-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

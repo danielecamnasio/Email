@@ -163,6 +163,7 @@ public sealed partial class MainWindow
         foreach (var f in _moduleRibbonFrames) { SizeFrame(f, classic); }
         foreach (var t in _moduleRibbonToggles) { ToggleText(t, classic); }
         foreach (var t in _moduleRibbonTabs) { Relayout(t, classic); }
+        DocRibbonLayout(classic);
     }
 
     /// <summary>A module ribbon's tabs, to choose one from outside (Note from the jump list).</summary>
