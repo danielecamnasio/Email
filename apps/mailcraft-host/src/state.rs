@@ -16,6 +16,20 @@ pub(crate) const ROWS_MAX: usize = 2000;
 pub(crate) fn snapshot(s: &mut Session) -> Value {
     let mut accounts = s.run("account.list", &json!({})).unwrap_or_else(|_| json!([]));
     in_italian(&mut accounts);
+    // The certificates each account trusts besides the usual authorities, to stop trusting one.
+    if let Some(list) = accounts.as_array_mut() {
+        for a in list.iter_mut() {
+            let id = a.get("account").and_then(Value::as_str).unwrap_or_default().to_string();
+            let certs: Vec<Value> = s
+                .trusted_certificates(&id)
+                .into_iter()
+                .map(|c| json!({"fingerprint": c.fingerprint, "name": c.name.as_ref().map(|n| n.0.clone()), "issuer": c.name.map(|n| n.1)}))
+                .collect();
+            if let Some(o) = a.as_object_mut() {
+                o.insert("certificates".into(), json!(certs));
+            }
+        }
+    }
     let rows = rows(s);
     let compose = s.compose.as_ref().map(|c| {
         json!({"id": c.id, "account": c.account, "from": c.from, "to": c.to, "cc": c.cc, "bcc": c.bcc, "subject": c.subject, "body": c.body,
@@ -126,6 +140,7 @@ fn row(s: &Session, m: &Summary) -> Value {
         "flagged": m.flags.flagged,
         "answered": m.flags.answered,
         "attachments": m.has_attachments,
+        "size": m.size,
         "importance": m.importance,
         "pinned": m.flags.has(mailcraft_engine::model::PINNED),
         "categories": s.categories_of(m).iter().map(|c| json!({"label": italiano::category(&c.name), "color": c.color})).collect::<Vec<_>>(),
@@ -178,6 +193,8 @@ fn settings(s: &Session) -> Value {
             "groups": s.prefs.groups,
             "compact": s.prefs.compact,
             "preview": s.prefs.show_preview,
+            // What the list's rows show (the single-line list's columns, which they follow).
+            "listColumns": mailcraft_engine::ListColumn::ALL.iter().filter(|c| s.prefs.list_columns.shown(**c)).map(|c| c.code()).collect::<Vec<_>>(),
             "notify": s.prefs.notify,
             "notifyOther": s.prefs.notify_other,
             "notifySound": s.prefs.notify_sound,
@@ -229,4 +246,56 @@ fn calendars(s: &Session) -> Vec<Value> {
         }
     }
     out
+}
+
+/// A contact as the form shows it: its name's parts, each address, number, page and chat with
+/// its kind, where they live, the dates, the work, the notes, and whether it has a picture
+/// (as a data address).
+pub(crate) fn contact(s: &Session, uid: &str) -> Result<Value, String> {
+    let p = s.find_person(uid).ok_or_else(|| format!("no contact `{uid}`"))?;
+    let c = p.card;
+    let typed = |l: &[mailcraft_engine::model::pim::vcard::Typed]| l.iter().map(|t| json!({"value": t.value, "kind": t.kind})).collect::<Vec<_>>();
+    let photo = s.contact_photo(uid).map(|b| {
+        let kind = if b.starts_with(&[0xFF, 0xD8]) { "jpeg" } else { "png" };
+        format!("data:image/{kind};base64,{}", base64(&b))
+    });
+    Ok(json!({
+        "uid": c.uid, "account": p.account, "book": p.book, "readOnly": s.person_read_only(uid),
+        "name": c.display(), "given": c.given, "middle": c.middle(), "family": c.family, "prefix": c.prefix(), "suffix": c.suffix(),
+        "nickname": c.nickname(),
+        "emails": typed(&c.emails), "phones": typed(&c.phones), "webPages": typed(&c.urls()), "ims": typed(&c.ims()),
+        "addresses": c.addresses.iter().map(|a| json!({"kind": a.kind, "street": a.street, "city": a.city, "region": a.region, "postcode": a.postcode, "country": a.country})).collect::<Vec<_>>(),
+        "birthday": c.birthday, "anniversary": c.anniversary(),
+        "org": c.org, "department": c.department, "title": c.title, "profession": c.role(),
+        "categories": c.categories(), "note": c.note, "photo": photo,
+    }))
+}
+
+/// Standard base64 with padding (RFC 4648), for a picture's data address.
+fn base64(data: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
+    for chunk in data.chunks(3) {
+        let b = [chunk.first().copied().unwrap_or(0), chunk.get(1).copied().unwrap_or(0), chunk.get(2).copied().unwrap_or(0)];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(char::from(ABC.get(((n >> (18 - 6 * i)) & 63) as usize).copied().unwrap_or(b'A')));
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn base64_is_the_rfcs() {
+        assert_eq!(super::base64(b""), "");
+        assert_eq!(super::base64(b"f"), "Zg==");
+        assert_eq!(super::base64(b"fo"), "Zm8=");
+        assert_eq!(super::base64(b"foobar"), "Zm9vYmFy");
+    }
 }

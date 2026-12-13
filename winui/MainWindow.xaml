@@ -104,7 +104,7 @@
         <!-- The ribbon: tabs, and under them the commands in named groups. -->
         <!-- The work area on a solid ground: the title bar and the modules rail around it show the
              window's acrylic. -->
-        <Border Grid.Row="1" Grid.RowSpan="3" Margin="56,0,0,0" CornerRadius="8,0,0,0"
+        <Border Grid.Row="1" Grid.RowSpan="3" Margin="56,0,0,0" CornerRadius="20,0,0,0"
                 Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1,1,0,0" />
 
@@ -507,8 +507,8 @@
                                 <Rectangle Fill="{ThemeResource AccentFillColorDefaultBrush}" RadiusX="1.5" RadiusY="1.5"
                                            Visibility="{x:Bind UnreadBar, Mode=OneWay}" />
                                 <StackPanel Grid.Column="1" Spacing="2">
-                                    <TextBlock Text="{x:Bind From, Mode=OneWay}" FontWeight="{x:Bind Weight, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Text="{x:Bind SubjectShown, Mode=OneWay}" FontWeight="{x:Bind Weight, Mode=OneWay}"
+                                    <TextBlock Text="{x:Bind From, Mode=OneWay}" FontWeight="{x:Bind Weight, Mode=OneWay}" TextTrimming="CharacterEllipsis" Visibility="{x:Bind FromVisibility, Mode=OneWay}" />
+                                    <TextBlock Text="{x:Bind SubjectShown, Mode=OneWay}" FontWeight="{x:Bind Weight, Mode=OneWay}" Visibility="{x:Bind SubjectVisibility, Mode=OneWay}"
                                                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Text="{x:Bind Preview, Mode=OneWay}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind PreviewVisibility, Mode=OneWay}"
                                                Style="{StaticResource CaptionTextBlockStyle}" MaxLines="1" TextTrimming="CharacterEllipsis" />
@@ -518,13 +518,17 @@
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Spacing="4" HorizontalAlignment="Right">
-                                    <TextBlock Text="{x:Bind When, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}"
+                                    <TextBlock Text="{x:Bind When, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Visibility="{x:Bind WhenVisibility, Mode=OneWay}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
+                                    <TextBlock Text="{x:Bind SizeText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" Visibility="{x:Bind SizeVisibility, Mode=OneWay}"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" />
                                     <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
                                         <Border Visibility="{x:Bind CountVisibility, Mode=OneWay}" Padding="6,0,6,0" CornerRadius="8"
                                                 Background="{ThemeResource ControlFillColorSecondaryBrush}" ToolTipService.ToolTip="Messaggi nella conversazione">
                                             <TextBlock Text="{x:Bind CountText, Mode=OneWay}" Style="{StaticResource CaptionTextBlockStyle}" />
                                         </Border>
+                                        <FontIcon Glyph="&#xE8C9;" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                                  Visibility="{x:Bind ImportanceVisibility, Mode=OneWay}" ToolTipService.ToolTip="Priorità alta" />
                                         <FontIcon Glyph="&#xE718;" FontSize="12" Visibility="{x:Bind PinVisibility, Mode=OneWay}" ToolTipService.ToolTip="Fissato in alto" />
                                         <FontIcon Glyph="&#xE723;" FontSize="12" Visibility="{x:Bind AttachmentVisibility, Mode=OneWay}" />
                                         <FontIcon Glyph="&#xE7C1;" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
@@ -650,6 +654,12 @@
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="&#xE74D;" FontSize="14" />
                                 <TextBlock Text="Scarta" />
+                            </StackPanel>
+                        </Button>
+                        <Button Click="PopOut_Click" ToolTipService.ToolTip="Scrivi il messaggio in una finestra a parte">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE8A7;" FontSize="14" />
+                                <TextBlock x:Name="PopOutText" Text="Apri in una finestra" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

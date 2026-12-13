@@ -79,10 +79,10 @@ public static class Launch
             var riid = typeof(IObjectArray).GUID;
             list.BeginList(out _, ref riid, out _);
             var tasks = (IObjectCollection)new EnumerableObjectCollection();
-            tasks.AddObject(Link(exe, "--nuovo", "Nuovo messaggio", Path.Combine(assets, "AppIcon.ico")));
-            tasks.AddObject(Link(exe, "--calendario", "Calendario", Path.Combine(assets, "CalendarIcon.ico")));
-            tasks.AddObject(Link(exe, "--persone", "Persone", Path.Combine(assets, "PeopleIcon.ico")));
-            tasks.AddObject(Link(exe, "--attivita", "Attività e note", Path.Combine(assets, "TasksIcon.ico")));
+            tasks.AddObject(Link(exe, "--nuovo", "Nuovo messaggio", Path.Combine(assets, "MailRail.ico")));
+            tasks.AddObject(Link(exe, "--calendario", "Calendario", Path.Combine(assets, "CalendarRail.ico")));
+            tasks.AddObject(Link(exe, "--persone", "Persone", Path.Combine(assets, "PeopleRail.ico")));
+            tasks.AddObject(Link(exe, "--attivita", "Note", Path.Combine(assets, "TasksRail.ico")));
             list.AddUserTasks((IObjectArray)tasks);
             list.CommitList();
         }

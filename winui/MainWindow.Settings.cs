@@ -24,7 +24,10 @@ public sealed partial class MainWindow
     private Func<Task>? _settingsReload;
 
     /// <summary>Where a dialog opens: in Settings while it's the window in use, else in this one.</summary>
-    private XamlRoot DialogRoot => _settingsActive && _settingsWindow?.Content?.XamlRoot is { } r ? r : Content.XamlRoot;
+    private XamlRoot DialogRoot =>
+        _settingsActive && _settingsWindow?.Content?.XamlRoot is { } r ? r
+        : _composeWindowActive && _composeWindow?.Content?.XamlRoot is { } c ? c
+        : Content.XamlRoot;
 
     /// <summary>What a page asks of the main window (a dialog, a file to pick), and the page shown again after.</summary>
     private async void AfterSettings(Func<Task> act)
@@ -39,7 +42,7 @@ public sealed partial class MainWindow
         ("account", "\uE77B", "Account", [("accounts", "Account di posta"), ("signatures", "Firme"), ("oauth", "Accesso con Google e Microsoft")]),
         ("data", "\uE8A5", "File di dati", [("data", "File PST e OST")]),
         ("general", "\uE713", "Generale", [("look", "Aspetto"), ("text", "Testo ed elenchi"), ("start", "Avvio e aggiornamenti"), ("notifications", "Notifiche"), ("tray", "Area di notifica"), ("keys", "Scorciatoie da tastiera"), ("security", "Sicurezza")]),
-        ("mail", "\uE715", "Posta", [("list", "Elenco dei messaggi"), ("writing", "Scrittura"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("categories", "Categorie"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
+        ("mail", "\uE715", "Email", [("list", "Elenco dei messaggi"), ("writing", "Scrittura"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("categories", "Categorie"), ("rules", "Regole"), ("steps", "Passaggi rapidi"), ("vacation", "Risposte automatiche")]),
         ("calendar", "\uE787", "Calendario", [("calendarsList", "I miei calendari"), ("calendarOptions", "Opzioni"), ("calendars", "Altri calendari")]),
         ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
     ];
@@ -349,6 +352,29 @@ public sealed partial class MainWindow
         panel.Children.Add(EngineSwitch("Mostra in gruppi (Oggi, Ieri, La settimana scorsa…)", "groups", "view.groups"));
         panel.Children.Add(EngineSwitch("Raggruppa per conversazione", "conversations", "view.conversations"));
         panel.Children.Add(EngineSwitch("Posta evidenziata (posta in arrivo divisa in Evidenziata e Altra)", "focused", "view.focused"));
+        panel.Children.Add(Heading("Colonne"));
+        panel.Children.Add(Note("Cosa mostra ogni riga dell'elenco dei messaggi. Mittente e oggetto non si possono nascondere entrambi."));
+        var shown = _settings?["listColumns"] is JsonArray cols ? cols.Select(c => c?.GetValue<string>() ?? "").ToHashSet() : Views.MessageRow.AllParts.ToHashSet();
+        foreach (var (code, label) in new[] { ("from", "Mittente"), ("subject", "Oggetto"), ("received", "Data di arrivo"), ("size", "Dimensione"),
+            ("importance", "Priorità alta"), ("attachment", "Allegati"), ("categories", "Categorie"), ("flag", "Contrassegno") })
+        {
+            var box = new CheckBox { Content = label, IsChecked = shown.Contains(code) };
+            box.Click += async (_, _) =>
+            {
+                await Run("view.listColumns", new JsonObject { ["column"] = code, ["shown"] = box.IsChecked == true });
+                // Refused (From and Subject both hidden): the box goes back as it was.
+                var now = _settings?["listColumns"] is JsonArray c2 && c2.Any(x => x?.GetValue<string>() == code);
+                if (now != (box.IsChecked == true)) { box.IsChecked = now; }
+            };
+            panel.Children.Add(box);
+        }
+        var all = new HyperlinkButton { Content = "Mostra tutte le colonne" };
+        all.Click += async (_, _) =>
+        {
+            foreach (var code in Views.MessageRow.AllParts) { await Run("view.listColumns", new JsonObject { ["column"] = code, ["shown"] = true }); }
+            foreach (var box in panel.Children.OfType<CheckBox>()) { box.IsChecked = true; }
+        };
+        panel.Children.Add(all);
         return panel;
     }
 
@@ -384,6 +410,7 @@ public sealed partial class MainWindow
             buttons.Children.Add(dav);
             buttons.Children.Add(remove);
             card.Children.Add(buttons);
+            AddTrustedCertificates(card, a.Account);
             panel.Children.Add(new Border
             {
                 Child = card,

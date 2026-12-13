@@ -16,6 +16,7 @@ Thanks to Peter Páleník for reviewing the Slovak translation (#410).
 
 ### Added
 
+- `compose.update` takes an editor's own `styles` beside the body (colours, highlights, underlines, links, pictures), for front ends whose editor keeps them.
 - Gmail (`gmail.com`, `googlemail.com`), Libero Mail (`libero.it`, `iol.it`, `inwind.it`, `blu.it`, `giallo.it`), Yahoo Mail (`yahoo.com`, `yahoo.it`, `ymail.com`, `rocketmail.com`) iCloud Mail (`icloud.com`, `me.com`, `mac.com`), Infomaniak (`ik.me`, `ikmail.com`, `etik.com`), Tiscali Mail (`tiscali.it`), Virgilio Mail (`virgilio.it`) TIM Mail (`tim.it`, `alice.it`, `tin.it`, with STARTTLS on 143 and 587) and GMX (`gmx.com`, `gmx.net`, `gmx.de` and others) addresses get their server settings at once when an account is added, with no lookup on the network.
 - A collapsed folder in the folder pane opens when messages or a folder dragged there are held over it for a second, to drop them into a folder inside it, as in Outlook (#437).
 - On a Mac, **File › Close** (⌘W) closes the window in front: a message being written asks first, as its title bar's close does, and the main window closes as its close button does.

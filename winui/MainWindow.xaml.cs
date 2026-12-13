@@ -151,6 +151,7 @@ public sealed partial class MainWindow : Window
         {
             var accounts = state["accounts"]?.AsArray() ?? new JsonArray();
             _favorites = state["favorites"]?.DeepClone();
+            _accountsState = state["accounts"]?.DeepClone() as JsonArray;
             _viewKind = state["view"]?["kind"]?.GetValue<string>() ?? "";
             _calendarList = state["calendars"]?.AsArray().DeepClone().AsArray() ?? new JsonArray();
             _oauth = (state["oauth"]?.AsArray() ?? new JsonArray()).Select(x => x?.GetValue<string>() ?? "").ToHashSet();
@@ -262,7 +263,10 @@ public sealed partial class MainWindow : Window
         ListEmpty.Visibility = Messages.Count == 0 && Folders.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         var compact = _settings?["compact"]?.GetValue<bool>() ?? false;
         var preview = _settings?["preview"]?.GetValue<bool>() ?? true;
-        foreach (var m in Messages) { m.Compact = compact; m.ShowPreview = preview; }
+        var parts = _settings?["listColumns"] is JsonArray cols
+            ? cols.Select(c => c?.GetValue<string>() ?? "").ToHashSet()
+            : (IReadOnlySet<string>)MessageRow.AllParts;
+        foreach (var m in Messages) { m.Compact = compact; m.ShowPreview = preview; m.Shows = parts; }
         var selected = new HashSet<string>(selection?.Select(k => k?.GetValue<string>() ?? "") ?? Enumerable.Empty<string>());
         var shown = MessageList.SelectedItems.OfType<MessageRow>().Select(m => m.Key).ToHashSet();
         if (!selected.SetEquals(shown))
@@ -538,14 +542,18 @@ public sealed partial class MainWindow : Window
     /// and the open message showed through it).</summary>
     private void ShowPanes()
     {
-        var writing = _composeId is not null;
-        ComposePane.Visibility = writing ? Visibility.Visible : Visibility.Collapsed;
+        // The message written in its own window: back here once it's sent or thrown away.
+        if (_composeId is null && _composeWindow is not null) { PopInCompose(close: true); }
+        var popped = _composeWindow is not null;
+        ComposePane.Visibility = _composeId is not null ? Visibility.Visible : Visibility.Collapsed;
+        var writing = _composeId is not null && !popped;
         ReadingPane.Visibility = !writing && _readingShown ? Visibility.Visible : Visibility.Collapsed;
         NothingOpen.Visibility = !writing && !_readingShown ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void Compose_Changed(object sender, TextChangedEventArgs e)
     {
+        ComposeWindowTitle();
         if (_fillingCompose || _composeId is null) { return; }
         _composeTimer.Stop();
         _composeTimer.Start();
@@ -558,12 +566,19 @@ public sealed partial class MainWindow : Window
         if (_host is null || _composeId is null) { return; }
         try
         {
-            var body = BodyMarkup(out var marks);
-            await _host.Run("compose.update", new JsonObject
+            var update = new JsonObject { ["to"] = ComposeTo.Text, ["cc"] = ComposeCc.Text, ["bcc"] = ComposeBcc.Text, ["subject"] = ComposeSubject.Text };
+            // Colours, highlights, underlines or links: the editor's own styles; else its marks.
+            if (BodyStyles() is { } rich)
             {
-                ["to"] = ComposeTo.Text, ["cc"] = ComposeCc.Text, ["bcc"] = ComposeBcc.Text,
-                ["subject"] = ComposeSubject.Text, ["body"] = body, ["marks"] = marks,
-            });
+                update["body"] = rich.Text;
+                update["styles"] = rich.Styles;
+            }
+            else
+            {
+                update["body"] = BodyMarkup(out var marks);
+                update["marks"] = marks;
+            }
+            await _host.Run("compose.update", update);
         }
         catch (EngineException e)
         {

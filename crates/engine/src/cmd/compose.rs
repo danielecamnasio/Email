@@ -19,7 +19,7 @@ pub(super) fn commands() -> Vec<CommandSpec> {
             Ok(json!({ "kept": kept }))
         }),
         CommandSpec::new("compose.update", "Edit message", "Message", compose_update).leaves_body()
-            .params(r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "marks"?: bool (the body uses **bold**, *italic*, - lists…), "account"?: string, "from"?: string (one of the account's addresses, a shared mailbox's of it included; "" for its own), "importance"?: "high"|"normal"|"low", "readReceipt"?: bool, "replyTo"?: string (where replies go), "sendAfter"?: number (Unix seconds: held in the Outbox until then; 0 sends at once), "followUp"?: {"due": "today"|"tomorrow"|"thisWeek"|"nextWeek"|"none"|"YYYY-MM-DD", "reminder"?: "YYYY-MM-DDTHH:MM"|"none"} (its copy in Sent flagged so, until a reply) | false}"#)
+            .params(r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "marks"?: bool (the body uses **bold**, *italic*, - lists…), "styles"?: {"chars": [n, …] (a look a character), "palette": [{"bold"?, "italic"?, "underline"?, "strike"?, "size"?, "color"?: [r, g, b], "highlight"?: [r, g, b], "link"?, "picture"? (a cid)}, …], "paras": [{"list"?: "bullet"|"number", "indent"?}, …]} (the body's styles, as an editor keeps them), "account"?: string, "from"?: string (one of the account's addresses, a shared mailbox's of it included; "" for its own), "importance"?: "high"|"normal"|"low", "readReceipt"?: bool, "replyTo"?: string (where replies go), "sendAfter"?: number (Unix seconds: held in the Outbox until then; 0 sends at once), "followUp"?: {"due": "today"|"tomorrow"|"thisWeek"|"nextWeek"|"none"|"YYYY-MM-DD", "reminder"?: "YYYY-MM-DDTHH:MM"|"none"} (its copy in Sent flagged so, until a reply) | false}"#)
             .when(has_compose),
         // Issue #321: a distribution group in To, Cc or Bcc, its people in its place.
         CommandSpec::new("compose.expandGroup", "Expand group", "Message", |s, v| {
@@ -138,6 +138,40 @@ fn pop_out(s: &mut Session, window: bool) -> CmdResult {
     Ok(json!({ "window": window }))
 }
 
+/// Styles sent beside a text by an editor, made safe: a palette of at most 4,096 looks, each
+/// character one of them (any other the plain look), links and names of a sensible length,
+/// sizes within reason, and one layout a paragraph.
+fn editor_styles(v: &Value, text: &str) -> Result<mailcraft_mime::rich::Styles, CmdError> {
+    use mailcraft_mime::rich::{Style, Styles};
+    let mut st: Styles = serde_json::from_value(v.clone()).map_err(|e| CmdError::Params(format!("`styles` aren't text styles: {e}")))?;
+    st.palette.truncate(4096);
+    if st.palette.is_empty() {
+        st.palette.push(Style::default());
+    }
+    let short = |x: &mut Option<String>, most: usize| {
+        if x.as_ref().is_some_and(|t| t.chars().count() > most) {
+            *x = None;
+        }
+    };
+    for look in &mut st.palette {
+        short(&mut look.link, 2048);
+        short(&mut look.font, 100);
+        short(&mut look.picture, 256);
+        look.size = look.size.map(|n| n.clamp(6, 72));
+    }
+    let n = text.chars().count();
+    st.chars.truncate(n);
+    let looks = st.palette.len();
+    for id in &mut st.chars {
+        if usize::from(*id) >= looks {
+            *id = 0;
+        }
+    }
+    st.paras.truncate(text.split('\n').count());
+    st.fit(text);
+    Ok(st)
+}
+
 pub(super) fn compose_update(s: &mut Session, v: &Value) -> CmdResult {
     let account = p::str(v, "account").map(str::to_string);
     if let Some(a) = &account
@@ -196,7 +230,12 @@ pub(super) fn compose_update(s: &mut Session, v: &Value) -> CmdResult {
         }
     }
     if let Some(x) = p::str(v, "body") {
-        if p::bool(v, "marks").unwrap_or(false) {
+        if let Some(st) = v.get("styles").filter(|st| !st.is_null()) {
+            // The editor's own styles beside its text (colours, sizes, underlines…).
+            let text = cap(x);
+            c.styles = editor_styles(st, &text)?;
+            c.body = text;
+        } else if p::bool(v, "marks").unwrap_or(false) {
             let (text, styles) = mailcraft_mime::rich::from_markup(&cap(x));
             c.body = text;
             c.styles = styles;

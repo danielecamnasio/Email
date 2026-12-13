@@ -169,6 +169,9 @@ public sealed class HostClient : IAsyncDisposable
     /// <summary>The open message as a page (<c>html.rs</c>): null for one shown as text.</summary>
     public Task<JsonNode?> Html() => Request(new JsonObject { ["method"] = "html" });
 
+    /// <summary>One contact whole (its name's parts, each address and number with its kind…), for its form.</summary>
+    public Task<JsonNode?> Contact(string uid) => Request(new JsonObject { ["method"] = "contact", ["uid"] = uid });
+
     /// <summary>Reads with one of the agents' tools (<c>read_message</c>, <c>list_events</c>…), changing nothing.</summary>
     public Task<JsonNode?> Read(string tool, JsonObject? args = null) =>
         Request(new JsonObject { ["method"] = "read", ["tool"] = tool, ["args"] = args ?? new JsonObject() });
