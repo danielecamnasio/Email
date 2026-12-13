@@ -162,7 +162,9 @@ public sealed partial class MainWindow
         }
         var name = p["name"]?.GetValue<string>() ?? "";
         var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
-        head.Children.Add(new PersonPicture { DisplayName = name, Width = 72, Height = 72 });
+        var face = new PersonPicture { DisplayName = name, Width = 72, Height = 72 };
+        head.Children.Add(face);
+        _ = ShowContactPhoto(face, p["uid"]?.GetValue<string>());
         var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         who.Children.Add(new TextBlock { Text = name, Style = TextStyle("SubtitleTextBlockStyle") });
         var sub = string.Join(" · ", new[] { p["title"]?.GetValue<string>(), p["org"]?.GetValue<string>() }.Where(x => !string.IsNullOrEmpty(x)));
@@ -206,67 +208,6 @@ public sealed partial class MainWindow
         Field("Azienda", new[] { p["org"]?.GetValue<string>() ?? "" });
         Field("Ruolo", new[] { p["title"]?.GetValue<string>() ?? "" });
         Field("Rubrica", new[] { BookName(AccountOf(p)) });
-    }
-
-    /// <summary>A new contact (<paramref name="p"/> null) or one to change.</summary>
-    private async Task EditContact(JsonNode? p)
-    {
-        string V(string k) => p?[k]?.GetValue<string>() ?? "";
-        string Values(string k) => string.Join(", ", (p?[k]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().Select(e => e["value"]?.GetValue<string>() ?? ""));
-        var name = new TextBox { Header = "Nome e cognome", Text = V("name") };
-        var emails = new TextBox { Header = "Posta elettronica (più indirizzi separati da virgola)", Text = Values("emails") };
-        var phones = new TextBox { Header = "Telefono (più numeri separati da virgola)", Text = Values("phones") };
-        var org = new TextBox { Header = "Azienda", Text = V("org") };
-        var title = new TextBox { Header = "Ruolo", Text = V("title") };
-        var note = new TextBox { Header = "Note", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, PlaceholderText = p is null ? "" : "Lascia vuoto per non cambiarle" };
-        var form = new StackPanel { Spacing = 10, Width = 420 };
-        foreach (var box in new[] { name, emails, phones, org, title, note }) { form.Children.Add(box); }
-        // A new one goes in the address book picked, or the one chosen here.
-        ComboBox? book = null;
-        if (p is null && BookAccounts() is { Count: > 1 } accounts)
-        {
-            book = new ComboBox { Header = "Salva nella rubrica di", HorizontalAlignment = HorizontalAlignment.Stretch };
-            foreach (var a in accounts)
-            {
-                book.Items.Add(new ComboBoxItem { Content = BookLine(a, null), Tag = a, IsSelected = a == (_peopleBook ?? accounts[0]) });
-            }
-            form.Children.Insert(0, book);
-        }
-        var dialog = new ContentDialog
-        {
-            Title = p is null ? "Nuovo contatto" : "Modifica contatto",
-            Content = new ScrollViewer { Content = form, MaxHeight = 560 },
-            PrimaryButtonText = "Salva",
-            CloseButtonText = "Annulla",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = DialogRoot,
-            RequestedTheme = DialogTheme,
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
-        var n = name.Text.Trim();
-        if (n.Length == 0) { n = emails.Text.Split(',')[0].Trim(); }
-        if (n.Length == 0) { Say("Scrivi almeno il nome o un indirizzo.", true); return; }
-        var args = new JsonObject
-        {
-            ["name"] = n,
-            ["emails"] = emails.Text.Trim(),
-            ["phones"] = new JsonArray(phones.Text.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()),
-            ["org"] = org.Text.Trim(),
-            ["title"] = title.Text.Trim(),
-        };
-        if (note.Text.Trim().Length > 0 || p is null) { args["note"] = note.Text; }
-        if (p is null)
-        {
-            var into = (book?.SelectedItem as ComboBoxItem)?.Tag as string ?? _peopleBook;
-            if (into is { Length: > 0 }) { args["account"] = into; }
-            await Run("contact.create", args);
-        }
-        else
-        {
-            args["uid"] = p["uid"]?.GetValue<string>();
-            await Run("contact.update", args);
-        }
-        await LoadPeople();
     }
 
     private async Task PrintPeople()
