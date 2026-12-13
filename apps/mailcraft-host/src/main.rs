@@ -12,6 +12,7 @@
 
 mod html;
 mod italiano;
+mod kept;
 mod keychain;
 mod protocol;
 mod state;
@@ -94,6 +95,8 @@ fn run() -> Result<(), String> {
         mailcraft_engine::sample::seed_if_empty_at(&store, c.now, i64::from(c.offset)).map_err(|e| e.to_string())?;
     }
     let mut session = Session::open(Some(store.clone()), clock());
+    // The settings as they were left (they were lost at each start).
+    let mut kept = kept::Kept::restore(&o.data, &mut session);
     // Signing in with the browser, where this build names its Google or Microsoft app.
     session.oauth_available = mailcraft_net::oauth::available();
     // Passwords in Windows' Credential Manager; the sample mailbox's, which has none, in memory.
@@ -120,6 +123,7 @@ fn run() -> Result<(), String> {
             Ok(Wake::Closed) | Err(RecvTimeoutError::Disconnected) => return Ok(()),
         }
         pump(&mut session, &mut pool, &mut out);
+        kept.save(&session);
         seen = tell_changes(&session, seen, &mut out);
     }
 }

@@ -104,6 +104,13 @@ public sealed partial class MainWindow : Window
         _host.OpenUrl += url => _ui.TryEnqueue(() => _ = Launcher.LaunchUriAsync(new Uri(url)));
         _host.Exited += why => _ui.TryEnqueue(() => Say(string.IsNullOrEmpty(why) ? "Il motore di posta si è fermato." : why, true));
         await Refresh();
+        // Every account connected and brought up to date at once, not when its folder is first
+        // opened (the engine starts them, but they showed as not connected until clicked).
+        if (!_sample)
+        {
+            try { await _host.Run("mail.sync"); }
+            catch (EngineException) { /* An account that can't connect says so itself. */ }
+        }
         if (_pendingNew)
         {
             _pendingNew = false;

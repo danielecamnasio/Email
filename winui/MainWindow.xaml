@@ -129,7 +129,7 @@
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button Style="{StaticResource RibbonBig}" Tag="mail.new" Click="Command_Click" ToolTipService.ToolTip="Nuovo messaggio (Ctrl+N)">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE715;" FontSize="24" /><TextBlock Text="Nuovo messaggio" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE715;" FontSize="24" /><TextBlock Text="Nuovo" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Nuovo" Style="{StaticResource RibbonGroupName}" />
@@ -142,15 +142,27 @@
                                 <FontIcon Glyph="&#xE74D;" FontSize="24" />
                             </Button>
                             <Button Style="{StaticResource RibbonBig}" Tag="mail.archive" Click="Command_Click" ToolTipService.ToolTip="Archivia" AutomationProperties.Name="Archivia" MinWidth="44">
-                                <FontIcon Glyph="&#xE7B8;" FontSize="24" Foreground="#0F7B6C" />
+                                <FontIcon Glyph="&#xE7B8;" FontSize="24" />
                             </Button>
-                            <StackPanel VerticalAlignment="Center">
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.ignore" Click="Command_Click" AutomationProperties.Name="Ignora" ToolTipService.ToolTip="Ignora la conversazione: i messaggi nuovi vanno negli elementi eliminati">
-                                    <FontIcon Glyph="&#xE8D8;" FontSize="16" />
-                                </Button>
-                            </StackPanel>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Elimina" Style="{StaticResource RibbonGroupName}" />
+                    </Grid>
+                    <Rectangle Style="{StaticResource RibbonDivider}" />
+                    <Grid RowSpacing="2" Padding="4,0,4,0">
+                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="2">
+                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Rispondi, rispondi a tutti o inoltra">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8CA;" FontSize="24" /><TextBlock Text="Risposte" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout Placement="Bottom">
+                                        <MenuFlyoutItem Text="Rispondi" Tag="mail.reply" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8CA;" /></MenuFlyoutItem.Icon><MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+R</MenuFlyoutItem.KeyboardAcceleratorTextOverride></MenuFlyoutItem>
+                                        <MenuFlyoutItem Text="Rispondi a tutti" Tag="mail.replyAll" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C2;" /></MenuFlyoutItem.Icon></MenuFlyoutItem>
+                                        <MenuFlyoutItem Text="Inoltra" Tag="mail.forward" Click="Command_Click"><MenuFlyoutItem.Icon><FontIcon Glyph="&#xE89C;" /></MenuFlyoutItem.Icon><MenuFlyoutItem.KeyboardAcceleratorTextOverride>Ctrl+F</MenuFlyoutItem.KeyboardAcceleratorTextOverride></MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                        </StackPanel>
+                        <TextBlock Grid.Row="1" Text="Risposte" Style="{StaticResource RibbonGroupName}" />
                     </Grid>
                     <Rectangle Style="{StaticResource RibbonDivider}" />
                     <Grid RowSpacing="2" Padding="4,0,4,0">
@@ -178,26 +190,8 @@
                     <Grid RowSpacing="2" Padding="4,0,4,0">
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
-                            <StackPanel VerticalAlignment="Center" Spacing="0">
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.reply" Click="Command_Click" ToolTipService.ToolTip="Rispondi (Ctrl+R)">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8CA;" FontSize="16" /><TextBlock Text="Rispondi" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.replyAll" Click="Command_Click" ToolTipService.ToolTip="Rispondi a tutti">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8C2;" FontSize="16" /><TextBlock Text="Rispondi a tutti" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.forward" Click="Command_Click" ToolTipService.ToolTip="Inoltra (Ctrl+F)">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE89C;" FontSize="16" /><TextBlock Text="Inoltra" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </StackPanel>
-                        <TextBlock Grid.Row="1" Text="Rispondi" Style="{StaticResource RibbonGroupName}" />
-                    </Grid>
-                    <Rectangle Style="{StaticResource RibbonDivider}" />
-                    <Grid RowSpacing="2" Padding="4,0,4,0">
-                        <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <StackPanel Orientation="Horizontal" Spacing="2">
                             <DropDownButton x:Name="MoveButton" Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Sposta in un'altra cartella">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8DE;" FontSize="24" Foreground="#D9A21B" /><TextBlock Text="Sposta in" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8DE;" FontSize="24" /><TextBlock Text="Sposta in" Style="{StaticResource RibbonLabel}" /></StackPanel>
                                 <DropDownButton.Flyout>
                                     <MenuFlyout x:Name="MoveMenu" Opening="MoveMenu_Opening" Placement="Bottom" />
                                 </DropDownButton.Flyout>
@@ -243,10 +237,6 @@
                             <Button Style="{StaticResource RibbonBig}" Click="MessagePdf_Click" ToolTipService.ToolTip="Salva il messaggio aperto come PDF e aprilo per stamparlo">
                                 <StackPanel Spacing="4"><FontIcon Glyph="&#xE749;" FontSize="24" /><TextBlock Text="Stampa" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
-                            <DropDownButton Style="{StaticResource RibbonDrop}" ToolTipService.ToolTip="Più azioni insieme sui messaggi selezionati">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE945;" FontSize="24" /><TextBlock Text="Passaggi rapidi" Style="{StaticResource RibbonLabel}" /></StackPanel>
-                                <DropDownButton.Flyout><MenuFlyout x:Name="QuickStepsMenu" Opening="QuickStepsMenu_Opening" Placement="Bottom" /></DropDownButton.Flyout>
-                            </DropDownButton>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Strumenti" Style="{StaticResource RibbonGroupName}" />
                     </Grid>

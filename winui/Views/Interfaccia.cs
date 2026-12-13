@@ -16,6 +16,8 @@ public sealed class Interfaccia
     public bool ShowHolidays { get; set; } = true;
     /// <summary>The rail's apps in the order the person dragged them to (their ids); empty for the first.</summary>
     public List<string> RailOrder { get; set; } = new();
+    /// <summary>The memos pinned at the top of Note › Memo (their uids).</summary>
+    public List<string> PinnedMemos { get; set; } = new();
     /// <summary>Whether the accent chosen in Settings is used. Off for now: each app takes its
     /// own colour (MainWindow.ModuleAccent.cs); the choice is kept, greyed, to come back.</summary>
     public const bool AccentChoiceOn = false;

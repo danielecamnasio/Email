@@ -301,7 +301,6 @@ public sealed partial class MainWindow
         }
         if (move.Items.Count > 0) { menu.Items.Add(move); }
         Add(menu.Items, "Archivia", "", "mail.archive");
-        Add(menu.Items, "Ignora conversazione", "", "mail.ignore");
         Add(menu.Items, "Elimina", "", "mail.delete");
         menu.Items.Add(new MenuFlyoutSeparator());
         Add(menu.Items, "Aggiungi il mittente alle persone", "\uE8FA", "contact.fromMessage");

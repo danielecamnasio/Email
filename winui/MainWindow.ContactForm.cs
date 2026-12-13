@@ -212,12 +212,29 @@ public sealed partial class MainWindow
             nav.Items.Add(new ListViewItem { Content = line });
         }
         nav.SelectedIndex = 0;
+        // Scrolling moves the mark to the section being read; a section picked scrolls to it.
+        var following = false;
+        scroll.ViewChanged += (_, _) =>
+        {
+            var at = 0;
+            for (var i = 0; i < sections.Count; i++)
+            {
+                var y = sections[i].Head.TransformToVisual(scroll).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+                if (y <= 48) { at = i; }
+            }
+            // At the bottom, the last section is the one shown, however short.
+            if (scroll.VerticalOffset >= scroll.ScrollableHeight - 1 && scroll.ScrollableHeight > 0) { at = sections.Count - 1; }
+            if (nav.SelectedIndex == at) { return; }
+            following = true;
+            nav.SelectedIndex = at;
+            following = false;
+        };
         nav.SelectionChanged += (_, _) =>
         {
-            if (nav.SelectedIndex < 0 || nav.SelectedIndex >= sections.Count) { return; }
+            if (following || nav.SelectedIndex < 0 || nav.SelectedIndex >= sections.Count) { return; }
             var head = sections[nav.SelectedIndex].Head;
             var y = head.TransformToVisual(body).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-            scroll.ChangeView(null, Math.Max(0, y - 8), null);
+            scroll.ChangeView(null, Math.Max(0, y - 8), null, true);
         };
         var frame = new Grid { ColumnSpacing = 16, Width = 760, Height = 560 };
         frame.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

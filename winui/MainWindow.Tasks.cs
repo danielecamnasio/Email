@@ -28,7 +28,7 @@ public sealed partial class MainWindow
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _taskSearch = new TextBox { PlaceholderText = "Cerca tra le attività", Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         _taskSearch.TextChanged += async (_, _) => await LoadTasks();
-        _noteSearch = new TextBox { PlaceholderText = "Cerca tra le note", Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+        _noteSearch = new TextBox { PlaceholderText = "Cerca tra i memo", Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         _noteSearch.TextChanged += async (_, _) => await LoadNotes();
         Func<Task> View(string code) => async () =>
         {
@@ -58,9 +58,9 @@ public sealed partial class MainWindow
                 ("Cerca", new[] { new RibbonItem("", "", Custom: _taskSearch) }),
                 ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintTasks, Tip: "Salva le attività in PDF") }),
             }),
-            ("Note", new[]
+            ("Memo", new[]
             {
-                ("Nuovo", new[] { new RibbonItem("Nuova nota", "\uE70B", () => EditNote(null)) }),
+                ("Nuovo", new[] { new RibbonItem("Nuovo memo", "\uE70B", () => EditNote(null)) }),
                 ("Cerca", new[] { new RibbonItem("", "", Custom: _noteSearch) }),
             }),
         }, async i =>
@@ -73,8 +73,9 @@ public sealed partial class MainWindow
         root.Children.Add(ribbon);
         _tasksTabs = ModuleTabsOf(ribbon);
         _taskLines = new StackPanel { Spacing = 2, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Left };
-        _tasksBody = new ScrollViewer { Content = _taskLines };
-        _notesBody = BuildNotesBody();
+        // On a card as Mail's list, lined up with the ribbon above (it touched the work area's edge).
+        _tasksBody = Card(new ScrollViewer { Content = _taskLines, Padding = new Thickness(16, 12, 16, 12) });
+        _notesBody = Card(BuildNotesBody());
         _notesBody.Visibility = Visibility.Collapsed;
         foreach (var body in new[] { _tasksBody, _notesBody })
         {
@@ -323,4 +324,15 @@ public sealed partial class MainWindow
         await Run("task.newList", new JsonObject { ["name"] = name.Text.Trim() });
         Say("L'elenco verrà creato alla prossima sincronizzazione (solo con i server CalDAV).", false);
     }
+
+    /// <summary>A module's body on a card like Mail's panes: the same ground, corners and edges
+    /// as the ribbon above it.</summary>
+    private static Border Card(FrameworkElement inside) => new()
+    {
+        Child = inside,
+        Background = Res("LayerFillColorDefaultBrush"),
+        BorderBrush = Res("CardStrokeColorDefaultBrush"),
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(8),
+    };
 }

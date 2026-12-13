@@ -54,46 +54,67 @@ public sealed partial class MainWindow
                 BorderThickness = new Thickness(0),
                 Content = face,
                 Tag = id,
-                CanDrag = true,
             };
             ToolTipService.SetToolTip(b, label);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, label);
-            b.Click += async (_, _) => { if (!Coming.Contains(id)) { await SwitchModule(id); } };
-            b.DragStarting += (_, e) =>
+            // A click opens the app; held and moved, the icon is dragged along the rail instead.
+            b.Click += async (_, _) => { if (_railMoving is null && !Coming.Contains(id)) { await SwitchModule(id); } };
+            b.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) =>
             {
-                e.Data.SetText("rail:" + id);
-                e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
                 _railDragged = b;
-            };
-            b.DropCompleted += (_, _) => { _railDragged = null; SaveRailOrder(); };
+                _railFrom = e.GetCurrentPoint(ModuleRail).Position.Y;
+            }), true);
             _railButtons[id] = b;
             ModuleRail.Children.Add(b);
         }
-        // Dragged over the rail, the icon takes the place under the pointer as it goes.
-        ModuleRail.AllowDrop = true;
-        ModuleRail.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        ModuleRail.DragOver += (_, e) =>
+        // Dragged along the rail (the button holds the pointer, so its moves come here too): past
+        // a few pixels it's a drag, and the icon takes the place under the pointer as it goes.
+        ModuleRail.AddHandler(UIElement.PointerMovedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, e) =>
         {
-            if (_railDragged is not { } dragged) { return; }
-            e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
-            e.DragUIOverride.IsCaptionVisible = false;
-            e.DragUIOverride.IsGlyphVisible = false;
-            var y = e.GetPosition(ModuleRail).Y;
+            if (_railDragged is not { } dragged || !e.GetCurrentPoint(ModuleRail).Properties.IsLeftButtonPressed) { return; }
+            var y = e.GetCurrentPoint(ModuleRail).Position.Y;
+            if (_railMoving is null && Math.Abs(y - _railFrom) < 6) { return; }
+            _railMoving = dragged;
+            dragged.Opacity = 0.6;
             var at = Math.Clamp((int)(y / (44 + ModuleRail.Spacing)), 0, ModuleRail.Children.Count - 1);
+            // The neighbours step past it, one by one: the dragged icon itself is never taken out
+            // (that would lose the pointer it holds, and end the drag).
             var now = ModuleRail.Children.IndexOf(dragged);
-            if (now >= 0 && now != at)
+            while (now >= 0 && now < at)
             {
-                ModuleRail.Children.RemoveAt(now);
-                ModuleRail.Children.Insert(at, dragged);
+                var next = ModuleRail.Children[now + 1];
+                ModuleRail.Children.RemoveAt(now + 1);
+                ModuleRail.Children.Insert(now, next);
+                now++;
             }
-        };
-        ModuleRail.Drop += (_, _) => SaveRailOrder();
+            while (now > at)
+            {
+                var before = ModuleRail.Children[now - 1];
+                ModuleRail.Children.RemoveAt(now - 1);
+                ModuleRail.Children.Insert(now, before);
+                now--;
+            }
+        }), true);
+        void Drop()
+        {
+            if (_railMoving is { } moved)
+            {
+                moved.Opacity = 1;
+                SaveRailOrder();
+            }
+            _railMoving = null;
+            _railDragged = null;
+        }
+        ModuleRail.AddHandler(UIElement.PointerReleasedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => Drop()), true);
+        ModuleRail.AddHandler(UIElement.PointerCaptureLostEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler((_, _) => Drop()), true);
         MarkRail();
         ApplyModuleAccent(_module);
     }
 
-    /// <summary>The icon being dragged along the rail.</summary>
+    /// <summary>The icon pressed, where it was pressed, and the one being dragged (past a few pixels).</summary>
     private Button? _railDragged;
+    private double _railFrom;
+    private Button? _railMoving;
 
     private void SaveRailOrder()
     {
