@@ -51,6 +51,7 @@ public sealed partial class MainWindow
     private Button? _driveFourth;
     private ListView? _drivePlaces;
     private bool _driveLoading;
+    private Grid? _driveCard;
     /// <summary>Set while a shared folder is opened under File, so picking File keeps its path.</summary>
     private bool _driveKeepPath;
 
@@ -59,8 +60,16 @@ public sealed partial class MainWindow
         var root = new Grid { ColumnSpacing = 24 };
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        root.Children.Add(DriveSide());
+        var side = DriveSide();
+        root.Children.Add(side);
         var main = DriveMain();
+        // File, Condivisi and Cestino start level with the list's header, under the title and filters.
+        main.LayoutUpdated += (_, _) =>
+        {
+            if (_driveCard is null || _driveCard.ActualHeight <= 0) { return; }
+            var top = _driveCard.TransformToVisual(main).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+            if (Math.Abs(side.Margin.Top - top) > 0.5) { side.Margin = new Thickness(0, top, 0, 0); }
+        };
         Grid.SetColumn(main, 1);
         root.Children.Add(main);
         _ = DriveStart();
@@ -70,7 +79,7 @@ public sealed partial class MainWindow
     /// <summary>The left column: the three places, and the space used at the bottom.</summary>
     private FrameworkElement DriveSide()
     {
-        var side = new Grid { Padding = new Thickness(0, 8, 0, 8) };
+        var side = new Grid { Padding = new Thickness(0, 0, 0, 8) };
         side.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         side.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         side.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -214,7 +223,7 @@ public sealed partial class MainWindow
         main.Children.Add(tools);
 
         // The list on a card: the header's columns are widened by dragging their edges, the rows follow.
-        var card = new Grid { Background = Res("CardBackgroundFillColorDefaultBrush"), CornerRadius = new CornerRadius(8), BorderBrush = Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1) };
+        var card = _driveCard = new Grid { Background = Res("CardBackgroundFillColorDefaultBrush"), CornerRadius = new CornerRadius(8), BorderBrush = Res("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1) };
         card.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         card.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _driveHeader = new Grid { Height = 44, Padding = new Thickness(8, 0, 8, 0), BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 0, 0, 1) };
