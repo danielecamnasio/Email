@@ -14,7 +14,7 @@ using Windows.UI;
 namespace Email;
 
 /// <summary>
-/// Fogli's grid: the part of the sheet on screen, drawn from the cells the engine hands over (their
+/// Tabelle's grid: the part of the sheet on screen, drawn from the cells the engine hands over (their
 /// text already formatted, their look, the rows' and columns' sizes), the selection over them, the
 /// row and column headings, the scroll bars, and the box a cell is typed in.
 /// </summary>

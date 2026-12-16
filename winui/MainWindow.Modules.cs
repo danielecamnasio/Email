@@ -5,7 +5,7 @@ using Email.Views;
 
 namespace Email;
 
-/// <summary>The rail on the left: Mail, People, Calendar, Attività (tasks and notes), Drive and Fogli. Mail is the window as it
+/// <summary>The rail on the left: Mail, People, Calendar, Attività (tasks and notes), Drive and Tabelle. Mail is the window as it
 /// was (ribbon, folders, list, reading pane); the others are drawn in <see cref="ModuleHost"/>.</summary>
 public sealed partial class MainWindow
 {
@@ -20,7 +20,7 @@ public sealed partial class MainWindow
         ("drive", "\uE753", "Drive", "DriveRail.png", "#7438DC"),
         // Still to come: in the rail, opening nothing yet.
         ("documents", "\uE8A5", "Documenti (presto)", "DocumentsRail.png", "#D24A0A"),
-        ("sheets", "\uE80A", "Fogli", "SheetsRail.png", "#0A86B8"),
+        ("sheets", "\uE80A", "Tabelle", "SheetsRail.png", "#0A86B8"),
         ("slides", "\uE7F4", "Presentazioni", "SlidesRail.png", "#3E951C"),
     ];
 

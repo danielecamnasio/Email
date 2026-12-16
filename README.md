@@ -201,7 +201,7 @@ Le icone si rifanno dagli SVG in `winui/Assets/` con `python3 winui/Assets/icone
 | Interfaccia | `winui/` | C#, XAML (WinUI 3) | Finestra, riquadri, comandi, finestre di dialogo |
 | Ponte | `apps/mailcraft-host/` | Rust | Tiene aperto il motore, conserva le password e dialoga con l'interfaccia |
 | Presentazioni | `apps/slides-host/` | Rust | Il motore di [DeckCraft](https://github.com/storytold/deckcraft): apre e salva .pptx, apre .ppt, disegna le diapositive |
-| Fogli | `apps/sheets-host/` | Rust | Il motore di [GridCraft](https://github.com/storytold/gridcraft): apre .xlsx, .xls, .ods e .csv, calcola le formule, salva .xlsx, .csv e PDF |
+| Tabelle | `apps/sheets-host/` | Rust | Il motore di [GridCraft](https://github.com/storytold/gridcraft): apre .xlsx, .xls, .ods e .csv, calcola le formule, salva .xlsx, .csv e PDF |
 | Motore | `crates/` | Rust | Account, sincronizzazione IMAP/SMTP/JMAP/Exchange, cache, ricerca, sicurezza |
 
 L'interfaccia avvia il ponte come processo separato e gli parla in JSON, un oggetto per riga,

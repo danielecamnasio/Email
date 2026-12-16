@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Media;
 namespace Email;
 
 /// <summary>
-/// Fogli's ribbon: Home (file, clipboard, font, alignment, numbers, cells, editing), Formule, Dati
+/// Tabelle's ribbon: Home (file, clipboard, font, alignment, numbers, cells, editing), Formule, Dati
 /// and Visualizza. The font and alignment tools sit on two rows in the extended ribbon and on one
 /// in the compact one; the buttons show what is on at the active cell (bold, the font, the format).
 /// </summary>

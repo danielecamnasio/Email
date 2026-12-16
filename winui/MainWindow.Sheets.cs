@@ -13,7 +13,7 @@ using Windows.UI.Core;
 namespace Email;
 
 /// <summary>
-/// Fogli: a spreadsheet on GridCraft's engine (apps/sheets-host). The engine keeps the workbook,
+/// Tabelle: a spreadsheet on GridCraft's engine (apps/sheets-host). The engine keeps the workbook,
 /// computes the formulas and formats the values; this view draws the part of the sheet on screen
 /// (MainWindow.SheetsGrid.cs), the formula bar, the sheets' tabs and the status bar, and hands the
 /// keyboard and the mouse to the engine's commands.
