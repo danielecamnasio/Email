@@ -160,7 +160,7 @@ public sealed class SlidesClient : IAsyncDisposable
     /// <summary>Runs one of DeckCraft's commands (<c>slide.new</c>, <c>format.bold</c>…); answers
     /// <c>{result, view}</c>.</summary>
     public Task<JsonNode?> Run(string command, JsonObject? parameters = null) =>
-        Request(new JsonObject { ["method"] = "run", ["cmd"] = command, ["params"] = parameters ?? new JsonObject() });
+        Request(new JsonObject { ["method"] = "run", ["cmd"] = command, ["params"] = parameters?.DeepClone() ?? new JsonObject() });
 
     public async ValueTask DisposeAsync()
     {

@@ -146,7 +146,7 @@ public sealed class SheetsClient : IAsyncDisposable
     /// <summary>Runs one of GridCraft's commands (<c>home.bold</c>, <c>selection.move</c>…); answers
     /// <c>{result, state}</c>.</summary>
     public Task<JsonNode?> Run(string command, JsonObject? parameters = null) =>
-        Request(new JsonObject { ["method"] = "run", ["cmd"] = command, ["params"] = parameters ?? new JsonObject() });
+        Request(new JsonObject { ["method"] = "run", ["cmd"] = command, ["params"] = parameters?.DeepClone() ?? new JsonObject() });
 
     public async ValueTask DisposeAsync()
     {
