@@ -59,6 +59,7 @@ public sealed partial class MainWindow
             };
             core.NavigationCompleted += async (_, _) => await FitHtml();
             ReadHtml.SizeChanged += async (_, _) => await FitHtml();
+            ReadingPane.SizeChanged += async (_, _) => await FitHtml();
             _webReady = true;
         }
         catch (Exception e)
@@ -75,7 +76,9 @@ public sealed partial class MainWindow
         await Windows.System.Launcher.LaunchUriAsync(u);
     }
 
-    /// <summary>The web view as tall as its page, so the reading pane scrolls it with the header.</summary>
+    /// <summary>The web view as tall as its page, but no taller than the reading pane: the mouse
+    /// wheel over the web view scrolls the web view's page, never the pane around it, so a long
+    /// message scrolls inside it (the header scrolls away with the pane).</summary>
     private async Task FitHtml()
     {
         if (!_webReady || ReadHtmlFrame.Visibility != Visibility.Visible) { return; }
@@ -85,7 +88,8 @@ public sealed partial class MainWindow
             var h = await ReadHtml.CoreWebView2.ExecuteScriptAsync("Math.max(document.body.scrollHeight, document.documentElement.scrollHeight)");
             if (double.TryParse(h, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var px) && px > 0)
             {
-                ReadHtml.Height = Math.Min(px + 8, 200_000);
+                var room = ReadingPane.ViewportHeight > 120 ? ReadingPane.ViewportHeight - 8 : 200_000;
+                ReadHtml.Height = Math.Min(px + 8, room);
             }
         }
         catch (Exception)

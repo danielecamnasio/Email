@@ -180,16 +180,24 @@ struct Seen {
     /// An account connecting, or connected, moves no revision: without these the window showed
     /// an account as not connected until something else (a click on it) had it read the state.
     statuses: Vec<mailcraft_engine::model::SyncStatus>,
+    /// Web pictures that came (or failed): they move no revision either, and without them
+    /// "Mostra immagini" left the page as it was until something else changed.
+    pictures: usize,
 }
 
 impl Seen {
     fn of(session: &Session) -> Seen {
-        Seen { revision: session.revision, notices: session.notices.len(), statuses: session.accounts.iter().map(|a| a.status.clone()).collect() }
+        Seen {
+            revision: session.revision,
+            notices: session.notices.len(),
+            statuses: session.accounts.iter().map(|a| a.status.clone()).collect(),
+            pictures: session.pictures.values().filter(|p| !matches!(p, mailcraft_engine::Picture::Loading)).count(),
+        }
     }
 
     /// Whether the window must read the state again.
     fn changed_since(&self, before: &Seen) -> bool {
-        self.revision != before.revision || self.statuses != before.statuses
+        self.revision != before.revision || self.statuses != before.statuses || self.pictures != before.pictures
     }
 }
 
@@ -220,7 +228,15 @@ mod seen {
     use super::Seen;
 
     fn seen(statuses: Vec<SyncStatus>) -> Seen {
-        Seen { revision: 7, notices: 0, statuses }
+        Seen { revision: 7, notices: 0, statuses, pictures: 0 }
+    }
+
+    #[test]
+    fn a_picture_that_came_is_a_change_for_the_window() {
+        let before = seen(vec![]);
+        let after = Seen { pictures: 1, ..seen(vec![]) };
+        assert!(after.changed_since(&before));
+        assert!(!seen(vec![]).changed_since(&before));
     }
 
     #[test]

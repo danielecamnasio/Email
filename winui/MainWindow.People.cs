@@ -270,7 +270,7 @@ public sealed partial class MainWindow
         return Folders.FirstOrDefault(f => f.IsHeader && f.Account == account)?.Label is { Length: > 0 } n ? n : account;
     }
 
-    /// <summary>A row of the address books: the account's colour, its name and, given, how many.</summary>
+    /// <summary>A row of the address books: an icon, the account's name and, given, how many.</summary>
     private FrameworkElement BookLine(string? account, int? count)
     {
         var line = new Grid { ColumnSpacing = 8 };
@@ -283,9 +283,7 @@ public sealed partial class MainWindow
         }
         else
         {
-            var hex = _look.AccountColors.GetValueOrDefault(account, Views.Interfaccia.AccountPalette[0]);
-            var color = Views.Interfaccia.ColorOf(hex) ?? Microsoft.UI.Colors.Gray;
-            line.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Width = 10, Height = 10, Fill = new SolidColorBrush(color), VerticalAlignment = VerticalAlignment.Center });
+            line.Children.Add(new FontIcon { Glyph = "\uE77B", FontSize = 14 });
         }
         var text = new TextBlock { Text = account is null ? "Tutti" : BookName(account), TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(text, 1);
