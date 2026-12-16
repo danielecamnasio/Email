@@ -8,8 +8,9 @@ using Microsoft.UI.Xaml.Media;
 namespace Email;
 
 /// <summary>
-/// Tabelle's ribbon: Home (file, clipboard, font, alignment, numbers, cells, editing), Formule, Dati
-/// and Visualizza. The font and alignment tools sit on two rows in the extended ribbon and on one
+/// Tabelle's ribbon: Home, Inserisci, Formule, Dati, Revisione, Layout di pagina and Visualizza,
+/// like commands gathered under one menu (and, compact, the small ones their icon alone). The font
+/// and alignment tools sit on two rows in the extended ribbon and on one
 /// in the compact one; the buttons show what is on at the active cell (bold, the font, the format).
 /// </summary>
 public sealed partial class MainWindow
@@ -56,99 +57,147 @@ public sealed partial class MainWindow
     private FrameworkElement BuildSheetsRibbon()
     {
         Func<Task> Cmd(string id, JsonObject? p = null) => async () => { await ShRun(id, p?.DeepClone() as JsonObject); ShFocusGrid(); };
+        RibbonItem Menu(string label, string glyph, MenuFlyout menu, string? tip = null) => new("", "", Small: true, Custom: RibbonSmallMenu(label, glyph, menu, tip));
+        RibbonItem BigMenu(string label, string glyph, MenuFlyout menu, string? tip = null) => new("", "", Custom: RibbonMenu(label, glyph, menu, tip));
         var ribbon = ModuleRibbon(new[]
         {
             ("Home", new[]
             {
-                ("File", new[]
-                {
-                    new RibbonItem("Nuovo", "", ShNew, Tip: "Nuova cartella di lavoro (Ctrl+N)"),
-                    new RibbonItem("Apri", "", ShOpen, Tip: "Apri una cartella di lavoro: .xlsx, .xls, .ods, .csv (Ctrl+O)"),
-                    new RibbonItem("Salva", "", () => ShSave(false), Small: true, Tip: "Salva (Ctrl+S)"),
-                    new RibbonItem("Salva con nome", "", () => ShSave(true), Small: true, Tip: "Salva con nome (F12)"),
-                    new RibbonItem("PDF", "", ShExportPdf, Small: true, Tip: "Esporta il foglio in PDF, per stamparlo"),
-                }),
+                ("File", new[] { BigMenu("File", "\uE8A5", ShFileMenu(), "Nuovo, apri, salva, esporta") }),
                 ("Appunti", new[]
                 {
-                    new RibbonItem("Incolla", "", ShPaste, Tip: "Incolla (Ctrl+V)"),
-                    new RibbonItem("Taglia", "", () => ShCopy(true), Small: true, Tip: "Taglia (Ctrl+X)"),
-                    new RibbonItem("Copia", "", () => ShCopy(false), Small: true, Tip: "Copia (Ctrl+C)"),
-                    new RibbonItem("", "", Custom: ShTwoRows(
-                        [ShIcon("", "Annulla (Ctrl+Z)", Cmd("edit.undo"))],
-                        [ShIcon("", "Ripeti (Ctrl+Y)", Cmd("edit.redo"))])),
+                    new RibbonItem("Incolla", "\uE77F", ShPaste, Tip: "Incolla (Ctrl+V)"),
+                    new RibbonItem("Taglia", "\uE8C6", () => ShCopy(true), Small: true, Tip: "Taglia (Ctrl+X)"),
+                    new RibbonItem("Copia", "\uE8C8", () => ShCopy(false), Small: true, Tip: "Copia (Ctrl+C)"),
+                    Menu("Annulla", "\uE7A7", ShMenu(("Annulla (Ctrl+Z)", "edit.undo", null), ("Ripeti (Ctrl+Y)", "edit.redo", null))),
                 }),
                 ("Carattere", new[] { new RibbonItem("", "", Custom: ShFontGroup()) }),
                 ("Allineamento", new[] { new RibbonItem("", "", Custom: ShAlignGroup()) }),
                 ("Numeri", new[] { new RibbonItem("", "", Custom: ShNumberGroup()) }),
+                ("Stili", new[]
+                {
+                    Menu("Bordi", "\uE81E", ShMenu(
+                        ("Tutti i bordi", "home.borders", new JsonObject { ["preset"] = "all" }),
+                        ("Bordo esterno", "home.borders", new JsonObject { ["preset"] = "outside" }),
+                        ("Bordo esterno spesso", "home.borders", new JsonObject { ["preset"] = "thickOutside" }),
+                        ("Bordo inferiore", "home.borders", new JsonObject { ["preset"] = "bottom" }),
+                        ("Doppio bordo inferiore", "home.borders", new JsonObject { ["preset"] = "doubleBottom" }),
+                        ("Nessun bordo", "home.borders", new JsonObject { ["preset"] = "none" }))),
+                    Menu("Unisci", "\uE8A9", ShMenu(
+                        ("Unisci e centra", "home.mergeCenter", null),
+                        ("Unisci celle", "home.mergeCells", null),
+                        ("Unisci in orizzontale", "home.mergeAcross", null),
+                        ("Dividi le celle", "home.unmergeCells", null))),
+                    Menu("Stili cella", "\uE790", ShMenu(
+                        ("Normale", "home.cellStyle", new JsonObject { ["name"] = "Normal" }),
+                        ("Titolo", "home.cellStyle", new JsonObject { ["name"] = "Title" }),
+                        ("Intestazione 1", "home.cellStyle", new JsonObject { ["name"] = "Heading 1" }),
+                        ("Totale", "home.cellStyle", new JsonObject { ["name"] = "Total" }),
+                        ("Buono", "home.cellStyle", new JsonObject { ["name"] = "Good" }),
+                        ("Neutro", "home.cellStyle", new JsonObject { ["name"] = "Neutral" }),
+                        ("Non valido", "home.cellStyle", new JsonObject { ["name"] = "Bad" }))),
+                    Menu("Formattazione condizionale", "\uE9D2", ShConditionalMenu()),
+                    Menu("Formatta come tabella", "\uF0E2", ShMenu(
+                        ("Blu", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium2", ["header"] = true }),
+                        ("Verde", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium7", ["header"] = true }),
+                        ("Arancione", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium3", ["header"] = true }),
+                        ("Grigio", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium1", ["header"] = true }))),
+                }),
                 ("Celle", new[]
                 {
-                    new RibbonItem("", "", Custom: RibbonMenu("Inserisci", "", ShMenu(
-                        ("Righe sopra", "home.insertRows", null),
-                        ("Colonne a sinistra", "home.insertColumns", null)))),
-                    new RibbonItem("", "", Custom: RibbonMenu("Elimina", "", ShMenu(
-                        ("Righe", "home.deleteRows", null),
-                        ("Colonne", "home.deleteColumns", null)))),
-                    new RibbonItem("", "", Custom: RibbonMenu("Formato", "", ShMenu(
+                    Menu("Inserisci", "\uE710", ShMenu(("Righe sopra", "home.insertRows", null), ("Colonne a sinistra", "home.insertColumns", null), ("Celle (sposta in basso)", "home.insertCells", new JsonObject { ["shift"] = "down" }), ("Foglio", "home.insertSheet", null))),
+                    Menu("Elimina", "\uE74D", ShMenu(("Righe", "home.deleteRows", null), ("Colonne", "home.deleteColumns", null), ("Celle (sposta in alto)", "home.deleteCells", new JsonObject { ["shift"] = "up" }), ("Foglio", "home.deleteSheet", null))),
+                    Menu("Formato", "\uE8E9", ShMenu(
                         ("Adatta la larghezza delle colonne", "home.autofitColumnWidth", null),
                         ("Adatta l'altezza delle righe", "home.autofitRowHeight", null),
                         ("Nascondi le righe", "home.hideRows", null),
                         ("Nascondi le colonne", "home.hideColumns", null),
                         ("Scopri le righe", "home.unhideRows", null),
-                        ("Scopri le colonne", "home.unhideColumns", null)))),
+                        ("Scopri le colonne", "home.unhideColumns", null))),
                 }),
                 ("Modifica", new[]
                 {
                     new RibbonItem("", "", Custom: ShAutoSum()),
-                    new RibbonItem("", "", Custom: RibbonMenu("Cancella", "", ShMenu(
-                        ("Cancella tutto", "edit.clearAll", null),
-                        ("Cancella il contenuto (Canc)", "edit.clearContents", null),
-                        ("Cancella i formati", "edit.clearFormats", null)))),
-                    new RibbonItem("", "", Custom: RibbonMenu("Ordina", "", ShMenu(
-                        ("Dalla A alla Z", "data.sortAscending", null),
-                        ("Dalla Z alla A", "data.sortDescending", null)))),
+                    Menu("Riempi", "\uE74B", ShMenu(("In basso", "edit.fillDown", null), ("A destra", "edit.fillRight", null), ("In alto", "edit.fillUp", null), ("A sinistra", "edit.fillLeft", null), ("Serie", "edit.fillSeries", new JsonObject { ["type"] = "autofill" }))),
+                    Menu("Cancella", "\uE894", ShMenu(("Cancella tutto", "edit.clearAll", null), ("Cancella il contenuto (Canc)", "edit.clearContents", null), ("Cancella i formati", "edit.clearFormats", null), ("Cancella i collegamenti", "edit.clearHyperlinks", null))),
+                    Menu("Ordina", "\uE8CB", ShMenu(("Dalla A alla Z", "data.sortAscending", null), ("Dalla Z alla A", "data.sortDescending", null))),
                     new RibbonItem("", "", Custom: ShFind()),
                 }),
+            }),
+            ("Inserisci", new[]
+            {
+                ("Tabelle", new[]
+                {
+                    new RibbonItem("Tabella", "\uF0E2", Cmd("insert.table", new JsonObject { ["header"] = true }), Tip: "I dati intorno alla cella diventano una tabella"),
+                    new RibbonItem("Tabella pivot", "\uE9D9", Cmd("insert.pivotTable"), Small: true, Tip: "Riepiloga i dati in una tabella pivot, su un foglio nuovo"),
+                }),
+                ("Collegamenti", new[] { new RibbonItem("Collegamento", "\uE71B", ShLink, Small: true, Tip: "Collegamento a una pagina web o a un'altra cella") }),
             }),
             ("Formule", new[]
             {
                 ("Funzioni", new[]
                 {
                     new RibbonItem("", "", Custom: ShAutoSum()),
-                    new RibbonItem("", "", Custom: RibbonMenu("Inserisci funzione", "", ShFunctionsMenu())),
+                    new RibbonItem("", "", Custom: RibbonMenu("Inserisci funzione", "\uE94E", ShFunctionsMenu())),
                 }),
                 ("Verifica", new[]
                 {
-                    new RibbonItem("Mostra formule", "", () => ShRunToggle("formulas.showFormulas"), Tip: "Mostra nelle celle le formule invece dei risultati"),
-                    new RibbonItem("Ricalcola", "", Cmd("formulas.calculateNow"), Tip: "Ricalcola tutte le formule"),
+                    new RibbonItem("Mostra formule", "\uE943", () => ShRunToggle("formulas.showFormulas"), Small: true, Tip: "Mostra nelle celle le formule invece dei risultati"),
                 }),
             }),
             ("Dati", new[]
             {
                 ("Ordina", new[]
                 {
-                    new RibbonItem("Dalla A alla Z", "", Cmd("data.sortAscending"), Tip: "Ordina dalla A alla Z, dal più piccolo al più grande"),
-                    new RibbonItem("Dalla Z alla A", "", Cmd("data.sortDescending"), Tip: "Ordina dalla Z alla A, dal più grande al più piccolo"),
+                    new RibbonItem("Dalla A alla Z", "\uE74A", Cmd("data.sortAscending"), Small: true),
+                    new RibbonItem("Dalla Z alla A", "\uE74B", Cmd("data.sortDescending"), Small: true),
                 }),
                 ("Strumenti", new[]
                 {
-                    new RibbonItem("Rimuovi duplicati", "", ShRemoveDuplicates, Tip: "Toglie le righe ripetute dai dati intorno alla cella"),
+                    new RibbonItem("Rimuovi duplicati", "\uE8C8", ShRemoveDuplicates, Small: true, Tip: "Toglie le righe ripetute dai dati intorno alla cella"),
+                    new RibbonItem("Testo in colonne", "\uE8A9", Cmd("data.textToColumns", new JsonObject { ["delimiters"] = new JsonArray(";", ",", "\t") }), Small: true, Tip: "Divide il testo delle celle in colonne, dove ci sono ; , o tabulazioni"),
+                }),
+                ("Struttura", new[]
+                {
+                    new RibbonItem("Raggruppa", "\uE8C4", Cmd("data.group"), Small: true),
+                    new RibbonItem("Separa", "\uE8C5", Cmd("data.ungroup"), Small: true),
+                }),
+            }),
+            ("Revisione", new[]
+            {
+                ("Proteggi", new[]
+                {
+                    new RibbonItem("Proteggi foglio", "\uE72E", Cmd("review.protectSheet"), Small: true, Tip: "Le celle bloccate non si possono più cambiare"),
+                    new RibbonItem("Rimuovi protezione", "\uE785", Cmd("review.unprotectSheet"), Small: true),
+                }),
+            }),
+            ("Layout di pagina", new[]
+            {
+                ("Imposta pagina", new[]
+                {
+                    Menu("Margini", "\uE7FB", ShMenu(("Normali", "pageLayout.margins", new JsonObject { ["preset"] = "normal" }), ("Larghi", "pageLayout.margins", new JsonObject { ["preset"] = "wide" }), ("Stretti", "pageLayout.margins", new JsonObject { ["preset"] = "narrow" }))),
+                    Menu("Orientamento", "\uE7F4", ShMenu(("Verticale", "pageLayout.orientation", new JsonObject { ["orientation"] = "portrait" }), ("Orizzontale", "pageLayout.orientation", new JsonObject { ["orientation"] = "landscape" }))),
+                    Menu("Dimensioni", "\uE7C3", ShMenu(("A4", "pageLayout.size", new JsonObject { ["paper"] = "A4" }), ("A3", "pageLayout.size", new JsonObject { ["paper"] = "A3" }), ("Lettera", "pageLayout.size", new JsonObject { ["paper"] = "Letter" }))),
+                    Menu("Area di stampa", "\uE749", ShMenu(("Imposta sulla selezione", "pageLayout.printArea", null), ("Cancella", "pageLayout.printArea", new JsonObject { ["clear"] = true }))),
+                    Menu("Adatta", "\uE9A6", ShMenu(("Una pagina", "pageLayout.scaleToFit", new JsonObject { ["width"] = 1, ["height"] = 1 }), ("Tutte le colonne in una pagina", "pageLayout.scaleToFit", new JsonObject { ["width"] = 1, ["height"] = 0 }), ("Nessun adattamento", "pageLayout.scaleToFit", new JsonObject { ["scale"] = 100 }))),
                 }),
             }),
             ("Visualizza", new[]
             {
                 ("Finestra", new[]
                 {
-                    new RibbonItem("", "", Custom: RibbonMenu("Blocca riquadri", "", ShFreezeMenu())),
-                    new RibbonItem("Griglia", "", () => ShRunToggle("view.gridlines", "gridlines"), Tip: "Mostra o nascondi la griglia"),
+                    new RibbonItem("", "", Custom: RibbonMenu("Blocca riquadri", "\uE8A0", ShFreezeMenu())),
+                    new RibbonItem("Griglia", "\uE80A", () => ShRunToggle("view.gridlines", "gridlines"), Small: true, Tip: "Mostra o nascondi la griglia"),
+                    new RibbonItem("Intestazioni", "\uE8EC", Cmd("view.headings"), Small: true, Tip: "Mostra o nascondi le lettere delle colonne e i numeri delle righe"),
                 }),
                 ("Zoom", new[]
                 {
-                    new RibbonItem("100%", "", Cmd("view.zoom100"), Tip: "Zoom al 100%"),
-                    new RibbonItem("Più grande", "", () => ShZoom(ShZoomPercent + 10), Small: true, Tip: "Ingrandisci (Ctrl+rotellina)"),
-                    new RibbonItem("Più piccolo", "", () => ShZoom(ShZoomPercent - 10), Small: true, Tip: "Riduci (Ctrl+rotellina)"),
+                    new RibbonItem("100%", "\uE71E", Cmd("view.zoom100"), Small: true, Tip: "Zoom al 100%"),
+                    new RibbonItem("Più grande", "\uE8A3", () => ShZoom(ShZoomPercent + 10), Small: true, Tip: "Ingrandisci (Ctrl+rotellina)"),
+                    new RibbonItem("Più piccolo", "\uE71F", () => ShZoom(ShZoomPercent - 10), Small: true, Tip: "Riduci (Ctrl+rotellina)"),
                 }),
             }),
-        });
+        }, iconsWhenCompact: true);
         // The two-row groups follow the ribbon's size: its frame is tall when extended, short when compact.
         if (ribbon is Panel all && all.Children.OfType<Border>().FirstOrDefault() is { } frame)
         {
@@ -156,6 +205,53 @@ public sealed partial class MainWindow
         }
         ShRibbonLayout(_classicRibbon ?? SettingOn("classicRibbon"));
         return ribbon;
+    }
+
+    private MenuFlyout ShFileMenu()
+    {
+        var menu = new MenuFlyout();
+        void Add(string text, string glyph, Func<Task> act)
+        {
+            var i = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            i.Click += async (_, _) => await act();
+            menu.Items.Add(i);
+        }
+        Add("Nuovo (Ctrl+N)", "\uE8A5", ShNew);
+        Add("Apri (Ctrl+O)", "\uE8E5", ShOpen);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Add("Salva (Ctrl+S)", "\uE74E", () => ShSave(false));
+        Add("Salva con nome (F12)", "\uE792", () => ShSave(true));
+        Add("Esporta in PDF", "\uEA90", ShExportPdf);
+        return menu;
+    }
+
+    /// <summary>The usual rules of Formattazione condizionale, on the selection.</summary>
+    private MenuFlyout ShConditionalMenu()
+    {
+        JsonObject Rule(JsonObject rule) => new() { ["rule"] = rule };
+        return ShMenu(
+            ("Scala a due colori", "home.conditionalFormat", Rule(new JsonObject { ["type"] = "colorScale" })),
+            ("Barre dei dati", "home.conditionalFormat", Rule(new JsonObject { ["type"] = "dataBar" })),
+            ("Set di icone", "home.conditionalFormat", Rule(new JsonObject { ["type"] = "iconSet" })),
+            ("Valori duplicati", "home.conditionalFormat", Rule(new JsonObject { ["type"] = "duplicate" })),
+            ("Primi 10", "home.conditionalFormat", Rule(new JsonObject { ["type"] = "top10", ["rank"] = 10 })),
+            ("Sopra la media", "home.conditionalFormat", Rule(new JsonObject { ["type"] = "aboveAverage" })),
+            ("Cancella le regole", "home.clearRules", null));
+    }
+
+    private async Task ShLink()
+    {
+        var target = new TextBox { Header = "Indirizzo o cella", PlaceholderText = "https:// oppure Foglio2!A1", Width = 440 };
+        var text = new TextBox { Header = "Testo da mostrare (facoltativo)", Width = 440 };
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(target);
+        panel.Children.Add(text);
+        if (await new FormPopup(this) { Title = "Inserisci collegamento", Content = panel, PrimaryButtonText = "Inserisci" }.ShowAsync() != ContentDialogResult.Primary) { return; }
+        if (target.Text.Trim().Length == 0) { return; }
+        var args = new JsonObject { ["target"] = target.Text.Trim() };
+        if (text.Text.Trim().Length > 0) { args["text"] = text.Text.Trim(); }
+        await ShRun("insert.link", args);
+        ShFocusGrid();
     }
 
     /// <summary>A command whose state is on or off, turned the other way: <paramref name="key"/> in

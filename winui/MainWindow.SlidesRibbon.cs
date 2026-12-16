@@ -9,9 +9,9 @@ using Microsoft.UI.Xaml.Media;
 namespace Email;
 
 /// <summary>
-/// Presentazioni's ribbon: Home (file, clipboard, slides, font, paragraph, drawing), Inserisci,
-/// Progettazione (themes and slide size) and Presentazione (the slide show). The font tools show
-/// what is on where the caret or the selection is.
+/// Presentazioni's ribbon: Home, Inserisci, Progettazione, Transizioni, Animazioni and
+/// Presentazione, like commands gathered under one menu (and, compact, the small ones their icon
+/// alone). The font tools show what is on where the caret or the selection is.
 /// </summary>
 public sealed partial class MainWindow
 {
@@ -80,81 +80,117 @@ public sealed partial class MainWindow
     private FrameworkElement BuildSlidesRibbon()
     {
         Func<Task> Cmd(string id, JsonObject? p = null) => () => SlideRun(id, p);
+        RibbonItem Menu(string label, string glyph, MenuFlyout menu, string? tip = null) => new("", "", Small: true, Custom: RibbonSmallMenu(label, glyph, menu, tip));
+        RibbonItem BigMenu(string label, string glyph, MenuFlyout menu, string? tip = null) => new("", "", Custom: RibbonMenu(label, glyph, menu, tip));
         return ModuleRibbon(new[]
         {
             ("Home", new[]
             {
-                ("File", new[]
-                {
-                    new RibbonItem("Nuova", "\uE8A5", SlideNew, Tip: "Nuova presentazione (Ctrl+N)"),
-                    new RibbonItem("Apri", "\uE8E5", SlideOpen, Tip: "Apri una presentazione (Ctrl+O)"),
-                    new RibbonItem("Salva", "\uE74E", async () => { await SlideSave(false); }, Small: true, Tip: "Salva (Ctrl+S)"),
-                    new RibbonItem("Salva con nome", "\uE792", async () => { await SlideSave(true); }, Small: true, Tip: "Salva con nome (F12)"),
-                    new RibbonItem("Esporta in PDF", "\uEA90", SlideExportPdf, Small: true),
-                }),
+                ("File", new[] { BigMenu("File", "\uE8A5", SlideFileMenu(), "Nuova, apri, salva, esporta") }),
                 ("Appunti", new[]
                 {
                     new RibbonItem("Incolla", "\uE77F", Cmd("edit.paste"), Tip: "Incolla (Ctrl+V)"),
                     new RibbonItem("Taglia", "\uE8C6", Cmd("edit.cut"), Small: true, Tip: "Taglia (Ctrl+X)"),
                     new RibbonItem("Copia", "\uE8C8", Cmd("edit.copy"), Small: true, Tip: "Copia (Ctrl+C)"),
-                    new RibbonItem("Annulla", "\uE7A7", Cmd("edit.undo"), Small: true, Tip: "Annulla (Ctrl+Z)"),
+                    Menu("Annulla", "\uE7A7", SlideCommandMenu(("Annulla (Ctrl+Z)", "edit.undo", null), ("Ripeti (Ctrl+Y)", "edit.redo", null))),
                 }),
                 ("Diapositive", new[]
                 {
-                    new RibbonItem("", "", Custom: RibbonMenu("Nuova diapositiva", "\uE710", SlideLayoutMenu("slide.new"), "Nuova diapositiva (Ctrl+M)")),
-                    new RibbonItem("", "", Custom: RibbonMenu("Layout", "\uF0E2", SlideLayoutMenu("slide.layout"), "Layout della diapositiva")),
-                    new RibbonItem("Duplica", "\uE8C8", Cmd("slide.duplicate"), Small: true, Tip: "Duplica diapositiva"),
-                    new RibbonItem("Elimina", "\uE74D", Cmd("slide.delete"), Small: true, Tip: "Elimina diapositiva"),
-                    new RibbonItem("Reimposta", "\uE72C", Cmd("slide.reset"), Small: true, Tip: "Riporta i segnaposto come li vuole il layout"),
+                    BigMenu("Nuova diapositiva", "\uE710", SlideLayoutMenu("slide.new"), "Nuova diapositiva (Ctrl+M)"),
+                    Menu("Layout", "\uF0E2", SlideLayoutMenu("slide.layout"), "Layout della diapositiva"),
+                    Menu("Diapositiva", "\uE8C8", SlideCommandMenu(
+                        ("Duplica", "slide.duplicate", null),
+                        ("Elimina", "slide.delete", null),
+                        ("Reimposta il layout", "slide.reset", null))),
                 }),
                 ("Carattere", new[] { new RibbonItem("", "", Custom: SlideFontGroup()) }),
                 ("Paragrafo", new[]
                 {
-                    new RibbonItem("Elenco puntato", "\uE8FD", Cmd("format.bullets"), Small: true),
-                    new RibbonItem("Elenco numerato", "\uEA1C", Cmd("format.numbering"), Small: true),
-                    new RibbonItem("Rientro", "\uE8E4", Cmd("format.indent"), Small: true, Tip: "Aumenta il livello"),
-                    new RibbonItem("A sinistra", "\uE8E4", Cmd("format.alignLeft"), Small: true, Tip: "Allinea a sinistra (Ctrl+L)"),
-                    new RibbonItem("Al centro", "\uE8E3", Cmd("format.alignCenter"), Small: true, Tip: "Centra (Ctrl+E)"),
-                    new RibbonItem("A destra", "\uE8E2", Cmd("format.alignRight"), Small: true, Tip: "Allinea a destra (Ctrl+R)"),
+                    Menu("Elenchi", "\uE8FD", SlideCommandMenu(
+                        ("Elenco puntato", "format.bullets", null),
+                        ("Elenco numerato", "format.numbering", null),
+                        ("Aumenta il livello (Tab)", "format.indent", null),
+                        ("Riduci il livello (Maiusc+Tab)", "format.outdent", null))),
+                    Menu("Allinea", "\uE8E4", SlideCommandMenu(
+                        ("A sinistra (Ctrl+L)", "format.alignLeft", null),
+                        ("Al centro (Ctrl+E)", "format.alignCenter", null),
+                        ("A destra (Ctrl+R)", "format.alignRight", null),
+                        ("Giustificato (Ctrl+J)", "format.justify", null),
+                        ("Testo in alto", "format.anchor", new JsonObject { ["anchor"] = "top" }),
+                        ("Testo al centro", "format.anchor", new JsonObject { ["anchor"] = "middle" }),
+                        ("Testo in basso", "format.anchor", new JsonObject { ["anchor"] = "bottom" }))),
+                    Menu("Interlinea", "\uE9E9", SlideCommandMenu(
+                        ("1,0", "format.lineSpacing", new JsonObject { ["lines"] = 1.0 }),
+                        ("1,15", "format.lineSpacing", new JsonObject { ["lines"] = 1.15 }),
+                        ("1,5", "format.lineSpacing", new JsonObject { ["lines"] = 1.5 }),
+                        ("2,0", "format.lineSpacing", new JsonObject { ["lines"] = 2.0 }),
+                        ("Due colonne", "format.columns", new JsonObject { ["count"] = 2 }),
+                        ("Una colonna", "format.columns", new JsonObject { ["count"] = 1 }))),
                 }),
                 ("Disegno", new[]
                 {
                     new RibbonItem("", "", Custom: SlideSelectButton()),
-                    new RibbonItem("Casella di testo", "\uE8D2", () => SlideTool("textBox"), Tip: "Trascina sulla diapositiva per disegnare una casella di testo"),
-                    new RibbonItem("", "", Custom: RibbonMenu("Forme", "\uF158", SlideShapeMenu(), "Forme")),
-                    new RibbonItem("", "", Custom: RibbonMenu("Riempimento", "\uE771", SlideColorMenu("shape.fill"), "Colore di riempimento della forma")),
-                }),
-                ("Presentazione", new[]
-                {
-                    new RibbonItem("Dall'inizio", "\uE768", () => SlideShowStart(0), Tip: "Presenta dall'inizio (F5)"),
+                    new RibbonItem("Casella di testo", "\uE8D2", () => SlideTool("textBox"), Small: true, Tip: "Trascina sulla diapositiva per disegnare una casella di testo"),
+                    Menu("Forme", "\uF158", SlideShapeMenu(), "Forme"),
+                    Menu("Riempimento", "\uE771", SlideColorMenu("shape.fill"), "Colore di riempimento della forma"),
+                    Menu("Contorno", "\uE790", SlideOutlineMenu(), "Contorno della forma"),
+                    Menu("Disponi", "\uE8A9", SlideArrangeMenu(), "Ordina, allinea, raggruppa e ruota"),
                 }),
             }),
             ("Inserisci", new[]
             {
-                ("Diapositive", new[] { new RibbonItem("", "", Custom: RibbonMenu("Nuova diapositiva", "\uE710", SlideLayoutMenu("slide.new"), "Nuova diapositiva (Ctrl+M)")) }),
-                ("Testo", new[]
-                {
-                    new RibbonItem("Casella di testo", "\uE8D2", () => SlideTool("textBox"), Tip: "Trascina sulla diapositiva per disegnare una casella di testo"),
-                    new RibbonItem("Numero diapositiva", "\uE8EF", Cmd("insert.slideNumber"), Small: true),
-                }),
+                ("Diapositive", new[] { BigMenu("Nuova diapositiva", "\uE710", SlideLayoutMenu("slide.new"), "Nuova diapositiva (Ctrl+M)") }),
                 ("Illustrazioni", new[]
                 {
                     new RibbonItem("Immagine", "\uEB9F", SlidePicture, Tip: "Inserisci un'immagine da un file"),
-                    new RibbonItem("", "", Custom: RibbonMenu("Forme", "\uF158", SlideShapeMenu(), "Forme")),
-                    new RibbonItem("", "", Custom: RibbonMenu("Grafico", "\uE9D2", SlideChartMenu(), "Inserisci un grafico")),
+                    Menu("Forme", "\uF158", SlideShapeMenu(), "Forme"),
+                    Menu("Grafico", "\uE9D2", SlideChartMenu(), "Inserisci un grafico"),
+                    Menu("Tabella", "\uF0E2", SlideTableMenu(), "Inserisci una tabella"),
                 }),
-                ("Tabelle", new[]
+                ("Testo", new[]
                 {
-                    new RibbonItem("", "", Custom: RibbonMenu("Tabella", "\uF0E2", SlideTableMenu(), "Inserisci una tabella")),
+                    new RibbonItem("Casella di testo", "\uE8D2", () => SlideTool("textBox"), Small: true, Tip: "Trascina sulla diapositiva per disegnare una casella di testo"),
+                    new RibbonItem("Testo decorativo", "\uE8D3", Cmd("insert.wordArt", new JsonObject { ["text"] = "Testo decorativo", ["style"] = 0 }), Small: true),
+                    Menu("Intestazione e piè di pagina", "\uE7C3", SlideHeaderFooterMenu()),
+                    Menu("Simbolo", "\uE8D2", SlideSymbolMenu()),
                 }),
+                ("Collegamenti", new[] { new RibbonItem("Collegamento", "\uE71B", SlideLink, Small: true, Tip: "Collegamento a una pagina web") }),
             }),
             ("Progettazione", new[]
             {
-                ("Temi", new[] { new RibbonItem("", "", Custom: RibbonMenu("Temi", "\uE790", SlideThemeMenu(), "Tema della presentazione")) }),
+                ("Temi", new[] { BigMenu("Temi", "\uE790", SlideThemeMenu(), "Tema della presentazione") }),
                 ("Personalizza", new[]
                 {
-                    new RibbonItem("Panoramica (16:9)", "\uE7F4", Cmd("design.slideSize", new JsonObject { ["preset"] = "widescreen", ["scale"] = "ensureFit" }), Small: true, Tip: "Diapositive panoramiche, 16:9"),
-                    new RibbonItem("Standard (4:3)", "\uE7F4", Cmd("design.slideSize", new JsonObject { ["preset"] = "standard", ["scale"] = "ensureFit" }), Small: true, Tip: "Diapositive standard, 4:3"),
+                    Menu("Dimensioni", "\uE7F4", SlideCommandMenu(
+                        ("Panoramica (16:9)", "design.slideSize", new JsonObject { ["preset"] = "widescreen", ["scale"] = "ensureFit" }),
+                        ("Standard (4:3)", "design.slideSize", new JsonObject { ["preset"] = "standard", ["scale"] = "ensureFit" }))),
+                    Menu("Sfondo", "\uE771", SlideBackgroundMenu(), "Colore di sfondo della diapositiva"),
+                }),
+            }),
+            ("Transizioni", new[]
+            {
+                ("Transizione", new[] { BigMenu("Effetto", "\uE7AC", SlideTransitionMenu(), "Come entra questa diapositiva") }),
+                ("Tempi", new[]
+                {
+                    Menu("Durata", "\uE916", SlideCommandMenu(
+                        ("Veloce (0,5 s)", "transition.timing", new JsonObject { ["duration"] = 500 }),
+                        ("Normale (1 s)", "transition.timing", new JsonObject { ["duration"] = 1000 }),
+                        ("Lenta (2 s)", "transition.timing", new JsonObject { ["duration"] = 2000 }))),
+                    Menu("Avanza", "\uE768", SlideCommandMenu(
+                        ("Al clic", "transition.timing", new JsonObject { ["onClick"] = true, ["after"] = null }),
+                        ("Dopo 5 secondi", "transition.timing", new JsonObject { ["onClick"] = true, ["after"] = 5000 }),
+                        ("Dopo 10 secondi", "transition.timing", new JsonObject { ["onClick"] = true, ["after"] = 10000 }))),
+                    new RibbonItem("Applica a tutte", "\uE8B3", Cmd("transition.applyAll"), Small: true, Tip: "La stessa transizione su tutte le diapositive"),
+                }),
+            }),
+            ("Animazioni", new[]
+            {
+                ("Animazione", new[]
+                {
+                    BigMenu("Entrata", "\uE768", SlideAnimationMenu(("Comparsa", "appear"), ("Dissolvenza", "fade"), ("Entrata veloce", "fly"), ("Fluttua", "float"), ("Cancellazione", "wipe"), ("Dividi", "split"), ("Zoom", "zoom"), ("Rimbalzo", "bounce")), "Come compare l'oggetto selezionato"),
+                    Menu("Enfasi", "\uE734", SlideAnimationMenu(("Impulso", "pulse"), ("Rotazione", "spin"), ("Oscillazione", "teeter"))),
+                    Menu("Uscita", "\uE89F", SlideAnimationMenu(("Dissolvenza", "fadeOut"), ("Uscita veloce", "flyOut"), ("Cancellazione", "wipeOut"), ("Zoom", "zoomOut"))),
+                    new RibbonItem("Rimuovi", "\uE74D", Cmd("animation.remove", new JsonObject()), Small: true, Tip: "Togli le animazioni dall'oggetto selezionato"),
                 }),
             }),
             ("Presentazione", new[]
@@ -162,14 +198,11 @@ public sealed partial class MainWindow
                 ("Avvia", new[]
                 {
                     new RibbonItem("Dall'inizio", "\uE768", () => SlideShowStart(0), Tip: "Presenta dall'inizio (F5)"),
-                    new RibbonItem("Dalla diapositiva corrente", "\uE7F4", () => SlideShowStart(_slCurrent), Tip: "Presenta da questa diapositiva (Maiusc+F5)"),
-                }),
-                ("Imposta", new[]
-                {
-                    new RibbonItem("Nascondi diapositiva", "\uED1A", SlideToggleHidden, Tip: "Nella presentazione la diapositiva non si vede"),
+                    new RibbonItem("Dalla diapositiva corrente", "\uE7F4", () => SlideShowStart(_slCurrent), Small: true, Tip: "Presenta da questa diapositiva (Maiusc+F5)"),
+                    new RibbonItem("Nascondi diapositiva", "\uED1A", SlideToggleHidden, Small: true, Tip: "Nella presentazione la diapositiva non si vede"),
                 }),
             }),
-        });
+        }, iconsWhenCompact: true);
     }
 
     /// <summary>The layouts, for a new slide or for the current one.</summary>
