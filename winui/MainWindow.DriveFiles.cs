@@ -96,7 +96,8 @@ public sealed partial class MainWindow
         }
         var account = _driveAccounts.FirstOrDefault(a => a?["id"]?.GetValue<string>() == _driveAccount)?["name"]?.GetValue<string>();
         if (_driveSubtitle is not null) { _driveSubtitle.Text = account ?? "Nessun account Nextcloud"; }
-        if (_driveCreate is not null) { _driveCreate.Visibility = _drivePlace == "File" && _driveAccount is not null ? Visibility.Visible : Visibility.Collapsed; }
+        // "Crea o carica" always under File: with no account yet, it offers to add one first.
+        if (_driveCreate is not null) { _driveCreate.Visibility = _drivePlace == "File" ? Visibility.Visible : Visibility.Collapsed; }
         if (_driveEmpty is not null) { _driveEmpty.Visibility = _drivePlace == "Cestino" && _driveAccount is not null ? Visibility.Visible : Visibility.Collapsed; }
         if (_driveFourth is not null) { _driveFourth.Content = _drivePlace switch { "Condivisi" => "Condiviso da", "Cestino" => "Posizione originale", _ => "Tipo" }; }
     }
@@ -163,8 +164,18 @@ public sealed partial class MainWindow
         if (await DriveCall("drive.download", new JsonObject { ["path"] = item.Path, ["to"] = to }) is not null) { Say("Scaricato in " + to, false); }
     }
 
+    /// <summary>With no Nextcloud account there is nowhere to create or upload: one is added first.</summary>
+    private async Task<bool> DriveNeedsAccount()
+    {
+        if (_driveAccount is not null) { return false; }
+        Say("Per creare o caricare file serve un account Nextcloud: aggiungilo qui.", false);
+        await AddNextcloud();
+        return true;
+    }
+
     private async Task DriveNewFolder()
     {
+        if (await DriveNeedsAccount()) { return; }
         var box = new TextBox { Header = "Nome della cartella", Text = "Nuova cartella" };
         box.Loaded += (_, _) => { box.Focus(FocusState.Programmatic); box.SelectAll(); };
         var form = new FormPopup(this) { Title = "Nuova cartella", Content = box, PrimaryButtonText = "Crea" };
@@ -177,6 +188,7 @@ public sealed partial class MainWindow
 
     private async Task DriveUploadPicked()
     {
+        if (await DriveNeedsAccount()) { return; }
         var picker = new Windows.Storage.Pickers.FileOpenPicker();
         picker.FileTypeFilter.Add("*");
         WinRT.Interop.InitializeWithWindow.Initialize(picker, WinRT.Interop.WindowNative.GetWindowHandle(this));
