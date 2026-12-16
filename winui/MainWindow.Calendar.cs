@@ -420,7 +420,7 @@ public sealed partial class MainWindow
     // ---- The event dialog ----
 
     /// <summary>A new event (<paramref name="e"/> null, starting <paramref name="at"/>) or one to change.</summary>
-    private async Task EditEvent(CalEvent? e, DateTime at)
+    private async Task EditEvent(CalEvent? e, DateTime at, string? invite = null)
     {
         if (_host is null) { return; }
         if (e is not null && IsHoliday(e)) { await ShowHoliday(e); return; }
@@ -446,7 +446,7 @@ public sealed partial class MainWindow
         }
         repeat.SelectedIndex = 0;
         repeat.Visibility = e is null ? Visibility.Visible : Visibility.Collapsed;
-        var guests = new TextBox { Header = "Invita (indirizzi separati da virgola)", PlaceholderText = "nome@esempio.it" };
+        var guests = new TextBox { Header = "Invita (indirizzi separati da virgola)", PlaceholderText = "nome@esempio.it", Text = invite ?? "" };
         guests.Visibility = e is null ? Visibility.Visible : Visibility.Collapsed;
         var notes = new TextBox { Header = "Note", Text = e?.Notes ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 80, MaxHeight = 200 };
 

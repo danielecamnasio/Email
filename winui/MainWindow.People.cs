@@ -88,7 +88,7 @@ public sealed partial class MainWindow
         Grid.SetColumn(handle, 1);
         root.Children.Add(handle);
 
-        _personCard = new StackPanel { Spacing = 12, Padding = new Thickness(8, 0, 0, 0) };
+        _personCard = new StackPanel { Spacing = 16, Padding = new Thickness(8, 4, 8, 16) };
         var scroll = new ScrollViewer { Content = _personCard };
         Grid.SetRow(scroll, 1);
         Grid.SetColumn(scroll, 2);
@@ -164,54 +164,7 @@ public sealed partial class MainWindow
             _personCard.Children.Add(new TextBlock { Text = _people.Count == 0 ? "Nessun contatto. Aggiungine uno con Nuovo contatto." : "Scegli una persona.", Opacity = 0.7 });
             return;
         }
-        var name = p["name"]?.GetValue<string>() ?? "";
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 16 };
-        var face = new PersonPicture { DisplayName = name, Width = 72, Height = 72 };
-        head.Children.Add(face);
-        _ = ShowContactPhoto(face, p["uid"]?.GetValue<string>());
-        var who = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        who.Children.Add(new TextBlock { Text = name, Style = TextStyle("SubtitleTextBlockStyle") });
-        var sub = string.Join(" · ", new[] { p["title"]?.GetValue<string>(), p["org"]?.GetValue<string>() }.Where(x => !string.IsNullOrEmpty(x)));
-        if (sub.Length > 0) { who.Children.Add(new TextBlock { Text = sub, Opacity = 0.8 }); }
-        head.Children.Add(who);
-        _personCard.Children.Add(head);
-
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var email = p["emails"]?[0]?["value"]?.GetValue<string>();
-        if (email is { Length: > 0 })
-        {
-            actions.Children.Add(ToolButton("", "Scrivi un messaggio", async () =>
-            {
-                await SwitchModule("mail");
-                await Run("mail.new", new JsonObject { ["to"] = $"{name} <{email}>" });
-            }, accent: true));
-        }
-        actions.Children.Add(ToolButton("", "Modifica", () => EditContact(p)));
-        actions.Children.Add(ToolButton("", "Elimina", async () =>
-        {
-            if (await Confirm("Eliminare il contatto?", $"{name} verrà tolto dalle persone.", "Elimina"))
-            {
-                await Run("contact.delete", new JsonObject { ["uid"] = p["uid"]?.GetValue<string>() });
-                await LoadPeople();
-            }
-        }));
-        _personCard.Children.Add(actions);
-
-        void Field(string label, IEnumerable<string> values)
-        {
-            var list = values.Where(v => v.Length > 0).ToList();
-            if (list.Count == 0) { return; }
-            var block = new StackPanel { Spacing = 2 };
-            block.Children.Add(new TextBlock { Text = label, Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8 });
-            foreach (var v in list) { block.Children.Add(new TextBlock { Text = v, IsTextSelectionEnabled = true }); }
-            _personCard.Children.Add(block);
-        }
-        string Kind(string? k) => k switch { "work" => " (lavoro)", "home" => " (casa)", "cell" => " (cellulare)", "fax" => " (fax)", _ => "" };
-        Field("Posta elettronica", (p["emails"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().Select(e => (e["value"]?.GetValue<string>() ?? "") + Kind(e["kind"]?.GetValue<string>())));
-        Field("Telefono", (p["phones"]?.AsArray() ?? new JsonArray()).OfType<JsonNode>().Select(e => (e["value"]?.GetValue<string>() ?? "") + Kind(e["kind"]?.GetValue<string>())));
-        Field("Azienda", new[] { p["org"]?.GetValue<string>() ?? "" });
-        Field("Ruolo", new[] { p["title"]?.GetValue<string>() ?? "" });
-        Field("Rubrica", new[] { BookName(AccountOf(p)) });
+        ShowPersonCard(p);
     }
 
     private async Task PrintPeople()
