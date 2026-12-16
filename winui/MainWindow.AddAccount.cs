@@ -214,7 +214,9 @@ public sealed partial class MainWindow
             face.Children.Add(ProviderIcon(p, 40));
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
             words.Children.Add(new TextBlock { Text = p.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis });
-            words.Children.Add(new TextBlock { Text = p.Note, Style = TextStyle("CaptionTextBlockStyle"), Foreground = Res("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap, MaxLines = 2 });
+            // Outlook.com with the sign-in from Microsoft's page: no longer "coming".
+            var note = OAuthOf(p) is not null && !p.Ready ? "Accesso con Microsoft" : p.Note;
+            words.Children.Add(new TextBlock { Text = note, Style = TextStyle("CaptionTextBlockStyle"), Foreground = Res("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap, MaxLines = 2 });
             Grid.SetColumn(words, 1);
             face.Children.Add(words);
             var tile = new Button

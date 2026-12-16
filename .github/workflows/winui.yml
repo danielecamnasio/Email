@@ -35,6 +35,11 @@ concurrency:
   group: winui-${{ github.ref }}
   cancel-in-progress: true
 
+# Deskloft's registration with Microsoft (Microsoft Entra, "Deskloft"): the sign-in from the
+# browser for Outlook.com accounts. A client id of a public app is not a secret.
+env:
+  MAILCRAFT_MICROSOFT_CLIENT_ID: 765eeb5a-86d2-47a4-b59b-21aa7b997eba
+
 jobs:
   build:
     runs-on: windows-latest
