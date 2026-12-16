@@ -6,6 +6,7 @@ riempie lo spazio come quello delle altre app.
 
 AppIcon.svg   → AppIcon.ico (16-256 px: Email.exe, Start, barra delle applicazioni) e AppIcon.png
 TitleIcon.svg → TitleIcon.png (disegnata a 80 px)
+TitleLogoLight.svg → anche DeskloftIcon.ico e .png (la D del logo, da sola: l'installer) e le immagini BMP della procedura d'installazione (winui/installer)
 TitleLogoLight.svg, TitleLogoDark.svg → .png alti 80 px (barra del titolo, mostrati alti 20 px: la D alta quanto l'icona di prima)
 CalendarIcon.svg, PeopleIcon.svg, TasksIcon.svg, DocumentsIcon.svg, SheetsIcon.svg, SlidesIcon.svg → .ico (collegamenti e jump list) e .png a 96 px
 MailRail.svg, CalendarRail.svg, PeopleRail.svg, TasksRail.svg, DocumentsRail.svg, DriveRail.svg, SheetsRail.svg, SlidesRail.svg (senza quadrato e lettera) → .png a 96 px (barra dei moduli) e .ico (jump list e collegamenti nel menu Start)
@@ -62,4 +63,35 @@ for nome in ("MailRail", "CalendarRail", "PeopleRail", "TasksRail", "DocumentsRa
     # Every one as .ico too: the jump list and the Start menu's link to each app.
     imgs = [sq.resize((s, s), Image.LANCZOS) for s in misure]
     imgs[-1].save(os.path.join(QUI, nome + ".ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
+
+# Deskloft's own icon: the D of its logo, alone. The installer's icon (Deskloft-Setup.exe), the
+# app's in Settings › App, and its wizard's pictures (BMP, on white, as Inno Setup wants them).
+with tempfile.TemporaryDirectory() as t:
+    png = os.path.join(t, "logo.png")
+    subprocess.run(["rsvg-convert", "-h", "1024", os.path.join(QUI, "TitleLogoLight.svg"), "-o", png], check=True)
+    logo = Image.open(png).convert("RGBA")
+alpha = logo.split()[3].point(lambda v: 255 if v > 40 else 0)
+w, h = logo.size
+cols = [alpha.crop((x, 0, x + 1, h)).getbbox() is not None for x in range(w)]
+start = cols.index(True)
+end = start
+while end < w and cols[end]:
+    end += 1
+d = logo.crop((start, 0, end, h))
+d = d.crop(d.split()[3].point(lambda v: 255 if v > 40 else 0).getbbox())
+lato = round(max(d.size) * 1.12)
+quad = Image.new("RGBA", (lato, lato))
+quad.paste(d, ((lato - d.width) // 2, (lato - d.height) // 2), d)
+imgs = [quad.resize((s, s), Image.LANCZOS) for s in misure]
+imgs[-1].save(os.path.join(QUI, "DeskloftIcon.ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
+quad.resize((96, 96), Image.LANCZOS).save(os.path.join(QUI, "DeskloftIcon.png"))
+def bianco(size, box):
+    fondo = Image.new("RGB", size, "white")
+    piccolo = quad.resize((box, box), Image.LANCZOS)
+    fondo.paste(piccolo, ((size[0] - box) // 2, (size[1] - box) // 2), piccolo)
+    return fondo
+bianco((55, 58), 48).save(os.path.join(QUI, "..", "installer", "WizardSmall.bmp"))
+bianco((110, 116), 96).save(os.path.join(QUI, "..", "installer", "WizardSmall2x.bmp"))
+bianco((164, 314), 120).save(os.path.join(QUI, "..", "installer", "WizardLarge.bmp"))
+bianco((328, 628), 240).save(os.path.join(QUI, "..", "installer", "WizardLarge2x.bmp"))
 print("icone rifatte in", QUI)

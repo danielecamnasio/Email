@@ -36,8 +36,11 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 OutputDir={#OutputDir}
 OutputBaseFilename=Deskloft-Setup-{#AppVersion}-x64
-SetupIconFile=..\Assets\TitleIcon.ico
-UninstallDisplayIcon={app}\Assets\TitleIcon.ico
+SetupIconFile=..\Assets\DeskloftIcon.ico
+UninstallDisplayIcon={app}\Assets\DeskloftIcon.ico
+; The wizard's pictures: Deskloft's D (winui/Assets/icone.py makes them), not Inno Setup's own.
+WizardSmallImageFile=WizardSmall.bmp,WizardSmall2x.bmp
+WizardImageFile=WizardLarge.bmp,WizardLarge2x.bmp
 UninstallDisplayName=Deskloft
 Compression=lzma2/max
 SolidCompression=yes
