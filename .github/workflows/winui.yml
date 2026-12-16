@@ -1,5 +1,5 @@
 # The WinUI 3 app (winui/): the Rust engine (mailcraft-host, built as deskloft-host.exe), the
-# presentations engine (slides-host) and the window, built on Windows
+# presentations engine (slides-host), the spreadsheet engine (sheets-host) and the window, built on Windows
 # and handed out as a zip that runs from its folder (Email.exe), for x64.
 name: WinUI app
 
@@ -10,6 +10,7 @@ on:
       - "winui/**"
       - "apps/mailcraft-host/**"
       - "apps/slides-host/**"
+      - "apps/sheets-host/**"
       - "crates/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -19,6 +20,7 @@ on:
       - "winui/**"
       - "apps/mailcraft-host/**"
       - "apps/slides-host/**"
+      - "apps/sheets-host/**"
       - ".github/workflows/winui.yml"
   workflow_dispatch:
 
@@ -46,10 +48,11 @@ jobs:
           shared-key: winui-host
           # Kept when a later step fails, so the next try doesn't build the engine from nothing.
           cache-on-failure: true
-          # The presentations engine is a workspace of its own, with its own target folder.
+          # The presentations and spreadsheet engines are workspaces of their own, each with its own target folder.
           workspaces: |
             . -> target
             apps/slides-host -> target
+            apps/sheets-host -> target
 
       - name: Test the engine's host
         run: cargo test --release -p mailcraft-host
@@ -63,6 +66,14 @@ jobs:
 
       - name: Build the presentations engine
         working-directory: apps/slides-host
+        run: cargo build --release
+
+      - name: Test the spreadsheet engine
+        working-directory: apps/sheets-host
+        run: cargo test --release
+
+      - name: Build the spreadsheet engine
+        working-directory: apps/sheets-host
         run: cargo build --release
 
       - name: .NET
@@ -87,6 +98,7 @@ jobs:
         run: |
           Copy-Item target/release/deskloft-host.exe out/Email/ -Force
           Copy-Item apps/slides-host/target/release/slides-host.exe out/Email/ -Force
+          Copy-Item apps/sheets-host/target/release/sheets-host.exe out/Email/ -Force
           if (-not (Test-Path out/Email/Email.exe)) { throw "Email.exe wasn't built" }
           # Without the app's resources (its compiled XAML) the window can't load: never ship that.
           $pri = Get-ChildItem out/Email -Filter *.pri | Where-Object { $_.Name -notlike "Microsoft.*" }

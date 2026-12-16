@@ -1,8 +1,9 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-# `fuzz` is its own workspace (nightly, libFuzzer); `apps/slides-host` too (DeckCraft's engine).
-exclude = ["fuzz", "apps/slides-host"]
+# `fuzz` is its own workspace (nightly, libFuzzer); `apps/slides-host` (DeckCraft's engine) and
+# `apps/sheets-host` (GridCraft's engine) too.
+exclude = ["fuzz", "apps/slides-host", "apps/sheets-host"]
 
 [workspace.package]
 version = "0.46.0"

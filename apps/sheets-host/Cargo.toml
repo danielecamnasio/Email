@@ -1,0 +1,26 @@
+# The spreadsheet engine for the WinUI app: GridCraft's engine (workbook, formulas, number
+# formats, .xlsx/.ods/.csv) behind JSON lines on stdin and stdout, as mailcraft-host does for mail.
+#
+# A workspace of its own: GridCraft's crates come from its repository at one commit and stay out
+# of the mail workspace's lock file and checks.
+[package]
+name = "sheets-host"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "GridCraft's spreadsheet engine for the WinUI app: JSON lines on stdin and stdout"
+
+[workspace]
+
+[[bin]]
+name = "sheets-host"
+path = "src/main.rs"
+
+[dependencies]
+gridcraft-engine = { git = "https://github.com/storytold/gridcraft", rev = "607466faeaf4303b6c1f81481f7290665e64154d" }
+serde_json = "1"
+
+[profile.release]
+debug = "line-tables-only"
