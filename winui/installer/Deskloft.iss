@@ -51,9 +51,6 @@ LicenseFile=..\..\LICENSE-MIT
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
-[Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -68,7 +65,6 @@ Name: "{autoprograms}\Drive"; Filename: "{app}\Email.exe"; Parameters: "--drive"
 Name: "{autoprograms}\Documenti"; Filename: "{app}\Email.exe"; Parameters: "--documenti"; IconFilename: "{app}\Assets\DocumentsRail.ico"
 Name: "{autoprograms}\Tabelle"; Filename: "{app}\Email.exe"; Parameters: "--tabelle"; IconFilename: "{app}\Assets\SheetsRail.ico"
 Name: "{autoprograms}\Presentazioni"; Filename: "{app}\Email.exe"; Parameters: "--presentazioni"; IconFilename: "{app}\Assets\SlidesRail.ico"
-Name: "{autodesktop}\Deskloft"; Filename: "{app}\Email.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\Email.exe"; Description: "{cm:LaunchProgram,Deskloft}"; Flags: nowait postinstall skipifsilent
