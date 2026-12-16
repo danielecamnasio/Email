@@ -18,6 +18,18 @@ public sealed class Interfaccia
     public List<string> RailOrder { get; set; } = new();
     /// <summary>The memos pinned at the top of Note › Memo (their uids).</summary>
     public List<string> PinnedMemos { get; set; } = new();
+    /// <summary>Documenti: the name on comments and tracked changes (empty: the Windows user's).</summary>
+    public string DocAuthor { get; set; } = "";
+    /// <summary>Documenti: new documents' paper (A4, A5, A3, Letter), font (empty: the engine's) and size.</summary>
+    public string DocPaper { get; set; } = "A4";
+    public string DocFont { get; set; } = "";
+    public double DocFontSize { get; set; } = 11;
+    /// <summary>Documenti: the format Salva con nome offers first (.docx, .odt, .rtf, .txt).</summary>
+    public string DocFormat { get; set; } = ".docx";
+    /// <summary>Documenti: the zoom a document opens at, and whether ¶ marks and the navigation pane show.</summary>
+    public double DocZoom { get; set; } = 100;
+    public bool DocMarks { get; set; }
+    public bool DocNavigation { get; set; }
     /// <summary>Attività's lists kept on this computer: id → name, in the order made.</summary>
     public Dictionary<string, string> TaskLists { get; set; } = new();
     /// <summary>Which of those lists each task is in: the task's uid → the list's id.</summary>

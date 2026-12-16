@@ -8,9 +8,9 @@ using Microsoft.UI.Xaml.Media;
 namespace Email;
 
 /// <summary>
-/// Documenti's ribbon: Home (file, clipboard, font, paragraph, styles), Inserisci (pages,
-/// tables, pictures, page numbers) and Layout (margins, orientation, size). The font tools show
-/// what the text is where the caret or the selection is.
+/// Documenti's ribbon: Home, Inserisci, Layout, Riferimenti, Revisione and Visualizza, with like
+/// commands gathered under one menu so it stays short (and, compact, the small ones show their
+/// icon alone). The font tools show what the text is where the caret or the selection is.
 /// </summary>
 public sealed partial class MainWindow
 {
@@ -19,7 +19,6 @@ public sealed partial class MainWindow
     private ToggleButton? _docBold;
     private ToggleButton? _docItalic;
     private ToggleButton? _docUnderline;
-    private ToggleButton? _docStrike;
 
     private static readonly double[] DocSizes = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 
@@ -40,82 +39,197 @@ public sealed partial class MainWindow
     private FrameworkElement BuildDocumentsRibbon()
     {
         Func<Task> Cmd(string id, JsonObject? p = null) => async () => { await DocRun(id, p); };
+        RibbonItem Menu(string label, string glyph, MenuFlyout menu, string? tip = null) => new("", "", Small: true, Custom: RibbonSmallMenu(label, glyph, menu, tip));
+        RibbonItem BigMenu(string label, string glyph, MenuFlyout menu, string? tip = null) => new("", "", Custom: RibbonMenu(label, glyph, menu, tip));
         return ModuleRibbon(new[]
         {
             ("Home", new[]
             {
-                ("File", new[]
-                {
-                    new RibbonItem("Nuovo", "", DocNew, Tip: "Nuovo documento (Ctrl+N)"),
-                    new RibbonItem("Apri", "", DocOpen, Tip: "Apri un documento (Ctrl+O)"),
-                    new RibbonItem("Salva", "", async () => { await DocSave(false); }, Small: true, Tip: "Salva (Ctrl+S)"),
-                    new RibbonItem("Salva con nome", "", async () => { await DocSave(true); }, Small: true, Tip: "Salva con nome (F12)"),
-                    new RibbonItem("Esporta in PDF", "", DocExportPdf, Small: true, Tip: "Esporta in PDF (Ctrl+P)"),
-                }),
+                ("File", new[] { BigMenu("File", "\uE8A5", DocFileMenu(), "Nuovo, apri, salva, esporta") }),
                 ("Appunti", new[]
                 {
-                    new RibbonItem("Incolla", "", DocPaste, Tip: "Incolla (Ctrl+V)"),
-                    new RibbonItem("Taglia", "", () => DocCopy(true), Small: true, Tip: "Taglia (Ctrl+X)"),
-                    new RibbonItem("Copia", "", () => DocCopy(false), Small: true, Tip: "Copia (Ctrl+C)"),
-                    new RibbonItem("Annulla", "", Cmd("edit.undo"), Small: true, Tip: "Annulla (Ctrl+Z)"),
-                    new RibbonItem("Ripeti", "", Cmd("edit.redo"), Small: true, Tip: "Ripeti (Ctrl+Y)"),
+                    new RibbonItem("Incolla", "\uE77F", DocPaste, Tip: "Incolla (Ctrl+V)"),
+                    new RibbonItem("Taglia", "\uE8C6", () => DocCopy(true), Small: true, Tip: "Taglia (Ctrl+X)"),
+                    new RibbonItem("Copia", "\uE8C8", () => DocCopy(false), Small: true, Tip: "Copia (Ctrl+C)"),
+                    Menu("Annulla", "\uE7A7", DocMenu(new[] { ("Annulla", "edit.undo", (JsonObject?)null), ("Ripeti", "edit.redo", null) }), "Annulla (Ctrl+Z) e Ripeti (Ctrl+Y)"),
                 }),
                 ("Carattere", new[] { new RibbonItem("", "", Custom: DocFontGroup()) }),
                 ("Paragrafo", new[]
                 {
-                    new RibbonItem("Elenco puntato", "", Cmd("para.bullets"), Small: true),
-                    new RibbonItem("Elenco numerato", "", Cmd("para.numbering"), Small: true),
-                    new RibbonItem("Aumenta rientro", "", Cmd("para.indent"), Small: true),
-                    new RibbonItem("Riduci rientro", "", Cmd("para.outdent"), Small: true),
-                    new RibbonItem("A sinistra", "", Cmd("para.alignLeft"), Small: true, Tip: "Allinea a sinistra (Ctrl+L)"),
-                    new RibbonItem("Al centro", "", Cmd("para.alignCenter"), Small: true, Tip: "Centra (Ctrl+E)"),
-                    new RibbonItem("A destra", "", Cmd("para.alignRight"), Small: true, Tip: "Allinea a destra (Ctrl+R)"),
-                    new RibbonItem("Giustifica", "", Cmd("para.justify"), Small: true, Tip: "Giustifica (Ctrl+J)"),
-                    new RibbonItem("", "", Custom: RibbonMenu("Interlinea", "", DocSpacingMenu(), "Interlinea")),
+                    Menu("Elenchi", "\uE8FD", DocMenu(new[] { ("Elenco puntato", "para.bullets", (JsonObject?)null), ("Elenco numerato", "para.numbering", null), ("Elenco a più livelli", "para.multilevel", null) })),
+                    Menu("Allinea", "\uE8E4", DocMenu(new[] { ("A sinistra (Ctrl+L)", "para.alignLeft", (JsonObject?)null), ("Al centro (Ctrl+E)", "para.alignCenter", null), ("A destra (Ctrl+R)", "para.alignRight", null), ("Giustificato (Ctrl+J)", "para.justify", null) })),
+                    Menu("Rientro", "\uE8E4", DocMenu(new[] { ("Aumenta rientro", "para.indent", (JsonObject?)null), ("Riduci rientro", "para.outdent", null) })),
+                    Menu("Interlinea", "\uE9E9", DocSpacingMenu()),
+                    new RibbonItem("Segni ¶", "\uE8F4", Cmd("view.marks"), Small: true, Tip: "Mostra o nascondi i segni di paragrafo e gli spazi"),
                 }),
-                ("Stili", new[]
+                ("Stili", new[] { BigMenu("Stili", "\uE8D2", DocStylesMenu(), "Stile del paragrafo") }),
+                ("Modifica", new[]
                 {
-                    new RibbonItem("Normale", "", Cmd("para.normal"), Small: true),
-                    new RibbonItem("Titolo 1", "", Cmd("para.heading1"), Small: true),
-                    new RibbonItem("Titolo 2", "", Cmd("para.heading2"), Small: true),
-                    new RibbonItem("Titolo 3", "", Cmd("para.heading3"), Small: true),
+                    new RibbonItem("Trova", "\uE721", () => DocShowFind(false), Small: true, Tip: "Trova (Ctrl+F)"),
+                    new RibbonItem("Sostituisci", "\uE8EE", () => DocShowFind(true), Small: true, Tip: "Sostituisci (Ctrl+H)"),
+                    new RibbonItem("Seleziona tutto", "\uE8B3", Cmd("select.all"), Small: true, Tip: "Seleziona tutto (Ctrl+A)"),
                 }),
             }),
             ("Inserisci", new[]
             {
-                ("Pagine", new[]
-                {
-                    new RibbonItem("Interruzione di pagina", "", Cmd("text.pageBreak"), Tip: "Interruzione di pagina (Ctrl+Invio)"),
-                    new RibbonItem("Pagina vuota", "", Cmd("insert.blankPage"), Small: true),
-                }),
-                ("Tabelle", new[] { new RibbonItem("", "", Custom: RibbonMenu("Tabella", "", DocTableMenu(), "Inserisci una tabella")) }),
-                ("Illustrazioni", new[] { new RibbonItem("Immagine", "", DocPicture, Tip: "Inserisci un'immagine da un file") }),
+                ("Pagine", new[] { BigMenu("Pagine", "\uE7C3", DocMenu(new[] { ("Interruzione di pagina (Ctrl+Invio)", "text.pageBreak", (JsonObject?)null), ("Pagina vuota", "insert.blankPage", null) })) }),
+                ("Tabelle", new[] { BigMenu("Tabella", "\uF0E2", DocTableMenu(), "Inserisci una tabella") }),
+                ("Illustrazioni", new[] { new RibbonItem("Immagine", "\uEB9F", DocPicture, Tip: "Inserisci un'immagine da un file") }),
                 ("Intestazione e piè di pagina", new[]
                 {
-                    new RibbonItem("Numero di pagina", "", Cmd("insert.pageNumber", new JsonObject { ["position"] = "bottom", ["align"] = "center" }), Tip: "Numeri di pagina in fondo, al centro"),
+                    Menu("Intestazione", "\uE70B", DocHeaderMenu(true)),
+                    Menu("Piè di pagina", "\uE70B", DocHeaderMenu(false)),
+                    Menu("Numeri di pagina", "\uE8EF", DocMenu(new[]
+                    {
+                        ("In fondo, al centro", "insert.pageNumber", (JsonObject?)new JsonObject { ["position"] = "bottom", ["align"] = "center" }),
+                        ("In fondo, a destra", "insert.pageNumber", new JsonObject { ["position"] = "bottom", ["align"] = "right" }),
+                        ("In alto, a destra", "insert.pageNumber", new JsonObject { ["position"] = "top", ["align"] = "right" }),
+                    })),
                 }),
-                ("Simboli", new[]
+                ("Testo", new[]
                 {
-                    new RibbonItem("Linea orizzontale", "", Cmd("insert.horizontalLine"), Small: true),
-                    new RibbonItem("Trattino lungo", "", Cmd("text.emDash"), Small: true),
+                    Menu("Data e ora", "\uE787", DocMenu(new[]
+                    {
+                        ("Data (gg/mm/aaaa)", "insert.dateTime", (JsonObject?)new JsonObject { ["format"] = "dd/MM/yyyy" }),
+                        ("Data e ora", "insert.dateTime", new JsonObject { ["format"] = "dd/MM/yyyy HH:mm" }),
+                        ("Ora", "insert.dateTime", new JsonObject { ["format"] = "HH:mm" }),
+                    })),
+                    Menu("Simboli", "\uE8D2", DocSymbolsMenu()),
+                    new RibbonItem("Linea orizzontale", "\uE738", Cmd("insert.horizontalLine"), Small: true),
                 }),
             }),
             ("Layout", new[]
             {
                 ("Imposta pagina", new[]
                 {
-                    new RibbonItem("", "", Custom: RibbonMenu("Margini", "", DocMarginsMenu(), "Margini della pagina")),
-                    new RibbonItem("Verticale", "", Cmd("layout.orientation", new JsonObject { ["value"] = "portrait" }), Small: true, Tip: "Pagine in verticale"),
-                    new RibbonItem("Orizzontale", "", Cmd("layout.orientation", new JsonObject { ["value"] = "landscape" }), Small: true, Tip: "Pagine in orizzontale"),
-                    new RibbonItem("", "", Custom: RibbonMenu("Dimensioni", "", DocSizeMenu(), "Formato della carta")),
-                }),
-                ("Visualizza", new[]
-                {
-                    new RibbonItem("Larghezza pagina", "", DocZoomFitWidth, Small: true),
-                    new RibbonItem("100%", "", () => DocZoomTo(100), Small: true),
+                    BigMenu("Margini", "\uE7FB", DocMarginsMenu(), "Margini della pagina"),
+                    Menu("Orientamento", "\uE7F4", DocMenu(new[] { ("Verticale", "layout.orientation", (JsonObject?)new JsonObject { ["value"] = "portrait" }), ("Orizzontale", "layout.orientation", new JsonObject { ["value"] = "landscape" }) })),
+                    Menu("Dimensioni", "\uE7C3", DocSizeMenu(), "Formato della carta"),
+                    Menu("Colonne", "\uE8A9", DocMenu(new[] { ("Una", "layout.columns", (JsonObject?)new JsonObject { ["count"] = 1 }), ("Due", "layout.columns", new JsonObject { ["count"] = 2 }), ("Tre", "layout.columns", new JsonObject { ["count"] = 3 }), ("Più stretta a sinistra", "layout.columns", new JsonObject { ["count"] = 2, ["preset"] = "left" }), ("Più stretta a destra", "layout.columns", new JsonObject { ["count"] = 2, ["preset"] = "right" }) })),
+                    Menu("Interruzioni", "\uE7C3", DocMenu(new[]
+                    {
+                        ("Pagina", "layout.break", (JsonObject?)new JsonObject { ["kind"] = "page" }),
+                        ("Colonna", "layout.break", new JsonObject { ["kind"] = "column" }),
+                        ("Sezione: pagina successiva", "layout.break", new JsonObject { ["kind"] = "nextPage" }),
+                        ("Sezione: continua", "layout.break", new JsonObject { ["kind"] = "continuous" }),
+                    })),
                 }),
             }),
-        });
+            ("Riferimenti", new[]
+            {
+                ("Sommario", new[] { BigMenu("Sommario", "\uE8FD", DocMenu(new[] { ("Inserisci il sommario", "references.toc", (JsonObject?)new JsonObject { ["levels"] = 3, ["title"] = "Sommario" }), ("Aggiorna il sommario", "references.updateToc", null), ("Rimuovi il sommario", "references.removeToc", null) }), "Sommario dai titoli del documento") }),
+                ("Note", new[]
+                {
+                    new RibbonItem("Nota a piè di pagina", "\uE8D2", Cmd("references.footnote"), Small: true),
+                    new RibbonItem("Nota di chiusura", "\uE8D2", Cmd("references.endnote"), Small: true),
+                    new RibbonItem("Nota successiva", "\uE72A", Cmd("references.nextFootnote"), Small: true),
+                }),
+                ("Campi", new[] { new RibbonItem("Aggiorna campi", "\uE72C", Cmd("references.updateFields"), Small: true, Tip: "Aggiorna numeri di pagina, sommario e date") }),
+            }),
+            ("Revisione", new[]
+            {
+                ("Revisioni", new[]
+                {
+                    new RibbonItem("", "", Custom: DocTrackButton()),
+                    Menu("Modifiche", "\uE73E", DocMenu(new[]
+                    {
+                        ("Accetta", "review.accept", (JsonObject?)null), ("Rifiuta", "review.reject", null),
+                        ("Successiva", "review.nextChange", null), ("Precedente", "review.previousChange", null),
+                        ("Accetta tutte", "review.acceptAll", null), ("Rifiuta tutte", "review.rejectAll", null),
+                    })),
+                }),
+                ("Commenti", new[]
+                {
+                    new RibbonItem("Nuovo commento", "\uE90A", DocNewComment, Small: true),
+                    new RibbonItem("Commenti", "\uE8BD", DocToggleComments, Small: true, Tip: "Mostra o nascondi i commenti"),
+                }),
+                ("Strumenti", new[] { new RibbonItem("Conteggio parole", "\uE8EF", DocWordCount, Small: true) }),
+            }),
+            ("Visualizza", new[]
+            {
+                ("Mostra", new[]
+                {
+                    new RibbonItem("Riquadro di spostamento", "\uE8A0", DocToggleNavigation, Small: true, Tip: "I titoli del documento, per andarci con un clic"),
+                    new RibbonItem("Segni ¶", "\uE8F4", Cmd("view.marks"), Small: true),
+                }),
+                ("Zoom", new[]
+                {
+                    Menu("Zoom", "\uE71E", DocZoomMenu()),
+                    new RibbonItem("Larghezza pagina", "\uE9A6", DocZoomFitWidth, Small: true),
+                    new RibbonItem("Due pagine", "\uE8A9", DocToggleTwoPages, Small: true),
+                }),
+            }),
+        }, iconsWhenCompact: true);
+    }
+
+    private MenuFlyout DocFileMenu()
+    {
+        var menu = new MenuFlyout();
+        void Add(string text, string glyph, Func<Task> act)
+        {
+            var i = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+            i.Click += async (_, _) => await act();
+            menu.Items.Add(i);
+        }
+        Add("Nuovo (Ctrl+N)", "\uE8A5", DocNew);
+        Add("Apri (Ctrl+O)", "\uE8E5", DocOpen);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        Add("Salva (Ctrl+S)", "\uE74E", async () => { await DocSave(false); });
+        Add("Salva con nome (F12)", "\uE792", async () => { await DocSave(true); });
+        Add("Esporta in PDF", "\uEA90", DocExportPdf);
+        Add("Stampa (Ctrl+P)", "\uE749", DocPrint);
+        return menu;
+    }
+
+    private MenuFlyout DocStylesMenu() => DocMenu(new[]
+    {
+        ("Normale", "para.normal", (JsonObject?)null),
+        ("Titolo", "para.style", new JsonObject { ["style"] = "Title" }),
+        ("Sottotitolo", "para.style", new JsonObject { ["style"] = "Subtitle" }),
+        ("Titolo 1", "para.heading1", null),
+        ("Titolo 2", "para.heading2", null),
+        ("Titolo 3", "para.heading3", null),
+        ("Citazione", "para.style", new JsonObject { ["style"] = "Quote" }),
+    });
+
+    private MenuFlyout DocHeaderMenu(bool header)
+    {
+        var menu = new MenuFlyout();
+        var edit = new MenuFlyoutItem { Text = header ? "Modifica l'intestazione" : "Modifica il piè di pagina" };
+        edit.Click += async (_, _) => await DocRun(header ? "insert.editHeader" : "insert.editFooter", new JsonObject { ["page"] = (_docView?["caret"]?["page"]?.GetValue<int>() ?? 0) });
+        var close = new MenuFlyoutItem { Text = "Torna al testo" };
+        close.Click += async (_, _) => await DocRun("insert.closeHeader");
+        var remove = new MenuFlyoutItem { Text = header ? "Rimuovi l'intestazione" : "Rimuovi il piè di pagina" };
+        remove.Click += async (_, _) => await DocRun(header ? "insert.removeHeader" : "insert.removeFooter");
+        menu.Items.Add(edit);
+        menu.Items.Add(close);
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(remove);
+        return menu;
+    }
+
+    private MenuFlyout DocSymbolsMenu()
+    {
+        var menu = new MenuFlyout();
+        foreach (var (text, sym) in new[] { ("— Lineetta", "—"), ("– Trattino medio", "–"), ("… Puntini", "…"), ("« » Virgolette", "«»"), ("© Copyright", "©"), ("® Registrato", "®"), ("™ Marchio", "™"), ("€ Euro", "€"), ("° Grado", "°"), ("± Più o meno", "±"), ("× Per", "×"), ("→ Freccia", "→") })
+        {
+            var i = new MenuFlyoutItem { Text = text };
+            i.Click += async (_, _) => { if (_docs is not null) { await DocCall(() => _docs.Type(sym)); } };
+            menu.Items.Add(i);
+        }
+        return menu;
+    }
+
+    private MenuFlyout DocZoomMenu()
+    {
+        var menu = new MenuFlyout();
+        foreach (var z in new[] { 50, 75, 100, 125, 150, 200 })
+        {
+            var i = new MenuFlyoutItem { Text = $"{z}%" };
+            i.Click += async (_, _) => await DocZoomTo(z);
+            menu.Items.Add(i);
+        }
+        return menu;
     }
 
     private MenuFlyout DocMenu(IEnumerable<(string Text, string Id, JsonObject? Params)> items)
@@ -171,7 +285,24 @@ public sealed partial class MainWindow
         _docBold = DocToggle(new TextBlock { Text = "G", FontWeight = FontWeights.Bold }, "Grassetto (Ctrl+B)", "format.bold");
         _docItalic = DocToggle(new TextBlock { Text = "C", FontStyle = Windows.UI.Text.FontStyle.Italic }, "Corsivo (Ctrl+I)", "format.italic");
         _docUnderline = DocToggle(new TextBlock { Text = "S", TextDecorations = Windows.UI.Text.TextDecorations.Underline }, "Sottolineato (Ctrl+U)", "format.underline");
-        _docStrike = DocToggle(new TextBlock { Text = "abc", TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }, "Barrato", "format.strikethrough");
+        var more = new DropDownButton
+        {
+            Content = new FontIcon { Glyph = "\uE8D2", FontSize = 16 },
+            Flyout = DocMenu(new[]
+            {
+                ("Barrato", "format.strikethrough", (JsonObject?)null),
+                ("Apice", "format.superscript", null),
+                ("Pedice", "format.subscript", null),
+                ("Maiuscoletto", "format.smallCaps", null),
+                ("Tutto maiuscolo", "format.allCaps", null),
+                ("Ingrandisci carattere", "format.growFont", null),
+                ("Riduci carattere", "format.shrinkFont", null),
+                ("Cancella formattazione", "format.clear", null),
+            }),
+            Height = 28,
+            Padding = new Thickness(6, 0, 6, 0),
+        };
+        SlideNameTool(more, "Altri effetti del carattere");
 
         var colors = new MenuFlyout();
         foreach (var (name, value) in DocColors)
@@ -204,7 +335,7 @@ public sealed partial class MainWindow
         SlideNameTool(highlight, "Colore evidenziatore testo");
 
         var all = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var b in new Control[] { _docFontBox, _docSizeBox, _docBold, _docItalic, _docUnderline, _docStrike, color, highlight }) { all.Children.Add(b); }
+        foreach (var b in new Control[] { _docFontBox, _docSizeBox, _docBold, _docItalic, _docUnderline, more, color, highlight }) { all.Children.Add(b); }
         return all;
     }
 
@@ -226,7 +357,6 @@ public sealed partial class MainWindow
         if (_docBold is not null) { _docBold.IsChecked = On("bold"); }
         if (_docItalic is not null) { _docItalic.IsChecked = On("italic"); }
         if (_docUnderline is not null) { _docUnderline.IsChecked = On("underline"); }
-        if (_docStrike is not null) { _docStrike.IsChecked = On("strike"); }
         if (_docFontBox is not null)
         {
             var font = format["font"] is JsonValue fv && fv.TryGetValue<string>(out var f) ? f : "";

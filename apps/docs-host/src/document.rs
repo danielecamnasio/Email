@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
-use wordcraft_engine::doc::Document;
+use wordcraft_engine::doc::{Document, Pos, StoryRef};
 
 /// The largest scale a page is drawn at: 4× is a 300 dpi A4 page, beyond what a screen shows.
 const MAX_SCALE: f64 = 4.0;
@@ -29,8 +29,16 @@ impl Docs {
         let method = request.get("method").and_then(Value::as_str).unwrap_or_default();
         match method {
             "new" => {
-                self.session = Session::new(blank());
+                self.session = new_session(request);
                 Ok(self.view())
+            }
+            // The user's name for comments and tracked changes, from the app's settings.
+            "author" => {
+                let name = text(request, "name")?;
+                if !name.trim().is_empty() {
+                    self.run("file.setAuthor", json!({"name": name.trim()}))?;
+                }
+                Ok(json!({}))
             }
             "open" => {
                 let path = text(request, "path")?;
@@ -44,6 +52,7 @@ impl Docs {
                 Ok(self.view())
             }
             "view" => Ok(self.view()),
+            "outline" => Ok(self.outline()),
             "render" => self.render(request),
             "click" => {
                 let page = request.get("page").and_then(Value::as_u64).ok_or("`page` is required")?;
@@ -133,7 +142,50 @@ impl Docs {
             "canRedo": self.session.can_redo(),
             "words": self.session.word_count(),
             "rev": self.session.rev(),
+            "trackChanges": self.session.doc.settings.track_changes,
+            "marks": self.session.view.marks,
+            // Writing in a header or a footer (or a footnote…): the body shows dimmed.
+            "inBody": sel.focus.story == StoryRef::Body,
         })
+    }
+
+    /// The body's headings, in order (`Heading1`…`Heading9` and the like): `{level, text, pos}`,
+    /// for the navigation pane, at most 1000.
+    fn outline(&self) -> Value {
+        let doc = &self.session.doc;
+        let mut out = Vec::new();
+        for path in doc.para_paths(StoryRef::Body) {
+            let Some(p) = doc.para(StoryRef::Body, &path) else { continue };
+            let level = p.props.style.as_deref().and_then(|st| st.strip_prefix("Heading")).and_then(|n| n.trim().parse::<u8>().ok()).filter(|l| (1..=9).contains(l));
+            let Some(level) = level else { continue };
+            let text: String = p.plain_text().chars().take(200).collect();
+            if text.trim().is_empty() {
+                continue;
+            }
+            let pos = Pos::new(StoryRef::Body, path.clone(), 0);
+            out.push(json!({"level": level, "text": text.trim(), "pos": wordcraft_engine::cmd::pos_json(&pos)}));
+            if out.len() >= 1000 {
+                break;
+            }
+        }
+        json!({"headings": out})
+    }
+
+    /// How the pages are drawn: as the session's view says (formatting marks, tracked changes),
+    /// the body dimmed while a header or footer is being written.
+    fn render_options(&self) -> wordcraft_engine::render::RenderOptions {
+        let mut o = wordcraft_engine::render::RenderOptions { baseline_snap: true, ..Default::default() };
+        let s = &self.session;
+        o.display.marks = s.view.marks;
+        o.display.always = s.prefs.marks.clone();
+        o.display.placeholders = true;
+        o.display.markup = s.view.show_markup;
+        o.display.hide_ink = s.view.hide_ink;
+        o.display.revisions = s.prefs.markup.clone();
+        let body = s.sel.focus.story == StoryRef::Body;
+        o.display.dim_header = body;
+        o.display.dim_body = !body;
+        o
     }
 
     /// Draw page `page` at `scale` pixels per point into a file of BGRA rows (premultiplied, as
@@ -143,7 +195,8 @@ impl Docs {
         let scale = request.get("scale").and_then(Value::as_f64).filter(|s| s.is_finite() && *s > 0.0).unwrap_or(1.0).min(MAX_SCALE);
         let layout = self.session.layout();
         let page = layout.pages.get(index).ok_or("no such page")?;
-        let picture = wordcraft_engine::render::render_page(&self.session.doc, page, scale as f32, &Default::default());
+        let options = self.render_options();
+        let picture = wordcraft_engine::render::render_page(&self.session.doc, page, scale as f32, &options);
         let expected = u64::from(picture.width).saturating_mul(u64::from(picture.height)).saturating_mul(4);
         if picture.pixels.len() as u64 != expected || expected == 0 {
             return Err("the page could not be drawn".into());
@@ -160,13 +213,43 @@ impl Docs {
     }
 }
 
+/// A new document as the app's settings want it (`paper`: A4, A5, A3 or Letter; `font` and
+/// `size`: the text's), unchanged and with nothing to undo.
+fn new_session(request: &Value) -> Session {
+    let paper = request.get("paper").and_then(Value::as_str).unwrap_or("A4");
+    let mut session = Session::new(blank_on(paper));
+    let mut props = serde_json::Map::new();
+    if let Some(font) = request.get("font").and_then(Value::as_str).map(str::trim).filter(|f| !f.is_empty() && f.len() <= 128) {
+        props.insert("font".into(), json!(font));
+    }
+    if let Some(size) = request.get("size").and_then(Value::as_f64).filter(|s| (1.0..=1638.0).contains(s)) {
+        props.insert("size".into(), json!(size));
+    }
+    if !props.is_empty() && session.run("format.setDefault", &json!({"props": props, "scope": "document"})).is_ok() {
+        session.reset_history();
+        session.dirty = false;
+    }
+    session
+}
+
 /// A new document: A4, as paper is here (WordCraft's own starts on US Letter), with its
 /// margins of 2 cm all round.
 pub(crate) fn blank() -> Document {
+    blank_on("A4")
+}
+
+/// A blank document on `paper` (A4, A5, A3, Letter), margins of 2 cm all round.
+pub(crate) fn blank_on(paper: &str) -> Document {
+    let (w, h) = match paper {
+        "A5" => (419.5, 595.3),
+        "A3" => (841.9, 1190.6),
+        "Letter" => (612.0, 792.0),
+        _ => (595.3, 841.9),
+    };
     let mut doc = Document::new();
     let s = &mut doc.last_section;
-    s.page_w = 595.3;
-    s.page_h = 841.9;
+    s.page_w = w;
+    s.page_h = h;
     for m in [&mut s.margin_top, &mut s.margin_bottom, &mut s.margin_left, &mut s.margin_right] {
         *m = 56.7;
     }

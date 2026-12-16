@@ -64,6 +64,22 @@ public sealed partial class MainWindow
         root.Children.Add(BuildDocumentsRibbon());
 
         _docPagesPanel = new StackPanel { Spacing = 16, Padding = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center };
+        var middle = new Grid { RowSpacing = 8 };
+        middle.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        middle.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        middle.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        middle.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        middle.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var find = DocFindBar();
+        Grid.SetColumnSpan(find, 3);
+        middle.Children.Add(find);
+        var nav = DocNavigationPane();
+        Grid.SetRow(nav, 1);
+        middle.Children.Add(nav);
+        var comments = DocCommentsPane();
+        Grid.SetRow(comments, 1);
+        Grid.SetColumn(comments, 2);
+        middle.Children.Add(comments);
         _docScroll = new ScrollViewer
         {
             Content = _docPagesPanel,
@@ -87,7 +103,10 @@ public sealed partial class MainWindow
         _docSurface.PreviewKeyDown += async (_, e) => await DocKey(e);
         _docSurface.CharacterReceived += async (_, e) => await DocChar(e.Character, e);
         Grid.SetRow(_docSurface, 1);
-        root.Children.Add(_docSurface);
+        Grid.SetColumn(_docSurface, 1);
+        middle.Children.Add(_docSurface);
+        Grid.SetRow(middle, 1);
+        root.Children.Add(middle);
 
         var status = new Grid();
         _docStatus = new TextBlock { Style = TextStyle("CaptionTextBlockStyle"), Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -107,7 +126,12 @@ public sealed partial class MainWindow
             var ready = await TakeReady(_docsReady);
             _docsReady = null;
             _docs = ready?.Client ?? DocsClient.Start(EngineCache("documenti"));
-            await DocApply(ready?.View ?? await _docs.New());
+            var view = ready?.View ?? await _docs.New(_look.DocPaper, _look.DocFont, _look.DocFontSize);
+            await DocApplySettings();
+            _docZoom = Math.Clamp(_look.DocZoom, 20, 400);
+            await DocApply(view);
+            if (_look.DocMarks) { await DocRun("view.marks", new JsonObject { ["value"] = true }); }
+            if (_look.DocNavigation) { await DocToggleNavigation(); }
             _docSurface?.Focus(FocusState.Programmatic);
         }
         catch (Exception e)
@@ -151,20 +175,13 @@ public sealed partial class MainWindow
     private async Task DocApply(JsonNode? view)
     {
         if (view is null || _docPagesPanel is null) { return; }
-        var revChanged = _docView?["rev"]?.ToJsonString() != view["rev"]?.ToJsonString();
+        var revChanged = DocRenderKey(_docView) != DocRenderKey(view);
         _docView = view;
         var pages = view["pages"]?.AsArray() ?? new JsonArray();
-        while (_docPages.Count > pages.Count)
-        {
-            _docPages.RemoveAt(_docPages.Count - 1);
-            _docPagesPanel.Children.RemoveAt(_docPagesPanel.Children.Count - 1);
-        }
-        while (_docPages.Count < pages.Count)
-        {
-            var p = DocMakePage(_docPages.Count);
-            _docPages.Add(p);
-            _docPagesPanel.Children.Add(p.Frame);
-        }
+        var countChanged = _docPages.Count != pages.Count;
+        while (_docPages.Count > pages.Count) { _docPages.RemoveAt(_docPages.Count - 1); }
+        while (_docPages.Count < pages.Count) { _docPages.Add(DocMakePage(_docPages.Count)); }
+        if (countChanged) { DocArrangePages(); }
         for (var i = 0; i < pages.Count; i++)
         {
             var p = _docPages[i];
@@ -175,13 +192,23 @@ public sealed partial class MainWindow
         }
         DocSizePages();
         _docShowing = true;
-        try { DocShowFormat(view["format"]); }
+        try
+        {
+            DocShowFormat(view["format"]);
+            if (_docTrack is not null) { _docTrack.IsChecked = view["trackChanges"]?.GetValue<bool>() == true; }
+        }
         finally { _docShowing = false; }
         DocDrawMarks();
         DocStatusLine();
         DocKeepCaretInView();
         await DocDrawVisible();
+        await DocRefreshPanes();
     }
+
+    /// <summary>What a page's picture depends on besides its size: the text, the ¶ marks shown,
+    /// and whether the body or a header is being written (the other dimmed).</summary>
+    private static string DocRenderKey(JsonNode? view) =>
+        $"{view?["rev"]?.ToJsonString()}|{view?["marks"]?.ToJsonString()}|{view?["inBody"]?.ToJsonString()}";
 
     private DocPage DocMakePage(int index)
     {
@@ -295,7 +322,7 @@ public sealed partial class MainWindow
                 again = false;
                 var from = _docScroll.VerticalOffset - _docScroll.ViewportHeight;
                 var to = _docScroll.VerticalOffset + 2 * _docScroll.ViewportHeight;
-                var rev = _docView?["rev"]?.ToJsonString() ?? "";
+                var rev = DocRenderKey(_docView);
                 for (var i = 0; i < _docPages.Count; i++)
                 {
                     var p = _docPages[i];
@@ -309,7 +336,7 @@ public sealed partial class MainWindow
                     p.Picture.Source = bitmap;
                     p.Drawn = want;
                     // The text changed while this page was drawn: look at them all again.
-                    if ((_docView?["rev"]?.ToJsonString() ?? "") != rev) { again = true; break; }
+                    if (DocRenderKey(_docView) != rev) { again = true; break; }
                 }
             }
         }
@@ -529,10 +556,15 @@ public sealed partial class MainWindow
                 case VirtualKey.C: e.Handled = true; await DocCopy(false); return;
                 case VirtualKey.X: e.Handled = true; await DocCopy(true); return;
                 case VirtualKey.V: e.Handled = true; await DocPaste(); return;
-                case VirtualKey.P: e.Handled = true; await DocExportPdf(); return;
+                case VirtualKey.P: e.Handled = true; await DocPrint(); return;
+                case VirtualKey.F: e.Handled = true; await DocShowFind(false); return;
+                case VirtualKey.H: e.Handled = true; await DocShowFind(true); return;
+                case VirtualKey.E when shift: e.Handled = true; await DocRun("review.trackChanges"); return;
             }
         }
         if (e.Key == VirtualKey.F12) { e.Handled = true; await DocSave(true); return; }
+        if (e.Key == VirtualKey.F3) { e.Handled = true; await DocFind(!shift); return; }
+        if (e.Key == VirtualKey.Escape && _docFindBar is { Visibility: Visibility.Visible }) { e.Handled = true; DocHideFind(); return; }
         var name = e.Key switch
         {
             VirtualKey.Enter => "Enter",
@@ -598,7 +630,7 @@ public sealed partial class MainWindow
     {
         if (_docs is null || !await DocMayLeave()) { return; }
         _docPath = null;
-        await DocCall(() => _docs.New());
+        await DocCall(() => _docs.New(_look.DocPaper, _look.DocFont, _look.DocFontSize));
     }
 
     private async Task DocOpen()
@@ -627,7 +659,9 @@ public sealed partial class MainWindow
         var path = asNew || _docPath is null || !writable.Contains(System.IO.Path.GetExtension(_docPath).ToLowerInvariant()) ? null : _docPath;
         if (path is null)
         {
-            path = await DocPickSave(("Documento di Word", ".docx"), ("Testo OpenDocument", ".odt"), ("Rich Text Format", ".rtf"), ("Testo semplice", ".txt"));
+            // The format chosen in Settings first.
+            var kinds = new[] { ("Documento di Word", ".docx"), ("Testo OpenDocument", ".odt"), ("Rich Text Format", ".rtf"), ("Testo semplice", ".txt") };
+            path = await DocPickSave(kinds.OrderBy(k => k.Item2 == _look.DocFormat ? 0 : 1).ToArray());
             if (path is null) { return false; }
         }
         try

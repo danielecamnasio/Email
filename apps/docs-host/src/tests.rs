@@ -93,6 +93,51 @@ fn bad_requests_are_errors_not_crashes() {
 }
 
 #[test]
+fn headings_are_listed_and_the_caret_goes_to_one() {
+    let (mut d, _dir) = docs();
+    call(&mut d, json!({"id": 1, "method": "type", "text": "Introduzione"}));
+    call(&mut d, json!({"id": 2, "method": "run", "cmd": "para.heading1"}));
+    call(&mut d, json!({"id": 3, "method": "key", "key": "End"}));
+    call(&mut d, json!({"id": 4, "method": "key", "key": "Enter"}));
+    call(&mut d, json!({"id": 5, "method": "type", "text": "Testo"}));
+    let o = call(&mut d, json!({"id": 6, "method": "outline"}));
+    let heads = o["headings"].as_array().cloned().unwrap_or_default();
+    assert_eq!(heads.len(), 1, "{o}");
+    assert_eq!(heads[0]["text"], json!("Introduzione"));
+    let before = call(&mut d, json!({"id": 7, "method": "view"}))["caret"]["y"].as_f64().unwrap_or(0.0);
+    let after = call(&mut d, json!({"id": 8, "method": "run", "cmd": "caret.set", "params": {"pos": heads[0]["pos"]}}));
+    assert!(after["view"]["caret"]["y"].as_f64().unwrap_or(before) < before, "{after}");
+}
+
+#[test]
+fn a_header_is_written_with_the_body_dimmed_and_closed_again() {
+    let (mut d, _dir) = docs();
+    let v = call(&mut d, json!({"id": 1, "method": "run", "cmd": "insert.editHeader", "params": {"page": 0}}));
+    assert_eq!(v["view"]["inBody"], json!(false), "{v}");
+    call(&mut d, json!({"id": 2, "method": "type", "text": "Intestazione"}));
+    call(&mut d, json!({"id": 3, "method": "render", "page": 0, "scale": 0.3}));
+    let v = call(&mut d, json!({"id": 4, "method": "run", "cmd": "insert.closeHeader"}));
+    assert_eq!(v["view"]["inBody"], json!(true), "{v}");
+}
+
+#[test]
+fn track_changes_is_said_in_the_view() {
+    let (mut d, _dir) = docs();
+    let v = call(&mut d, json!({"id": 1, "method": "run", "cmd": "review.trackChanges"}));
+    assert_eq!(v["view"]["trackChanges"], json!(true));
+}
+
+#[test]
+fn a_new_document_takes_the_settings_paper_and_font_unchanged() {
+    let (mut d, _dir) = docs();
+    let v = call(&mut d, json!({"id": 1, "method": "new", "paper": "Letter", "font": "Georgia", "size": 13}));
+    assert!((v["pages"][0]["w"].as_f64().unwrap_or(0.0) - 612.0).abs() < 1.0, "{v}");
+    assert_eq!(v["format"]["font"], json!("Georgia"));
+    assert_eq!(v["dirty"], json!(false));
+    assert_eq!(v["canUndo"], json!(false));
+}
+
+#[test]
 fn keys_map_to_the_commands_word_uses() {
     assert_eq!(key_command("Left", true, false).map(|c| c.0), Some("caret.left"));
     assert_eq!(key_command("Home", false, true).map(|c| c.0), Some("caret.docStart"));

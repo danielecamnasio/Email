@@ -47,6 +47,7 @@ public sealed partial class MainWindow
         ("calendar", "\uE787", "Calendario", [("calendarsList", "I miei calendari"), ("calendarOptions", "Opzioni"), ("calendars", "Altri calendari")]),
         ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
         ("drive", "\uE753", "Drive", [("nextcloud", "Account Nextcloud")]),
+        ("documents", "\uE8A5", "Documenti", [("docs", "Documenti")]),
     ];
 
     private async Task<FrameworkElement> SettingsPage(string id) => id switch
@@ -73,6 +74,7 @@ public sealed partial class MainWindow
         "calendars" => CalendarsPage(),
         "contacts" => ContactsPage(),
         "nextcloud" => await NextcloudPage(),
+        "docs" => DocumentsSettingsPage(),
         _ => LookPage(),
     };
 

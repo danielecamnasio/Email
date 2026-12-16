@@ -34,7 +34,7 @@ public sealed partial class MainWindow
         {
             if (slides is not null) { try { await slides; } catch (Exception) { } }
             var c = DocsClient.Start(EngineCache("documenti"));
-            return (c, await c.New());
+            return (c, await c.New(_look.DocPaper, _look.DocFont, _look.DocFontSize));
         }) : null;
         _sheetsReady = sheets;
         _slidesReady = slides;

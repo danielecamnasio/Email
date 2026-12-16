@@ -20,8 +20,10 @@ public sealed partial class MainWindow
 
     private Style RibbonStyle(string key) => (Style)((FrameworkElement)Content).Resources[key];
 
-    /// <summary>A module's ribbon. <paramref name="onTab"/> is told the tab chosen (its index).</summary>
-    private FrameworkElement ModuleRibbon((string Tab, (string Group, RibbonItem[] Items)[] Groups)[] tabs, Action<int>? onTab = null)
+    /// <summary>A module's ribbon. <paramref name="onTab"/> is told the tab chosen (its index).
+    /// <paramref name="iconsWhenCompact"/>: in the compact ribbon the small buttons show their icon
+    /// alone (the name in their tooltip), so a long ribbon fits in less width.</summary>
+    private FrameworkElement ModuleRibbon((string Tab, (string Group, RibbonItem[] Items)[] Groups)[] tabs, Action<int>? onTab = null, bool iconsWhenCompact = false)
     {
         var top = new Grid();
         var bar = new SelectorBar();
@@ -35,7 +37,7 @@ public sealed partial class MainWindow
         var host = new Grid();
         foreach (var (_, groups) in tabs)
         {
-            var tab = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+            var tab = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Tag = iconsWhenCompact ? "icons" : null };
             foreach (var (name, items) in groups)
             {
                 var group = new Grid { RowSpacing = 2, Padding = new Thickness(4, 0, 4, 0) };
@@ -45,13 +47,13 @@ public sealed partial class MainWindow
                 StackPanel? stack = null;
                 foreach (var item in items)
                 {
-                    if (item.Custom is { } custom)
+                    if (item.Custom is { } custom && !item.Small)
                     {
                         stack = null;
                         buttons.Children.Add(custom);
                         continue;
                     }
-                    var b = RibbonButton(item);
+                    var b = item.Custom ?? RibbonButton(item);
                     if (item.Small)
                     {
                         if (stack is null)
@@ -130,6 +132,29 @@ public sealed partial class MainWindow
         }
         ToolTipService.SetToolTip(b, item.Tip ?? item.Label);
         if (item.Act is { } act) { b.Click += async (_, _) => await act(); }
+        return b;
+    }
+
+    /// <summary>A small ribbon button that opens a menu: an icon and its name, stacked with the
+    /// other small ones (or its icon alone in a compact ribbon that wants it).</summary>
+    private DropDownButton RibbonSmallMenu(string label, string glyph, MenuFlyout menu, string? tip = null)
+    {
+        var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        face.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
+        face.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
+        var b = new DropDownButton
+        {
+            Content = face,
+            Flyout = menu,
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(8, 4, 6, 4),
+            MinHeight = 28,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+        };
+        ToolTipService.SetToolTip(b, tip ?? label);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(b, label);
         return b;
     }
 

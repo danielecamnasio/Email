@@ -411,6 +411,16 @@ public sealed partial class MainWindow
                                 // Small buttons stacked in the extended ribbon, side by side in the compact one.
                                 case StackPanel stack:
                                     stack.Orientation = classic ? Orientation.Vertical : Orientation.Horizontal;
+                                    // Their names hidden in a compact ribbon that wants it (Documenti's):
+                                    // the icons alone, each named in its tooltip.
+                                    if (tab.Tag is "icons")
+                                    {
+                                        foreach (var small in stack.Children.OfType<ButtonBase>())
+                                        {
+                                            if (small.Content is not StackPanel smallFace) { continue; }
+                                            foreach (var t in smallFace.Children.OfType<TextBlock>()) { t.Visibility = classic ? Visibility.Visible : Visibility.Collapsed; }
+                                        }
+                                    }
                                     break;
                                 // A button with its icon alone (Elimina, Archivia): smaller in the compact ribbon.
                                 case ButtonBase { Content: FontIcon alone }:

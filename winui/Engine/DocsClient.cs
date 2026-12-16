@@ -118,8 +118,18 @@ public sealed class DocsClient : IAsyncDisposable
         return await tcs.Task;
     }
 
-    /// <summary>A new, blank document; answers the view.</summary>
-    public Task<JsonNode?> New() => Request(new JsonObject { ["method"] = "new" });
+    /// <summary>A new, blank document on <paramref name="paper"/> (A4, A5, A3, Letter), its text in
+    /// <paramref name="font"/> at <paramref name="size"/> points when given; answers the view.</summary>
+    public Task<JsonNode?> New(string paper = "A4", string? font = null, double? size = null)
+    {
+        var r = new JsonObject { ["method"] = "new", ["paper"] = paper };
+        if (!string.IsNullOrWhiteSpace(font)) { r["font"] = font; }
+        if (size is double s) { r["size"] = s; }
+        return Request(r);
+    }
+
+    /// <summary>Whose name comments and tracked changes carry.</summary>
+    public Task<JsonNode?> Author(string name) => Request(new JsonObject { ["method"] = "author", ["name"] = name });
 
     /// <summary>Opens a .docx, .doc, .odt, .rtf, .txt, .md or .html; answers the view.</summary>
     public Task<JsonNode?> Open(string path) => Request(new JsonObject { ["method"] = "open", ["path"] = path });
@@ -151,6 +161,9 @@ public sealed class DocsClient : IAsyncDisposable
 
     /// <summary>Text typed at the caret; answers the view.</summary>
     public Task<JsonNode?> Type(string text) => Request(new JsonObject { ["method"] = "type", ["text"] = text });
+
+    /// <summary>The body's headings: <c>{headings: [{level, text, pos}]}</c>.</summary>
+    public Task<JsonNode?> Outline() => Request(new JsonObject { ["method"] = "outline" });
 
     /// <summary>The document as it is now: pages, caret, selection, formatting.</summary>
     public Task<JsonNode?> View() => Request(new JsonObject { ["method"] = "view" });
