@@ -8,6 +8,7 @@ on:
     paths:
       - "winui/**"
       - "apps/mailcraft-host/**"
+      - "apps/sheets-host/**"
       - "crates/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -16,6 +17,7 @@ on:
     paths:
       - "winui/**"
       - "apps/mailcraft-host/**"
+      - "apps/sheets-host/**"
       - ".github/workflows/winui.yml"
   workflow_dispatch:
 
@@ -43,12 +45,24 @@ jobs:
           shared-key: winui-host
           # Kept when a later step fails, so the next try doesn't build the engine from nothing.
           cache-on-failure: true
+          # The spreadsheet engine is a workspace of its own, with its own target folder.
+          workspaces: |
+            . -> target
+            apps/sheets-host -> target
 
       - name: Test the engine's host
         run: cargo test --release -p mailcraft-host
 
       - name: Build the engine's host
         run: cargo build --release -p mailcraft-host
+
+      - name: Test the spreadsheet engine
+        working-directory: apps/sheets-host
+        run: cargo test --release
+
+      - name: Build the spreadsheet engine
+        working-directory: apps/sheets-host
+        run: cargo build --release
 
       - name: .NET
         uses: actions/setup-dotnet@v4
@@ -71,6 +85,7 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item target/release/deskloft-host.exe out/Email/ -Force
+          Copy-Item apps/sheets-host/target/release/sheets-host.exe out/Email/ -Force
           if (-not (Test-Path out/Email/Email.exe)) { throw "Email.exe wasn't built" }
           # Without the app's resources (its compiled XAML) the window can't load: never ship that.
           $pri = Get-ChildItem out/Email -Filter *.pri | Where-Object { $_.Name -notlike "Microsoft.*" }

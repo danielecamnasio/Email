@@ -64,4 +64,8 @@
   <ItemGroup Condition="Exists('..\target\release\deskloft-host.exe')">
     <None Include="..\target\release\deskloft-host.exe" Link="deskloft-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The spreadsheet engine (apps/sheets-host, GridCraft's engine), a workspace of its own. -->
+  <ItemGroup Condition="Exists('..\apps\sheets-host\target\release\sheets-host.exe')">
+    <None Include="..\apps\sheets-host\target\release\sheets-host.exe" Link="sheets-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
