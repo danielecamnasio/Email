@@ -429,7 +429,8 @@ public sealed partial class MainWindow
                                 case ButtonBase { Content: StackPanel face } button:
                                     face.Orientation = classic ? Orientation.Vertical : Orientation.Horizontal;
                                     face.Spacing = classic ? 4 : 8;
-                                    foreach (var icon in face.Children.OfType<FontIcon>()) { icon.FontSize = classic ? 24 : 16; }
+                                    // The little arrow of a button that opens a menu keeps its size.
+                                    foreach (var icon in face.Children.OfType<FontIcon>().Where(i => i.Tag as string != "chevron")) { icon.FontSize = classic ? 24 : 16; }
                                     foreach (var text in face.Children.OfType<TextBlock>())
                                     {
                                         text.MaxLines = classic ? 2 : 1;
