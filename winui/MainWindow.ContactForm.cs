@@ -236,7 +236,7 @@ public sealed partial class MainWindow
             var y = head.TransformToVisual(body).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
             scroll.ChangeView(null, Math.Max(0, y - 8), null, true);
         };
-        var frame = new Grid { ColumnSpacing = 16, Width = 760, Height = 560 };
+        var frame = new Grid { ColumnSpacing = 16 };
         frame.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         frame.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         frame.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -259,18 +259,13 @@ public sealed partial class MainWindow
         Grid.SetColumn(scroll, 1);
         frame.Children.Add(scroll);
 
-        var dialog = new ContentDialog
+        var dialog = new FormPopup(this)
         {
             Title = c is null ? "Nuovo contatto" : "Modifica contatto",
             Content = frame,
             PrimaryButtonText = "Salva",
             CloseButtonText = "Annulla",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = DialogRoot,
-            RequestedTheme = DialogTheme,
         };
-        dialog.Resources["ContentDialogMaxWidth"] = 900.0;
-        dialog.Resources["ContentDialogMaxHeight"] = 800.0;
         if (c?["readOnly"]?.GetValue<bool>() == true)
         {
             dialog.PrimaryButtonText = "";

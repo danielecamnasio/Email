@@ -390,16 +390,13 @@ public sealed partial class MainWindow
         form.Children.Add(title);
         form.Children.Add(text);
         form.Children.Add(row);
-        var dialog = new ContentDialog
+        var dialog = new FormPopup(this)
         {
             Title = n is null ? "Nuovo memo" : "Memo",
             Content = form,
             PrimaryButtonText = "Salva",
             SecondaryButtonText = n is null ? "" : "Elimina",
             CloseButtonText = "Annulla",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = DialogRoot,
-            RequestedTheme = DialogTheme,
         };
         var result = await dialog.ShowAsync();
         if (result == ContentDialogResult.Secondary && n is not null)

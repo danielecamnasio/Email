@@ -249,15 +249,12 @@ public sealed partial class MainWindow
         form.Children.Add(percent);
         form.Children.Add(steps.Panel);
         form.Children.Add(notes);
-        var dialog = new ContentDialog
+        var dialog = new FormPopup(this)
         {
             Title = t is null ? "Nuova attività" : "Attività",
-            Content = new ScrollViewer { Content = form, MaxHeight = 560 },
+            Content = new ScrollViewer { Content = form },
             PrimaryButtonText = "Salva",
             CloseButtonText = "Annulla",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = DialogRoot,
-            RequestedTheme = DialogTheme,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
         var name = title.Text.Trim();

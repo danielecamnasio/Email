@@ -26,6 +26,7 @@ public sealed partial class MainWindow
     /// <summary>Where a dialog opens: in Settings while it's the window in use, else in this one.</summary>
     private XamlRoot DialogRoot =>
         _settingsActive && _settingsWindow?.Content?.XamlRoot is { } r ? r
+        : _popupActive && _popupWindow?.Content?.XamlRoot is { } p ? p
         : _composeWindowActive && _composeWindow?.Content?.XamlRoot is { } c ? c
         : Content.XamlRoot;
 

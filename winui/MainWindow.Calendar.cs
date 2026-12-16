@@ -485,16 +485,13 @@ public sealed partial class MainWindow
                 form.Children.Add(InviteMore(e.Uid, e.Account, e.Start, e.End));
             }
         }
-        var dialog = new ContentDialog
+        var dialog = new FormPopup(this)
         {
             Title = e is null ? "Nuovo evento" : "Evento",
-            Content = new ScrollViewer { Content = form, MaxHeight = 560 },
+            Content = new ScrollViewer { Content = form },
             PrimaryButtonText = "Salva",
             SecondaryButtonText = e is null ? "" : "Elimina",
             CloseButtonText = "Annulla",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = DialogRoot,
-            RequestedTheme = DialogTheme,
         };
         _eventDialog = dialog;
         _afterEvent = null;
@@ -544,7 +541,7 @@ public sealed partial class MainWindow
         await LoadCalendar();
     }
 
-    private ContentDialog? _eventDialog;
+    private FormPopup? _eventDialog;
     private Func<Task>? _afterEvent;
 
     private void AfterEventDialog(Func<Task> act)

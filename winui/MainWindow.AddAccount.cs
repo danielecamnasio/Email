@@ -78,18 +78,36 @@ public sealed partial class MainWindow
         ShowAddPage(AddStepProvider());
     }
 
-    /// <summary>One page of Aggiungi account in the window's work area.</summary>
+    /// <summary>Aggiungi account's window (one at a time), and where its pages go.</summary>
+    private Window? _addWindow;
+    private Grid? _addHost;
+
+    /// <summary>One page of Aggiungi account, in its own window like Impostazioni's (it was the
+    /// main window's whole work area).</summary>
     private void ShowAddPage(FrameworkElement page)
     {
-        _module = "addAccount";
-        MarkRail();
-        MailView.Visibility = Visibility.Collapsed;
-        RibbonArea.Visibility = Visibility.Collapsed;
-        ModuleHost.Visibility = Visibility.Visible;
-        if (_moduleViews.Remove("addAccount", out var old)) { ModuleHost.Children.Remove(old); }
-        foreach (var v in _moduleViews.Values) { v.Visibility = Visibility.Collapsed; }
-        _moduleViews["addAccount"] = page;
-        ModuleHost.Children.Add(page);
+        if (_addWindow is null || _addHost is null)
+        {
+            var (w, host) = NewPopupWindow("Aggiungi account");
+            host.Padding = new Thickness(16, 0, 16, 16);
+            w.Closed += (_, _) => { if (_addWindow == w) { _addWindow = null; _addHost = null; } };
+            _addWindow = w;
+            _addHost = host;
+            w.Activate();
+        }
+        _addHost.Children.Clear();
+        _addHost.Children.Add(page);
+        _addWindow.Activate();
+    }
+
+    /// <summary>Aggiungi account closed, back to the mail.</summary>
+    private Task CloseAddAccount()
+    {
+        var w = _addWindow;
+        _addWindow = null;
+        _addHost = null;
+        w?.Close();
+        return Task.CompletedTask;
     }
 
     /// <summary>A page split in two: a side panel and the main part, the buttons at its foot.</summary>
@@ -223,7 +241,7 @@ public sealed partial class MainWindow
         main.Children.Add(grid);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        buttons.Children.Add(PageButton("Annulla", () => SwitchModule("mail")));
+        buttons.Children.Add(PageButton("Annulla", CloseAddAccount));
         buttons.Children.Add(PageButton("Continua", () =>
         {
             if (!Offered(_addProvider)) { Say("Outlook.com chiede l'accesso con Microsoft: impostalo in Impostazioni › Account › Accesso con Google e Microsoft.", false); return Task.CompletedTask; }
@@ -711,6 +729,7 @@ public sealed partial class MainWindow
         buttons.Children.Add(PageButton("Vai alla posta", async () =>
         {
             await Save();
+            await CloseAddAccount();
             await SwitchModule("mail");
             await Refresh();
         }, accent: true));
