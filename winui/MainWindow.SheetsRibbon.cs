@@ -21,11 +21,6 @@ public sealed partial class MainWindow
     private ToggleButton? _shBold;
     private ToggleButton? _shItalic;
     private ToggleButton? _shUnderline;
-    private ToggleButton? _shStrike;
-    private ToggleButton? _shWrap;
-    private ToggleButton? _shAlignLeft;
-    private ToggleButton? _shAlignCenter;
-    private ToggleButton? _shAlignRight;
     /// <summary>Set while the ribbon is filled in from the engine, so it runs no command.</summary>
     private bool _shShowing;
     /// <summary>The two-row groups: rows one over the other when extended, side by side when compact.</summary>
@@ -72,7 +67,15 @@ public sealed partial class MainWindow
                     Menu("Annulla", "\uE7A7", ShMenu(("Annulla (Ctrl+Z)", "edit.undo", null), ("Ripeti (Ctrl+Y)", "edit.redo", null))),
                 }),
                 ("Carattere", new[] { new RibbonItem("", "", Custom: ShFontGroup()) }),
-                ("Allineamento", new[] { new RibbonItem("", "", Custom: ShAlignGroup()) }),
+                ("Allineamento", new[]
+                {
+                    Menu("Allinea", "\uE8E4", ShAlignMenu(), "Allineamento e testo a capo"),
+                    Menu("Unisci", "\uE8A9", ShMenu(
+                        ("Unisci e centra", "home.mergeCenter", null),
+                        ("Unisci celle", "home.mergeCells", null),
+                        ("Unisci in orizzontale", "home.mergeAcross", null),
+                        ("Dividi le celle", "home.unmergeCells", null))),
+                }),
                 ("Numeri", new[] { new RibbonItem("", "", Custom: ShNumberGroup()) }),
                 ("Stili", new[]
                 {
@@ -81,46 +84,16 @@ public sealed partial class MainWindow
                         ("Bordo esterno", "home.borders", new JsonObject { ["preset"] = "outside" }),
                         ("Bordo esterno spesso", "home.borders", new JsonObject { ["preset"] = "thickOutside" }),
                         ("Bordo inferiore", "home.borders", new JsonObject { ["preset"] = "bottom" }),
+                        ("Bordo superiore", "home.borders", new JsonObject { ["preset"] = "top" }),
                         ("Doppio bordo inferiore", "home.borders", new JsonObject { ["preset"] = "doubleBottom" }),
                         ("Nessun bordo", "home.borders", new JsonObject { ["preset"] = "none" }))),
-                    Menu("Unisci", "\uE8A9", ShMenu(
-                        ("Unisci e centra", "home.mergeCenter", null),
-                        ("Unisci celle", "home.mergeCells", null),
-                        ("Unisci in orizzontale", "home.mergeAcross", null),
-                        ("Dividi le celle", "home.unmergeCells", null))),
-                    Menu("Stili cella", "\uE790", ShMenu(
-                        ("Normale", "home.cellStyle", new JsonObject { ["name"] = "Normal" }),
-                        ("Titolo", "home.cellStyle", new JsonObject { ["name"] = "Title" }),
-                        ("Intestazione 1", "home.cellStyle", new JsonObject { ["name"] = "Heading 1" }),
-                        ("Totale", "home.cellStyle", new JsonObject { ["name"] = "Total" }),
-                        ("Buono", "home.cellStyle", new JsonObject { ["name"] = "Good" }),
-                        ("Neutro", "home.cellStyle", new JsonObject { ["name"] = "Neutral" }),
-                        ("Non valido", "home.cellStyle", new JsonObject { ["name"] = "Bad" }))),
-                    Menu("Formattazione condizionale", "\uE9D2", ShConditionalMenu()),
-                    Menu("Formatta come tabella", "\uF0E2", ShMenu(
-                        ("Blu", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium2", ["header"] = true }),
-                        ("Verde", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium7", ["header"] = true }),
-                        ("Arancione", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium3", ["header"] = true }),
-                        ("Grigio", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium1", ["header"] = true }))),
+                    Menu("Stili", "\uE8D2", ShStylesMenu(), "Stili cella, formattazione condizionale, formatta come tabella"),
                 }),
-                ("Celle", new[]
-                {
-                    Menu("Inserisci", "\uE710", ShMenu(("Righe sopra", "home.insertRows", null), ("Colonne a sinistra", "home.insertColumns", null), ("Celle (sposta in basso)", "home.insertCells", new JsonObject { ["shift"] = "down" }), ("Foglio", "home.insertSheet", null))),
-                    Menu("Elimina", "\uE74D", ShMenu(("Righe", "home.deleteRows", null), ("Colonne", "home.deleteColumns", null), ("Celle (sposta in alto)", "home.deleteCells", new JsonObject { ["shift"] = "up" }), ("Foglio", "home.deleteSheet", null))),
-                    Menu("Formato", "\uE8E9", ShMenu(
-                        ("Adatta la larghezza delle colonne", "home.autofitColumnWidth", null),
-                        ("Adatta l'altezza delle righe", "home.autofitRowHeight", null),
-                        ("Nascondi le righe", "home.hideRows", null),
-                        ("Nascondi le colonne", "home.hideColumns", null),
-                        ("Scopri le righe", "home.unhideRows", null),
-                        ("Scopri le colonne", "home.unhideColumns", null))),
-                }),
+                ("Celle", new[] { Menu("Celle", "\uE710", ShCellsMenu(), "Inserisci, elimina, formato di righe e colonne") }),
                 ("Modifica", new[]
                 {
                     new RibbonItem("", "", Custom: ShAutoSum()),
-                    Menu("Riempi", "\uE74B", ShMenu(("In basso", "edit.fillDown", null), ("A destra", "edit.fillRight", null), ("In alto", "edit.fillUp", null), ("A sinistra", "edit.fillLeft", null), ("Serie", "edit.fillSeries", new JsonObject { ["type"] = "autofill" }))),
-                    Menu("Cancella", "\uE894", ShMenu(("Cancella tutto", "edit.clearAll", null), ("Cancella il contenuto (Canc)", "edit.clearContents", null), ("Cancella i formati", "edit.clearFormats", null), ("Cancella i collegamenti", "edit.clearHyperlinks", null))),
-                    Menu("Ordina", "\uE8CB", ShMenu(("Dalla A alla Z", "data.sortAscending", null), ("Dalla Z alla A", "data.sortDescending", null))),
+                    Menu("Modifica", "\uE70F", ShEditMenu(), "Riempi, cancella, ordina"),
                     new RibbonItem("", "", Custom: ShFind()),
                 }),
             }),
@@ -205,6 +178,62 @@ public sealed partial class MainWindow
         }
         ShRibbonLayout(_classicRibbon ?? SettingOn("classicRibbon"));
         return ribbon;
+    }
+
+    /// <summary>The items of <paramref name="from"/> under one submenu.</summary>
+    private static MenuFlyoutSubItem ShSub(string text, MenuFlyout from)
+    {
+        var sub = new MenuFlyoutSubItem { Text = text };
+        foreach (var item in from.Items.ToList())
+        {
+            from.Items.Remove(item);
+            sub.Items.Add(item);
+        }
+        return sub;
+    }
+
+    private MenuFlyout ShStylesMenu()
+    {
+        var menu = new MenuFlyout();
+        menu.Items.Add(ShSub("Stili cella", ShMenu(
+            ("Normale", "home.cellStyle", new JsonObject { ["name"] = "Normal" }),
+            ("Titolo", "home.cellStyle", new JsonObject { ["name"] = "Title" }),
+            ("Intestazione 1", "home.cellStyle", new JsonObject { ["name"] = "Heading 1" }),
+            ("Totale", "home.cellStyle", new JsonObject { ["name"] = "Total" }),
+            ("Buono", "home.cellStyle", new JsonObject { ["name"] = "Good" }),
+            ("Neutro", "home.cellStyle", new JsonObject { ["name"] = "Neutral" }),
+            ("Non valido", "home.cellStyle", new JsonObject { ["name"] = "Bad" }))));
+        menu.Items.Add(ShSub("Formattazione condizionale", ShConditionalMenu()));
+        menu.Items.Add(ShSub("Formatta come tabella", ShMenu(
+            ("Blu", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium2", ["header"] = true }),
+            ("Verde", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium7", ["header"] = true }),
+            ("Arancione", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium3", ["header"] = true }),
+            ("Grigio", "home.formatAsTable", new JsonObject { ["style"] = "TableStyleMedium1", ["header"] = true }))));
+        return menu;
+    }
+
+    private MenuFlyout ShCellsMenu()
+    {
+        var menu = new MenuFlyout();
+        menu.Items.Add(ShSub("Inserisci", ShMenu(("Righe sopra", "home.insertRows", null), ("Colonne a sinistra", "home.insertColumns", null), ("Celle (sposta in basso)", "home.insertCells", new JsonObject { ["shift"] = "down" }), ("Foglio", "home.insertSheet", null))));
+        menu.Items.Add(ShSub("Elimina", ShMenu(("Righe", "home.deleteRows", null), ("Colonne", "home.deleteColumns", null), ("Celle (sposta in alto)", "home.deleteCells", new JsonObject { ["shift"] = "up" }), ("Foglio", "home.deleteSheet", null))));
+        menu.Items.Add(ShSub("Formato", ShMenu(
+            ("Adatta la larghezza delle colonne", "home.autofitColumnWidth", null),
+            ("Adatta l'altezza delle righe", "home.autofitRowHeight", null),
+            ("Nascondi le righe", "home.hideRows", null),
+            ("Nascondi le colonne", "home.hideColumns", null),
+            ("Scopri le righe", "home.unhideRows", null),
+            ("Scopri le colonne", "home.unhideColumns", null))));
+        return menu;
+    }
+
+    private MenuFlyout ShEditMenu()
+    {
+        var menu = new MenuFlyout();
+        menu.Items.Add(ShSub("Riempi", ShMenu(("In basso", "edit.fillDown", null), ("A destra", "edit.fillRight", null), ("In alto", "edit.fillUp", null), ("A sinistra", "edit.fillLeft", null), ("Serie", "edit.fillSeries", new JsonObject { ["type"] = "autofill" }))));
+        menu.Items.Add(ShSub("Cancella", ShMenu(("Cancella tutto", "edit.clearAll", null), ("Cancella il contenuto (Canc)", "edit.clearContents", null), ("Cancella i formati", "edit.clearFormats", null), ("Cancella i collegamenti", "edit.clearHyperlinks", null))));
+        menu.Items.Add(ShSub("Ordina", ShMenu(("Dalla A alla Z", "data.sortAscending", null), ("Dalla Z alla A", "data.sortDescending", null))));
+        return menu;
     }
 
     private MenuFlyout ShFileMenu()
@@ -387,32 +416,20 @@ public sealed partial class MainWindow
         _shBold = ShToggle(new TextBlock { Text = "G", FontWeight = FontWeights.Bold }, "Grassetto (Ctrl+B)", "home.bold");
         _shItalic = ShToggle(new TextBlock { Text = "C", FontStyle = Windows.UI.Text.FontStyle.Italic, FontFamily = new FontFamily("Georgia") }, "Corsivo (Ctrl+I)", "home.italic");
         _shUnderline = ShToggle(new TextBlock { Text = "S", TextDecorations = Windows.UI.Text.TextDecorations.Underline }, "Sottolineato (Ctrl+U)", "home.underline");
-        _shStrike = ShToggle(new TextBlock { Text = "abc", FontSize = 12, TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }, "Barrato", "home.strikethrough");
-        var fontColor = ShColorButton("", "Colore del carattere", "home.fontColor", "Automatico", "auto");
-        var fillColor = ShColorButton("", "Colore di riempimento", "home.fillColor", "Nessun riempimento", "none");
-        var borders = new DropDownButton { Content = new FontIcon { Glyph = "", FontSize = 16 }, Height = 28, Padding = new Thickness(6, 0, 6, 0), Flyout = ShBordersMenu() };
-        ShNameTool(borders, "Bordi");
+        var more = new DropDownButton
+        {
+            Content = new FontIcon { Glyph = "\uE8D2", FontSize = 16 },
+            Height = 28,
+            Padding = new Thickness(6, 0, 6, 0),
+            Flyout = ShMenu(("Barrato", "home.strikethrough", null), ("Cancella i formati", "edit.clearFormats", null)),
+        };
+        ShNameTool(more, "Altri effetti del carattere");
+        var fontColor = ShColorButton("\uE8D3", "Colore del carattere", "home.fontColor", "Automatico", "auto");
+        var fillColor = ShColorButton("\uE7E6", "Colore di riempimento", "home.fillColor", "Nessun riempimento", "none");
 
         return ShTwoRows(
             [_shFontBox, _shSizeBox],
-            [_shBold, _shItalic, _shUnderline, _shStrike, borders, fillColor, fontColor]);
-    }
-
-    private MenuFlyout ShBordersMenu()
-    {
-        var menu = new MenuFlyout();
-        foreach (var (text, preset) in new[]
-        {
-            ("Bordo inferiore", "bottom"), ("Bordo superiore", "top"), ("Bordo sinistro", "left"), ("Bordo destro", "right"),
-            ("Tutti i bordi", "all"), ("Bordi esterni", "outside"), ("Bordo esterno spesso", "thickOutside"),
-            ("Doppio bordo inferiore", "doubleBottom"), ("Nessun bordo", "none"),
-        })
-        {
-            var item = new MenuFlyoutItem { Text = text };
-            item.Click += async (_, _) => { await ShRun("home.borders", new JsonObject { ["preset"] = preset }); ShFocusGrid(); };
-            menu.Items.Add(item);
-        }
-        return menu;
+            [_shBold, _shItalic, _shUnderline, more, fontColor, fillColor]);
     }
 
     /// <summary>The colours offered: the standard ones, then lighter tints and greys.</summary>
@@ -460,29 +477,22 @@ public sealed partial class MainWindow
 
     // ---- Alignment ----
 
-    private FrameworkElement ShAlignGroup()
-    {
-        Func<Task> Cmd(string id) => async () => { await ShRun(id); ShFocusGrid(); };
-        _shAlignLeft = ShToggle(new FontIcon { Glyph = "", FontSize = 16 }, "Allinea a sinistra", "home.alignLeft");
-        _shAlignCenter = ShToggle(new FontIcon { Glyph = "", FontSize = 16 }, "Al centro", "home.alignCenter");
-        _shAlignRight = ShToggle(new FontIcon { Glyph = "", FontSize = 16 }, "Allinea a destra", "home.alignRight");
-        _shWrap = ShToggle(new FontIcon { Glyph = "", FontSize = 16 }, "Testo a capo", "home.wrapText");
-        var merge = new DropDownButton { Content = new FontIcon { Glyph = "", FontSize = 16 }, Height = 28, Padding = new Thickness(6, 0, 6, 0), Flyout = ShMenu(
-            ("Unisci e centra", "home.mergeCenter", null),
-            ("Unisci celle", "home.mergeCells", null),
-            ("Separa celle", "home.unmergeCells", null)) };
-        ShNameTool(merge, "Unisci e centra");
-        return ShTwoRows(
-            [ShIcon("", "Allinea in alto", Cmd("home.alignTop")), ShIcon("", "Allinea al centro (in verticale)", Cmd("home.alignMiddle")), ShIcon("", "Allinea in basso", Cmd("home.alignBottom")), _shWrap],
-            [_shAlignLeft, _shAlignCenter, _shAlignRight, merge]);
-    }
+    /// <summary>Where the text sits in the cells, and whether it wraps: one menu.</summary>
+    private MenuFlyout ShAlignMenu() => ShMenu(
+        ("A sinistra", "home.alignLeft", null),
+        ("Al centro", "home.alignCenter", null),
+        ("A destra", "home.alignRight", null),
+        ("In alto", "home.alignTop", null),
+        ("Al centro in verticale", "home.alignMiddle", null),
+        ("In basso", "home.alignBottom", null),
+        ("Testo a capo", "home.wrapText", null));
 
     // ---- Numbers ----
 
     private FrameworkElement ShNumberGroup()
     {
         Func<Task> Cmd(string id, JsonObject? p = null) => async () => { await ShRun(id, p?.DeepClone() as JsonObject); ShFocusGrid(); };
-        _shFormatBox = new ComboBox { Width = 150, ItemsSource = ShFormats.Select(f => f.Name).ToList() };
+        _shFormatBox = new ComboBox { Width = 120, ItemsSource = ShFormats.Select(f => f.Name).ToList() };
         ToolTipService.SetToolTip(_shFormatBox, "Formato dei numeri");
         _shFormatBox.SelectionChanged += async (_, _) =>
         {
@@ -491,15 +501,23 @@ public sealed partial class MainWindow
             await ShRun(command, new JsonObject { [key] = value });
             ShFocusGrid();
         };
-        return ShTwoRows(
-            [_shFormatBox],
-            [
-                ShTextIcon("€", "Formato contabilità in euro", Cmd("home.accounting", new JsonObject { ["symbol"] = "€" })),
-                ShTextIcon("%", "Stile percentuale", Cmd("home.percent")),
-                ShTextIcon("000", "Separatore delle migliaia", Cmd("home.comma")),
-                ShTextIcon("+,0", "Aumenta i decimali", Cmd("home.increaseDecimal")),
-                ShTextIcon("-,0", "Diminuisci i decimali", Cmd("home.decreaseDecimal")),
-            ]);
+        var more = new DropDownButton
+        {
+            Content = new TextBlock { Text = "€ %", FontSize = 13 },
+            Height = 28,
+            Padding = new Thickness(6, 0, 6, 0),
+            Flyout = ShMenu(
+                ("Contabilità in euro", "home.accounting", new JsonObject { ["symbol"] = "€" }),
+                ("Percentuale", "home.percent", null),
+                ("Separatore delle migliaia", "home.comma", null),
+                ("Aumenta i decimali", "home.increaseDecimal", null),
+                ("Diminuisci i decimali", "home.decreaseDecimal", null)),
+        };
+        ShNameTool(more, "Euro, percentuale, migliaia e decimali");
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(_shFormatBox);
+        row.Children.Add(more);
+        return row;
     }
 
     /// <summary>The name of the format code, as the box lists it (empty when it's none of them).</summary>
@@ -531,12 +549,6 @@ public sealed partial class MainWindow
             if (_shBold is not null) { _shBold.IsChecked = format["bold"]?.GetValue<bool>() == true; }
             if (_shItalic is not null) { _shItalic.IsChecked = format["italic"]?.GetValue<bool>() == true; }
             if (_shUnderline is not null) { _shUnderline.IsChecked = format["underline"]?.GetValue<bool>() == true; }
-            if (_shStrike is not null) { _shStrike.IsChecked = format["strike"]?.GetValue<bool>() == true; }
-            if (_shWrap is not null) { _shWrap.IsChecked = format["wrap"]?.GetValue<bool>() == true; }
-            var align = format["align"]?.ToString();
-            if (_shAlignLeft is not null) { _shAlignLeft.IsChecked = align == "left"; }
-            if (_shAlignCenter is not null) { _shAlignCenter.IsChecked = align == "center"; }
-            if (_shAlignRight is not null) { _shAlignRight.IsChecked = align == "right"; }
             if (_shFontBox is not null && _shFontBox.FocusState == FocusState.Unfocused)
             {
                 var font = format["font"]?.ToString() ?? "";
@@ -558,27 +570,6 @@ public sealed partial class MainWindow
     }
 
     // ---- Tools ----
-
-    /// <summary>A tool with its icon alone, its name in the tooltip.</summary>
-    private Button ShIcon(string glyph, string tip, Func<Task> act)
-    {
-        var b = new Button { Content = new FontIcon { Glyph = glyph, FontSize = 16 }, Style = ShIconStyle() };
-        ShNameTool(b, tip);
-        b.Click += async (_, _) => await act();
-        return b;
-    }
-
-    /// <summary>A tool with a few characters for its face (€, %, 000).</summary>
-    private Button ShTextIcon(string text, string tip, Func<Task> act)
-    {
-        var b = new Button { Content = new TextBlock { Text = text, FontSize = 13 }, Style = ShIconStyle() };
-        b.MinWidth = 32;
-        b.Width = double.NaN;
-        b.Padding = new Thickness(4, 0, 4, 0);
-        ShNameTool(b, tip);
-        b.Click += async (_, _) => await act();
-        return b;
-    }
 
     /// <summary>A tool that shows whether it's on at the active cell (bold, italic…).</summary>
     private ToggleButton ShToggle(UIElement face, string tip, string command)

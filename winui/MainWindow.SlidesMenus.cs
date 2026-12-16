@@ -23,6 +23,33 @@ public sealed partial class MainWindow
         return menu;
     }
 
+    /// <summary>The items of <paramref name="from"/> under one submenu.</summary>
+    private static MenuFlyoutSubItem SlideSub(string text, MenuFlyout from)
+    {
+        var sub = new MenuFlyoutSubItem { Text = text };
+        foreach (var item in from.Items.ToList())
+        {
+            from.Items.Remove(item);
+            sub.Items.Add(item);
+        }
+        return sub;
+    }
+
+    private MenuFlyout SlideSlideMenu()
+    {
+        var menu = SlideCommandMenu(("Duplica", "slide.duplicate", null), ("Elimina", "slide.delete", null), ("Reimposta il layout", "slide.reset", null));
+        menu.Items.Insert(0, SlideSub("Layout", SlideLayoutMenu("slide.layout")));
+        return menu;
+    }
+
+    private MenuFlyout SlideShapeStyleMenu()
+    {
+        var menu = new MenuFlyout();
+        menu.Items.Add(SlideSub("Riempimento", SlideColorMenu("shape.fill")));
+        menu.Items.Add(SlideSub("Contorno", SlideOutlineMenu()));
+        return menu;
+    }
+
     private MenuFlyout SlideFileMenu()
     {
         var menu = new MenuFlyout();

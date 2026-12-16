@@ -23,7 +23,7 @@ public sealed partial class MainWindow
         var root = new Grid { RowSpacing = 4, ColumnSpacing = 16 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180), MinWidth = 120 });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340), MinWidth = 220 });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 280 });
 
@@ -64,6 +64,10 @@ public sealed partial class MainWindow
         Grid.SetRow(books, 1);
         root.Children.Add(books);
         root.Children.Add(bar);
+        // The border between the address books and the list is dragged too.
+        var booksEdge = new Views.PaneSplitter(root, root.ColumnDefinitions[0], root.ColumnDefinitions[1]) { Margin = new Thickness(0, 0, -13, 0) };
+        Grid.SetRow(booksEdge, 1);
+        root.Children.Add(booksEdge);
 
         var left = new Grid { RowSpacing = 8 };
         left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

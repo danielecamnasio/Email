@@ -20,7 +20,6 @@ public sealed partial class MainWindow
     private ToggleButton? _slBold;
     private ToggleButton? _slItalic;
     private ToggleButton? _slUnderline;
-    private ToggleButton? _slStrike;
     private Button? _slSelectTool;
 
     private static readonly string[] SlideFonts =
@@ -96,12 +95,8 @@ public sealed partial class MainWindow
                 }),
                 ("Diapositive", new[]
                 {
-                    BigMenu("Nuova diapositiva", "\uE710", SlideLayoutMenu("slide.new"), "Nuova diapositiva (Ctrl+M)"),
-                    Menu("Layout", "\uF0E2", SlideLayoutMenu("slide.layout"), "Layout della diapositiva"),
-                    Menu("Diapositiva", "\uE8C8", SlideCommandMenu(
-                        ("Duplica", "slide.duplicate", null),
-                        ("Elimina", "slide.delete", null),
-                        ("Reimposta il layout", "slide.reset", null))),
+                    Menu("Nuova diapositiva", "\uE710", SlideLayoutMenu("slide.new"), "Nuova diapositiva (Ctrl+M)"),
+                    Menu("Diapositiva", "\uF0E2", SlideSlideMenu(), "Layout, duplica, elimina"),
                 }),
                 ("Carattere", new[] { new RibbonItem("", "", Custom: SlideFontGroup()) }),
                 ("Paragrafo", new[]
@@ -129,11 +124,10 @@ public sealed partial class MainWindow
                 }),
                 ("Disegno", new[]
                 {
-                    new RibbonItem("", "", Custom: SlideSelectButton()),
+                    new RibbonItem("", "", Small: true, Custom: SlideSelectButton()),
                     new RibbonItem("Casella di testo", "\uE8D2", () => SlideTool("textBox"), Small: true, Tip: "Trascina sulla diapositiva per disegnare una casella di testo"),
                     Menu("Forme", "\uF158", SlideShapeMenu(), "Forme"),
-                    Menu("Riempimento", "\uE771", SlideColorMenu("shape.fill"), "Colore di riempimento della forma"),
-                    Menu("Contorno", "\uE790", SlideOutlineMenu(), "Contorno della forma"),
+                    Menu("Stile forma", "\uE771", SlideShapeStyleMenu(), "Riempimento e contorno della forma"),
                     Menu("Disponi", "\uE8A9", SlideArrangeMenu(), "Ordina, allinea, raggruppa e ruota"),
                 }),
             }),
@@ -304,11 +298,16 @@ public sealed partial class MainWindow
     /// <summary>The pointer back to selecting, shown as on while a shape or a text box waits to be drawn.</summary>
     private Button SlideSelectButton()
     {
-        var face = new StackPanel { Spacing = 4 };
-        face.Children.Add(new FontIcon { Glyph = "\uE8B0", FontSize = 24 });
-        face.Children.Add(new TextBlock { Text = "Seleziona", Style = RibbonStyle("RibbonLabel") });
-        _slSelectTool = new Button { Style = RibbonStyle("RibbonBig"), Content = face };
-        ToolTipService.SetToolTip(_slSelectTool, "Seleziona e sposta gli oggetti");
+        _slSelectTool = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE8B0", FontSize = 16 },
+            Width = 32,
+            Height = 28,
+            Padding = new Thickness(0),
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+        };
+        SlideNameTool(_slSelectTool, "Seleziona e sposta gli oggetti");
         _slSelectTool.Click += async (_, _) => await SlideTool("select");
         return _slSelectTool;
     }
@@ -352,7 +351,21 @@ public sealed partial class MainWindow
         _slBold = SlideToggle(new TextBlock { Text = "G", FontWeight = FontWeights.Bold }, "Grassetto (Ctrl+B)", "format.bold");
         _slItalic = SlideToggle(new TextBlock { Text = "C", FontStyle = Windows.UI.Text.FontStyle.Italic }, "Corsivo (Ctrl+I)", "format.italic");
         _slUnderline = SlideToggle(new TextBlock { Text = "S", TextDecorations = Windows.UI.Text.TextDecorations.Underline }, "Sottolineato (Ctrl+U)", "format.underline");
-        _slStrike = SlideToggle(new TextBlock { Text = "abc", TextDecorations = Windows.UI.Text.TextDecorations.Strikethrough }, "Barrato", "format.strikethrough");
+        var more = new DropDownButton
+        {
+            Content = new FontIcon { Glyph = "\uE8D2", FontSize = 16 },
+            Flyout = SlideCommandMenu(
+                ("Barrato", "format.strikethrough", null),
+                ("Apice", "format.superscript", null),
+                ("Pedice", "format.subscript", null),
+                ("Tutto maiuscolo", "format.case", new JsonObject { ["mode"] = "upper" }),
+                ("Ingrandisci carattere", "format.grow", null),
+                ("Riduci carattere", "format.shrink", null),
+                ("Cancella formattazione", "format.clear", null)),
+            Height = 28,
+            Padding = new Thickness(6, 0, 6, 0),
+        };
+        SlideNameTool(more, "Altri effetti del carattere");
         var color = new DropDownButton
         {
             Content = new FontIcon { Glyph = "\uE8D3", FontSize = 16 },
@@ -361,12 +374,18 @@ public sealed partial class MainWindow
             Padding = new Thickness(6, 0, 6, 0),
         };
         SlideNameTool(color, "Colore del carattere");
-        var grow = SlideIcon("\uE8E8", "Aumenta dimensione carattere", () => SlideRun("format.grow"));
-        var shrink = SlideIcon("\uE8E7", "Riduci dimensione carattere", () => SlideRun("format.shrink"));
+        var highlight = new DropDownButton
+        {
+            Content = new FontIcon { Glyph = "\uE7E6", FontSize = 16 },
+            Flyout = SlideColorMenu("format.highlight"),
+            Height = 28,
+            Padding = new Thickness(6, 0, 6, 0),
+        };
+        SlideNameTool(highlight, "Colore evidenziatore testo");
 
         // One row: it fits the compact ribbon as it does the extended one.
         var all = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
-        foreach (var b in new Control[] { _slFontBox, _slSizeBox, grow, shrink, _slBold, _slItalic, _slUnderline, _slStrike, color }) { all.Children.Add(b); }
+        foreach (var b in new Control[] { _slFontBox, _slSizeBox, _slBold, _slItalic, _slUnderline, more, color, highlight }) { all.Children.Add(b); }
         return all;
     }
 
@@ -411,7 +430,6 @@ public sealed partial class MainWindow
         if (_slBold is not null) { _slBold.IsChecked = On("bold"); }
         if (_slItalic is not null) { _slItalic.IsChecked = On("italic"); }
         if (_slUnderline is not null) { _slUnderline.IsChecked = On("underline"); }
-        if (_slStrike is not null) { _slStrike.IsChecked = On("strike"); }
         if (_slFontBox is not null)
         {
             var font = format["font"] is JsonValue fv && fv.TryGetValue<string>(out var f) ? f : "";
