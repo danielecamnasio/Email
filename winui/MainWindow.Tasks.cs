@@ -6,8 +6,9 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Email;
 
-/// <summary>Tasks: the list as the engine lays it out (under headings by due date), a view
-/// to choose (to do, next seven days, overdue, completed, all), and the form for a task.</summary>
+/// <summary>Tasks: the smart lists and the user's lists down the side (MainWindow.TaskLists.cs),
+/// the list picked as the engine lays it out (under headings by due date) with its title and the
+/// bar to add a task, and the form for a task.</summary>
 public sealed partial class MainWindow
 {
     private StackPanel? _taskLines;
@@ -30,12 +31,6 @@ public sealed partial class MainWindow
         _taskSearch.TextChanged += async (_, _) => await LoadTasks();
         _noteSearch = new TextBox { PlaceholderText = "Cerca tra i memo", CornerRadius = new CornerRadius(16), Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         _noteSearch.TextChanged += async (_, _) => await LoadNotes();
-        Func<Task> View(string code) => async () =>
-        {
-            _taskView = code;
-            await Run("task.view", new JsonObject { ["view"] = code });
-            await LoadTasks();
-        };
         var ribbon = ModuleRibbon(new[]
         {
             ("Attività", new[]
@@ -43,16 +38,15 @@ public sealed partial class MainWindow
                 ("Nuovo", new[] { new RibbonItem("Nuova attività", "\uE710", () => EditTask(null)) }),
                 ("Mostra", new[]
                 {
-                    new RibbonItem("Da fare", "\uE73A", View("active")),
-                    new RibbonItem("Prossimi 7 giorni", "\uE787", View("next7Days"), Small: true),
-                    new RibbonItem("Scadute", "\uE7BA", View("overdue"), Small: true),
-                    new RibbonItem("Completate", "\uE73E", View("completed"), Small: true),
-                    new RibbonItem("Importanti", "\uE734", async () => { _taskImportant = !_taskImportant; await LoadTasks(); }, Small: true, Tip: "Solo le attività con la stella (priorità alta), o di nuovo tutte"),
-                    new RibbonItem("Tutte", "\uE8FD", View("all")),
+                    new RibbonItem("Da fare", "\uE73A", () => SelectSmart("all")),
+                    new RibbonItem("Prossimi 7 giorni", "\uE787", () => SelectSmart("next7"), Small: true),
+                    new RibbonItem("Scadute", "\uE7BA", () => SelectSmart("overdue"), Small: true),
+                    new RibbonItem("Completate", "\uE73E", () => SelectSmart("completed"), Small: true),
+                    new RibbonItem("Importanti", "\uE734", () => SelectSmart("important"), Small: true, Tip: "Solo le attività con la stella (priorità alta)"),
+                    new RibbonItem("Tutte", "\uE8FD", () => SelectSmart("everything")),
                 }),
                 ("Elenchi", new[]
                 {
-                    new RibbonItem("", "", Custom: TaskListsButton()),
                     new RibbonItem("Nuovo elenco", "\uE710", NewTaskList, Small: true),
                     new RibbonItem("Mostra o nascondi le completate", "\uE73E", async () => { await Run("task.hideDone"); await LoadTasks(); }, Small: true),
                 }),
@@ -73,16 +67,26 @@ public sealed partial class MainWindow
         });
         root.Children.Add(ribbon);
         _tasksTabs = ModuleTabsOf(ribbon);
-        _taskLines = new StackPanel { Spacing = 2, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch };
-        // On a card as Mail's list, lined up with the ribbon above (it touched the work area's edge),
-        // with the bar to add one at once above the list.
-        var tasksInside = new Grid { RowSpacing = 8, Padding = new Thickness(16, 12, 16, 12) };
-        tasksInside.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        tasksInside.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        tasksInside.Children.Add(QuickTaskBar());
+        _taskLines = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Stretch };
+        // The lists down the side; on the right the list picked: its title, the bar to add a task
+        // at once, and the tasks.
+        var list = new Grid { RowSpacing = 12, Padding = new Thickness(32, 24, 32, 16) };
+        list.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        list.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        list.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        list.Children.Add(TaskListTitle());
         var taskScroll = new ScrollViewer { Content = _taskLines };
         Grid.SetRow(taskScroll, 1);
-        tasksInside.Children.Add(taskScroll);
+        list.Children.Add(taskScroll);
+        var quick = QuickTaskBar();
+        Grid.SetRow(quick, 2);
+        list.Children.Add(quick);
+        var tasksInside = new Grid();
+        tasksInside.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(260) });
+        tasksInside.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        tasksInside.Children.Add(TaskListsSide());
+        Grid.SetColumn(list, 1);
+        tasksInside.Children.Add(list);
         _tasksBody = Card(tasksInside);
         _notesBody = Card(BuildNotesBody());
         _notesBody.Visibility = Visibility.Collapsed;
@@ -104,6 +108,8 @@ public sealed partial class MainWindow
             {
                 _taskViewSet = true;
                 await _host.Run("task.view", new JsonObject { ["view"] = _taskView });
+                // La mia giornata at the start reads every list.
+                await _host.Run("task.showList", new JsonObject { ["list"] = "" });
             }
             var q = _taskSearch?.Text.Trim() ?? "";
             var args = q.Length > 0 ? new JsonObject { ["query"] = q } : null;
@@ -134,13 +140,13 @@ public sealed partial class MainWindow
             }
             var uid = line["uid"]?.GetValue<string>() ?? "";
             if (!tasks.TryGetValue(uid, out var t)) { continue; }
-            if (_taskImportant && t["priority"]?.GetValue<string>() != "high") { continue; }
+            if (!TaskInSmartList(t)) { continue; }
             _taskLines.Children.Add(TaskRow(t, line["depth"]?.GetValue<int>() ?? 0));
             shown++;
         }
         if (shown == 0)
         {
-            _taskLines.Children.Add(new TextBlock { Text = _taskImportant ? "Nessuna attività con la stella." : "Nessuna attività qui.", Opacity = 0.7, Margin = new Thickness(0, 12, 0, 0) });
+            _taskLines.Children.Add(TaskListEmpty());
         }
     }
 
@@ -293,48 +299,13 @@ public sealed partial class MainWindow
         await OpenFile(path);
     }
 
-    /// <summary>The task lists (of the accounts whose calendars are on a CalDAV server): one shown, or all.</summary>
-    private DropDownButton TaskListsButton()
-    {
-        var menu = new MenuFlyout();
-        var face = new StackPanel { Spacing = 4 };
-        face.Children.Add(new FontIcon { Glyph = "\uE8FD", FontSize = 24, Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 0x16, 0xB7, 0x84)) });
-        face.Children.Add(new TextBlock { Text = "Elenco", Style = RibbonStyle("RibbonLabel") });
-        var button = new DropDownButton { Style = RibbonStyle("RibbonDrop"), Content = face, Flyout = menu };
-        ToolTipService.SetToolTip(button, "Quale elenco di attività mostrare");
-        menu.Opening += async (_, _) =>
-        {
-            menu.Items.Clear();
-            var all = new MenuFlyoutItem { Text = "Tutte le attività" };
-            all.Click += async (_, _) => { await Run("task.showList", new JsonObject { ["list"] = "" }); await LoadTasks(); };
-            menu.Items.Add(all);
-            if (_host is null) { return; }
-            try
-            {
-                var lists = (await _host.Run("task.lists"))?["lists"]?.AsArray() ?? new JsonArray();
-                if (lists.Count > 0) { menu.Items.Add(new MenuFlyoutSeparator()); }
-                foreach (var l in lists)
-                {
-                    var id = l?["id"]?.GetValue<string>() ?? "";
-                    var item = new MenuFlyoutItem { Text = l?["name"]?.GetValue<string>() ?? id };
-                    item.Click += async (_, _) => { await Run("task.showList", new JsonObject { ["list"] = id }); await LoadTasks(); };
-                    menu.Items.Add(item);
-                }
-            }
-            catch (EngineException)
-            {
-                // No lists of servers: All tasks is all there is.
-            }
-        };
-        return button;
-    }
-
     private async Task NewTaskList()
     {
         var name = new TextBox { Header = "Nome dell'elenco", Width = 320 };
         if (!await AskDialog("Nuovo elenco di attività", name, "Crea") || name.Text.Trim().Length == 0) { return; }
         await Run("task.newList", new JsonObject { ["name"] = name.Text.Trim() });
         Say("L'elenco verrà creato alla prossima sincronizzazione (solo con i server CalDAV).", false);
+        await LoadTaskLists();
     }
 
     /// <summary>A module's body on a card like Mail's panes: the same ground, corners and edges

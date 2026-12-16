@@ -17,7 +17,7 @@ public sealed partial class MainWindow
     /// <summary>"Aggiungi un'attività": typed and Enter, it's made, in the list shown.</summary>
     private FrameworkElement QuickTaskBar()
     {
-        var box = new TextBox { PlaceholderText = "Aggiungi un'attività e premi Invio", MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var box = new TextBox { PlaceholderText = "Aggiungi un'attività e premi Invio", CornerRadius = new CornerRadius(16), HorizontalAlignment = HorizontalAlignment.Stretch };
         var star = false;
         var starButton = new ToggleButton { Content = new FontIcon { Glyph = "", FontSize = 14 }, Padding = new Thickness(8, 6, 8, 6) };
         ToolTipService.SetToolTip(starButton, "Con la stella (priorità alta)");
@@ -31,10 +31,14 @@ public sealed partial class MainWindow
             box.Text = "";
             var args = new JsonObject { ["title"] = title };
             if (star || _taskImportant) { args["priority"] = "high"; }
+            // A list of the user's: the task goes in it.
+            if (_taskSmart.StartsWith("list:", StringComparison.Ordinal)) { args["list"] = _taskSmart[5..]; if (_taskListAccount is { } acc) { args["account"] = acc; } }
+            // La mia giornata and Pianificato: due today, so it shows where it was typed.
+            if (_taskSmart is "myday" or "planned") { args["due"] = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
             await Run("task.create", args);
             await LoadTasks();
         };
-        var row = new Grid { ColumnSpacing = 8, MaxWidth = 900, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var row = new Grid { ColumnSpacing = 8, HorizontalAlignment = HorizontalAlignment.Stretch };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
