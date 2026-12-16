@@ -111,7 +111,7 @@ fn run() -> Result<(), String> {
     read_stdin(tx);
 
     let mut out = protocol::Out;
-    let mut seen = (session.revision, session.notices.len());
+    let mut seen = Seen::of(&session);
     out.event(json!({"event": "ready", "version": env!("CARGO_PKG_VERSION")}));
     loop {
         match rx.recv_timeout(TICK) {
@@ -164,21 +164,62 @@ fn pump(session: &mut Session, pool: &mut Pool, out: &mut protocol::Out) {
     }
 }
 
-/// Says `changed` when the session's revision moved, and each notice added since `seen`.
-fn tell_changes(session: &Session, seen: (u64, usize), out: &mut protocol::Out) -> (u64, usize) {
-    let (revision, notices) = seen;
+/// What the window was last told about: the session's revision, how many notices there were,
+/// and each account's connection.
+struct Seen {
+    revision: u64,
+    notices: usize,
+    /// An account connecting, or connected, moves no revision: without these the window showed
+    /// an account as not connected until something else (a click on it) had it read the state.
+    statuses: Vec<mailcraft_engine::model::SyncStatus>,
+}
+
+impl Seen {
+    fn of(session: &Session) -> Seen {
+        Seen { revision: session.revision, notices: session.notices.len(), statuses: session.accounts.iter().map(|a| a.status.clone()).collect() }
+    }
+
+    /// Whether the window must read the state again.
+    fn changed_since(&self, before: &Seen) -> bool {
+        self.revision != before.revision || self.statuses != before.statuses
+    }
+}
+
+/// Says `changed` when the session's revision or an account's connection moved, and each
+/// notice added since `seen`.
+fn tell_changes(session: &Session, seen: Seen, out: &mut protocol::Out) -> Seen {
+    let now = Seen::of(session);
     // The list of notices may have been trimmed: then all of it is news.
-    let start = if session.notices.len() < notices { 0 } else { notices };
+    let start = if now.notices < seen.notices { 0 } else { seen.notices };
     for n in session.notices.iter().skip(start) {
         out.event(json!({"event": "notice", "text": italiano::notice(&n.text), "error": n.error}));
     }
-    if session.revision != revision {
+    if now.changed_since(&seen) {
         out.event(json!({"event": "changed", "revision": session.revision}));
     }
-    (session.revision, session.notices.len())
+    now
 }
 
 /// The value of `v` at `k` as a string, or "".
 pub(crate) fn text<'a>(v: &'a Value, k: &str) -> &'a str {
     v.get(k).and_then(Value::as_str).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod seen {
+    use mailcraft_engine::model::SyncStatus;
+
+    use super::Seen;
+
+    fn seen(statuses: Vec<SyncStatus>) -> Seen {
+        Seen { revision: 7, notices: 0, statuses }
+    }
+
+    #[test]
+    fn an_account_connecting_is_a_change_for_the_window() {
+        let before = seen(vec![SyncStatus::Offline]);
+        assert!(seen(vec![SyncStatus::Connecting]).changed_since(&before));
+        assert!(seen(vec![SyncStatus::Online { at: 1 }]).changed_since(&before));
+        assert!(!seen(vec![SyncStatus::Offline]).changed_since(&before));
+    }
 }
