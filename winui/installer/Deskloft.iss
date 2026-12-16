@@ -64,7 +64,7 @@ Name: "{autoprograms}\Note"; Filename: "{app}\Email.exe"; Parameters: "--attivit
 Name: "{autoprograms}\Drive"; Filename: "{app}\Email.exe"; Parameters: "--drive"; IconFilename: "{app}\Assets\DriveRail.ico"
 Name: "{autoprograms}\Documenti"; Filename: "{app}\Email.exe"; Parameters: "--documenti"; IconFilename: "{app}\Assets\DocumentsIcon.ico"
 Name: "{autoprograms}\Tabelle"; Filename: "{app}\Email.exe"; Parameters: "--tabelle"; IconFilename: "{app}\Assets\SheetsIcon.ico"
-Name: "{autoprograms}\Presentazioni"; Filename: "{app}\Email.exe"; Parameters: "--presentazioni"; IconFilename: "{app}\Assets\SlidesRail.ico"
+Name: "{autoprograms}\Presentazioni"; Filename: "{app}\Email.exe"; Parameters: "--presentazioni"; IconFilename: "{app}\Assets\SlidesIcon.ico"
 
 [Run]
 Filename: "{app}\Email.exe"; Description: "{cm:LaunchProgram,Deskloft}"; Flags: nowait postinstall skipifsilent

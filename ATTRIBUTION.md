@@ -88,6 +88,9 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/SheetsIcon.svg` | Daniele Camnasio | Drawn for Email: Tabelle's icon with the T | MIT OR Apache-2.0 |
 | `winui/Assets/SheetsIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/SheetsIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/SheetsIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/SheetsIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesIcon.svg` | Daniele Camnasio | Drawn for Email: Presentazioni's icon with the P | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/SlidesIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/SlidesIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/DriveRail.svg` | Daniele Camnasio | Drawn for Email: Drive (the violet cloud), for the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/DriveRail.png` | Daniele Camnasio | Rendered from `winui/Assets/DriveRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/SheetsRail.svg` | Daniele Camnasio | Drawn for Email: Tabelle (the blue sheet and bars), for the modules rail | MIT OR Apache-2.0 |
