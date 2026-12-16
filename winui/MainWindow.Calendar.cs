@@ -67,7 +67,7 @@ public sealed partial class MainWindow
                 ("Promemoria", new[] { new RibbonItem("Promemoria", "\uEA8F", ShowReminders, Tip: "I promemoria di adesso: posticipali o ignorali") }),
                 ("Stampa", new[] { new RibbonItem("Stampa", "\uE749", PrintCalendar, Tip: "Salva i giorni mostrati in PDF") }),
             }),
-        });
+        }, iconsOnlyWhenCompact: true);
         root.Children.Add(ribbon);
         _calTitle = new TextBlock { Style = TextStyle("SubtitleTextBlockStyle"), Margin = new Thickness(4, 0, 0, 0) };
         Grid.SetRow(_calTitle, 1);

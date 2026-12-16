@@ -413,7 +413,7 @@ public sealed partial class MainWindow
                                     stack.Orientation = classic ? Orientation.Vertical : Orientation.Horizontal;
                                     // Their names hidden in a compact ribbon that wants it (Documenti's):
                                     // the icons alone, each named in its tooltip.
-                                    if (tab.Tag is "icons")
+                                    if (tab.Tag is "icons" or "iconsAll")
                                     {
                                         foreach (var small in stack.Children.OfType<ButtonBase>())
                                         {
@@ -446,6 +446,8 @@ public sealed partial class MainWindow
                                         text.VerticalAlignment = VerticalAlignment.Center;
                                     }
                                     button.MaxWidth = classic ? 104 : double.PositiveInfinity;
+                                    // Calendario's: icon and name in the middle of the extended ribbon's height.
+                                    if (tab.Tag is "iconsAll") { button.VerticalContentAlignment = classic ? VerticalAlignment.Center : VerticalAlignment.Top; }
                                     button.VerticalAlignment = classic ? VerticalAlignment.Stretch : VerticalAlignment.Center;
                                     button.Height = classic ? double.NaN : 32;
                                     break;

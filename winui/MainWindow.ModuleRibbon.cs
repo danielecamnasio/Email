@@ -23,7 +23,10 @@ public sealed partial class MainWindow
     /// <summary>A module's ribbon. <paramref name="onTab"/> is told the tab chosen (its index).
     /// <paramref name="iconsWhenCompact"/>: in the compact ribbon the small buttons show their icon
     /// alone (the name in their tooltip), so a long ribbon fits in less width.</summary>
-    private FrameworkElement ModuleRibbon((string Tab, (string Group, RibbonItem[] Items)[] Groups)[] tabs, Action<int>? onTab = null, bool iconsWhenCompact = false)
+    /// <paramref name="iconsOnlyWhenCompact"/>: in the compact ribbon every button but the first
+    /// group's shows its icon alone (Calendario's), and in the extended one the buttons' icon and
+    /// name sit in the middle of the ribbon's height.
+    private FrameworkElement ModuleRibbon((string Tab, (string Group, RibbonItem[] Items)[] Groups)[] tabs, Action<int>? onTab = null, bool iconsWhenCompact = false, bool iconsOnlyWhenCompact = false)
     {
         var top = new Grid();
         var bar = new SelectorBar();
@@ -37,9 +40,11 @@ public sealed partial class MainWindow
         var host = new Grid();
         foreach (var (_, groups) in tabs)
         {
-            var tab = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Tag = iconsWhenCompact ? "icons" : null };
+            var tab = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Tag = iconsOnlyWhenCompact ? "iconsAll" : iconsWhenCompact ? "icons" : null };
+            var groupIndex = -1;
             foreach (var (name, items) in groups)
             {
+                groupIndex++;
                 var group = new Grid { RowSpacing = 2, Padding = new Thickness(4, 0, 4, 0) };
                 group.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
                 group.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -54,6 +59,11 @@ public sealed partial class MainWindow
                         continue;
                     }
                     var b = item.Custom ?? RibbonButton(item);
+                    // Past the first group, the name shows in the extended ribbon alone.
+                    if (iconsOnlyWhenCompact && groupIndex > 0 && b is ContentControl { Content: StackPanel face })
+                    {
+                        foreach (var t in face.Children.OfType<TextBlock>()) { t.Tag = "classicOnly"; }
+                    }
                     if (item.Small)
                     {
                         if (stack is null)
