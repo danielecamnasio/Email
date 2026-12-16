@@ -56,14 +56,14 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 
 [Icons]
 ; Only the suite's apps in Start (no link named Deskloft), not in a folder, each with its own
-; icon and opening on it (Launch.cs reads the switch).
-Name: "{autoprograms}\Email"; Filename: "{app}\Email.exe"; Parameters: "--posta"; IconFilename: "{app}\Assets\MailRail.ico"
-Name: "{autoprograms}\Calendario"; Filename: "{app}\Email.exe"; Parameters: "--calendario"; IconFilename: "{app}\Assets\CalendarRail.ico"
-Name: "{autoprograms}\Persone"; Filename: "{app}\Email.exe"; Parameters: "--persone"; IconFilename: "{app}\Assets\PeopleRail.ico"
-Name: "{autoprograms}\Note"; Filename: "{app}\Email.exe"; Parameters: "--attivita"; IconFilename: "{app}\Assets\TasksRail.ico"
+; icon with its letter and opening on it (Launch.cs reads the switch).
+Name: "{autoprograms}\Email"; Filename: "{app}\Email.exe"; Parameters: "--posta"; IconFilename: "{app}\Assets\AppIcon.ico"
+Name: "{autoprograms}\Calendario"; Filename: "{app}\Email.exe"; Parameters: "--calendario"; IconFilename: "{app}\Assets\CalendarIcon.ico"
+Name: "{autoprograms}\Persone"; Filename: "{app}\Email.exe"; Parameters: "--persone"; IconFilename: "{app}\Assets\PeopleIcon.ico"
+Name: "{autoprograms}\Note"; Filename: "{app}\Email.exe"; Parameters: "--attivita"; IconFilename: "{app}\Assets\TasksIcon.ico"
 Name: "{autoprograms}\Drive"; Filename: "{app}\Email.exe"; Parameters: "--drive"; IconFilename: "{app}\Assets\DriveRail.ico"
-Name: "{autoprograms}\Documenti"; Filename: "{app}\Email.exe"; Parameters: "--documenti"; IconFilename: "{app}\Assets\DocumentsRail.ico"
-Name: "{autoprograms}\Tabelle"; Filename: "{app}\Email.exe"; Parameters: "--tabelle"; IconFilename: "{app}\Assets\SheetsRail.ico"
+Name: "{autoprograms}\Documenti"; Filename: "{app}\Email.exe"; Parameters: "--documenti"; IconFilename: "{app}\Assets\DocumentsIcon.ico"
+Name: "{autoprograms}\Tabelle"; Filename: "{app}\Email.exe"; Parameters: "--tabelle"; IconFilename: "{app}\Assets\SheetsIcon.ico"
 Name: "{autoprograms}\Presentazioni"; Filename: "{app}\Email.exe"; Parameters: "--presentazioni"; IconFilename: "{app}\Assets\SlidesRail.ico"
 
 [Run]
