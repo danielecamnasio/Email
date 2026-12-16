@@ -25,7 +25,7 @@ module.exports = {
         ["p", "Email nasce da un client di posta completo: il **motore** (account, sincronizzazione, cache, ricerca, sicurezza) è in Rust e resta quello originale. Cambia l'**interfaccia**: al posto di quella disegnata in Rust con egui, una vera app WinUI 3 in C# e XAML, con l'aspetto di Windows 11."],
         ["p", "Il lavoro sta sul ramo `main` del tuo repository, quello che GitHub mostra nella pagina principale. Fino all'11 dicembre 2026 è stato fatto sul ramo `winui`, poi unito in `main` e cancellato. Gli aggiornamenti dell'autore originale si possono ancora prendere dal suo repository, unendoli a mano."],
         ["table", ["Cosa", "Dove"], [
-          ["Repository", "`github.com/danielecamnasio/Email`"],
+          ["Repository", "`github.com/danielecamnasio/deskloft-win`"],
           ["Rami", "`main` (stabile) e `beta` (per le prove); tutti e due producono lo zip"],
           ["Build automatiche", "Scheda **Actions** del repository, flusso **WinUI app**"],
           ["Eseguibile", "Zip **Email-win-x64** in fondo a ogni build riuscita"],

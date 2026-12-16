@@ -117,7 +117,7 @@ public sealed partial class MainWindow
         panel.Children.Add(Heading("Aggiornamenti"));
         panel.Children.Add(Note("Le nuove versioni di Email sono le build su GitHub: lo zip Email-win-x64 dell'ultima build riuscita."));
         var updates = new Button { Content = "Apri le build su GitHub" };
-        updates.Click += async (_, _) => await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/danielecamnasio/Email/actions/workflows/winui.yml"));
+        updates.Click += async (_, _) => await Windows.System.Launcher.LaunchUriAsync(new Uri("https://github.com/danielecamnasio/deskloft-win/actions/workflows/winui.yml"));
         panel.Children.Add(updates);
         return panel;
     }
