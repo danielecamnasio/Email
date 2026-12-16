@@ -10,6 +10,7 @@
 //! and the window outlives anything that goes wrong in here.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
+mod drive;
 mod html;
 mod italiano;
 mod kept;
@@ -110,11 +111,18 @@ fn run() -> Result<(), String> {
     }));
     read_stdin(tx);
 
+    // Drive's Nextcloud requests on a thread of their own: a slow server never holds the mail up.
+    let drive = drive::start(o.data.clone());
     let mut out = protocol::Out;
     let mut seen = Seen::of(&session);
     out.event(json!({"event": "ready", "version": env!("CARGO_PKG_VERSION")}));
     loop {
         match rx.recv_timeout(TICK) {
+            Ok(Wake::Line(line)) if drive::is_drive(&line) => {
+                if drive.send(line).is_err() {
+                    out.line(&json!({"id": serde_json::Value::Null, "error": "Drive si è fermato."}));
+                }
+            }
             Ok(Wake::Line(line)) => {
                 let answer = protocol::answer(&mut session, &line);
                 out.line(&answer);

@@ -104,6 +104,7 @@ public sealed partial class MainWindow : Window
         _host.Changed += () => _ui.TryEnqueue(() => _ = Refresh());
         _host.Notice += (text, error) => _ui.TryEnqueue(() => Say(text, error));
         _host.NewMail += (count, messages) => _ui.TryEnqueue(() => Notify(count, messages));
+        _host.DriveChanged += () => _ui.TryEnqueue(() => _ = DriveAccountsChanged());
         _host.OpenUrl += url => _ui.TryEnqueue(() => _ = Launcher.LaunchUriAsync(new Uri(url)));
         _host.Exited += why => _ui.TryEnqueue(() => Say(string.IsNullOrEmpty(why) ? "Il motore di posta si è fermato." : why, true));
         await Refresh();

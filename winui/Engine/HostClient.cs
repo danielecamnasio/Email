@@ -25,6 +25,9 @@ public sealed class HostClient : IAsyncDisposable
     public event Action<int, JsonArray>? NewMail;
     /// <summary>A page to open in the browser (signing in with Google or Microsoft).</summary>
     public event Action<string>? OpenUrl;
+
+    /// <summary>Drive's Nextcloud accounts changed (one added or removed).</summary>
+    public event Action? DriveChanged;
     /// <summary>The engine stopped: why, as it said on stderr.</summary>
     public event Action<string>? Exited;
 
@@ -112,6 +115,7 @@ public sealed class HostClient : IAsyncDisposable
                     case "newMail":
                         NewMail?.Invoke(o["count"]?.GetValue<int>() ?? 0, o["messages"]?.AsArray() is { } list ? (JsonArray)list.DeepClone() : new JsonArray());
                         break;
+                    case "driveChanged": DriveChanged?.Invoke(); break;
                     case "openUrl":
                         if (o["url"]?.GetValue<string>() is { } url) { OpenUrl?.Invoke(url); }
                         break;
@@ -165,6 +169,11 @@ public sealed class HostClient : IAsyncDisposable
     /// <summary>Runs the command <paramref name="command"/> (<c>mail.reply</c>, <c>folder.open</c>…).</summary>
     public Task<JsonNode?> Run(string command, JsonObject? parameters = null) =>
         Request(new JsonObject { ["method"] = "run", ["command"] = command, ["params"] = parameters ?? new JsonObject() });
+
+    /// <summary>One of Drive's requests to Nextcloud (<c>drive.list</c>, <c>drive.upload</c>…; the
+    /// host's <c>drive.rs</c> lists them), answered on its own thread so mail never waits for it.</summary>
+    public Task<JsonNode?> Drive(string method, JsonObject? parameters = null) =>
+        Request(new JsonObject { ["method"] = method, ["params"] = parameters?.DeepClone() ?? new JsonObject() });
 
     /// <summary>The open message as a page (<c>html.rs</c>): null for one shown as text.</summary>
     public Task<JsonNode?> Html() => Request(new JsonObject { ["method"] = "html" });

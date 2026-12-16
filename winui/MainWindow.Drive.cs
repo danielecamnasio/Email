@@ -6,14 +6,15 @@ using Microsoft.UI.Xaml.Media;
 
 namespace Email;
 
-/// <summary>Drive: the files of a cloud (Nextcloud, later any WebDAV server or a folder), as OneDrive's
-/// web page lays them out: File, Condivisi and Cestino on the left with the space used under them; the
-/// folder's name, "Crea o carica" and the filters by kind on top; the list in columns that are widened
-/// by dragging their edges. For now it shows sample files: the engine doesn't reach a server yet.</summary>
+/// <summary>Drive: the files of the user's Nextcloud (apps/mailcraft-host/src/drive.rs reaches it),
+/// laid out as a web drive is: File, Condivisi and Cestino on the left, with "Aggiungi account" and the
+/// space used under them; the folder's path, "Crea o carica" and the filters by kind on top; the list
+/// in columns that are widened by dragging their edges. Folders open with a double click, files with
+/// their app; files dragged in from Explorer are uploaded.</summary>
 public sealed partial class MainWindow
 {
     /// <summary>A file or folder as the list shows it.</summary>
-    private sealed record DriveItem(string Name, bool Folder, DateTime Modified, long Size, int Items, bool Shared);
+    private sealed record DriveItem(string Name, bool Folder, DateTime Modified, long Size, string Path, string Type, string? TrashId = null, string? Note = null);
 
     /// <summary>The kinds the filters pick, each with its symbol, its colour and the extensions it takes.</summary>
     private static readonly (string Label, string Glyph, Windows.UI.Color Color, string[] Ext)[] DriveKinds =
@@ -31,7 +32,6 @@ public sealed partial class MainWindow
 
     private Grid? _driveHeader;
     private Grid? _driveRows;
-    private TextBlock? _driveTitle;
     private readonly List<ToggleButton> _driveFilters = new();
     private string? _driveKind;
     private int _driveSort; // the column sorted by: 0 name, 1 date, 2 size, 3 sharing
@@ -39,6 +39,20 @@ public sealed partial class MainWindow
     private int _driveSelected = -1;
     private List<DriveItem> _driveItems = new();
     private string _drivePlace = "File";
+    /// <summary>The folder shown under File, from the account's top (no leading or trailing /).</summary>
+    private string _drivePath = "";
+    private BreadcrumbBar? _driveCrumbs;
+    private TextBlock? _driveSubtitle;
+    private ProgressBar? _driveSpaceBar;
+    private TextBlock? _driveSpaceText;
+    private ComboBox? _driveAccountBox;
+    private Button? _driveCreate;
+    private Button? _driveEmpty;
+    private Button? _driveFourth;
+    private ListView? _drivePlaces;
+    private bool _driveLoading;
+    /// <summary>Set while a shared folder is opened under File, so picking File keeps its path.</summary>
+    private bool _driveKeepPath;
 
     private FrameworkElement BuildDrive()
     {
@@ -49,7 +63,7 @@ public sealed partial class MainWindow
         var main = DriveMain();
         Grid.SetColumn(main, 1);
         root.Children.Add(main);
-        LoadDrive();
+        _ = DriveStart();
         return root;
     }
 
@@ -61,8 +75,22 @@ public sealed partial class MainWindow
         side.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         side.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var places = new ListView { SelectionMode = ListViewSelectionMode.Single };
-        foreach (var (glyph, label) in new[] { ("", "File"), ("", "Condivisi"), ("", "Cestino") })
+        // The account shown, when there are more than one.
+        _driveAccountBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch, Margin = new Thickness(12, 0, 12, 8), Visibility = Visibility.Collapsed, PlaceholderText = "Account" };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_driveAccountBox, "Account Nextcloud");
+        _driveAccountBox.SelectionChanged += async (_, _) =>
+        {
+            if (_driveAccountBox.SelectedItem is ComboBoxItem { Tag: string id } && id != _driveAccount)
+            {
+                _driveAccount = id;
+                _drivePath = "";
+                await LoadDrive(_drivePlace);
+            }
+        };
+        var top = new StackPanel();
+        top.Children.Add(_driveAccountBox);
+        var places = _drivePlaces = new ListView { SelectionMode = ListViewSelectionMode.Single };
+        foreach (var (glyph, label) in new[] { ("\uE8B7", "File"), ("\uE72D", "Condivisi"), ("\uE74D", "Cestino") })
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Padding = new Thickness(0, 6, 0, 6) };
             row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
@@ -70,23 +98,36 @@ public sealed partial class MainWindow
             places.Items.Add(new ListViewItem { Content = row, Tag = label });
         }
         places.SelectedIndex = 0;
-        places.SelectionChanged += (_, _) =>
+        places.SelectionChanged += async (_, _) =>
         {
-            if (places.SelectedItem is ListViewItem { Tag: string place } && _driveTitle is not null)
+            if (places.SelectedItem is ListViewItem { Tag: string place })
             {
-                _driveTitle.Text = place;
-                LoadDrive(place);
+                if (place == "File" && !_driveKeepPath) { _drivePath = ""; }
+                _driveKeepPath = false;
+                await LoadDrive(place);
             }
         };
-        side.Children.Add(places);
+        top.Children.Add(places);
+        side.Children.Add(top);
 
-        var space = new StackPanel { Spacing = 8, Padding = new Thickness(12, 16, 12, 4) };
+        // "Aggiungi account" just above the space left.
+        var bottom = new StackPanel { Spacing = 8, Padding = new Thickness(12, 12, 12, 4) };
+        var add = new Button { HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0), Padding = new Thickness(0, 6, 0, 6) };
+        var addFace = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        addFace.Children.Add(new FontIcon { Glyph = "\uE710", FontSize = 16 });
+        addFace.Children.Add(new TextBlock { Text = "Aggiungi account", VerticalAlignment = VerticalAlignment.Center });
+        add.Content = addFace;
+        add.Click += async (_, _) => await AddNextcloud();
+        bottom.Children.Add(add);
+        var space = new StackPanel { Spacing = 8, Padding = new Thickness(0, 8, 0, 0) };
         space.Children.Add(new TextBlock { Text = "Spazio", Style = TextStyle("BodyStrongTextBlockStyle") });
-        space.Children.Add(new ProgressBar { Value = 34, Maximum = 100, Foreground = new SolidColorBrush(DriveViolet) });
-        space.Children.Add(new TextBlock { Text = "34 GB usati di 100 GB", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.75 });
-        var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = Res("DividerStrokeColorDefaultBrush"), Child = space };
-        Grid.SetRow(line, 2);
-        side.Children.Add(line);
+        _driveSpaceBar = new ProgressBar { Value = 0, Maximum = 100, Foreground = new SolidColorBrush(DriveViolet) };
+        space.Children.Add(_driveSpaceBar);
+        _driveSpaceText = new TextBlock { Text = "", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.75, TextWrapping = TextWrapping.Wrap };
+        space.Children.Add(_driveSpaceText);
+        bottom.Children.Add(new Border { BorderThickness = new Thickness(0, 1, 0, 0), BorderBrush = Res("DividerStrokeColorDefaultBrush"), Child = space });
+        Grid.SetRow(bottom, 2);
+        side.Children.Add(bottom);
         return side;
     }
 
@@ -103,9 +144,18 @@ public sealed partial class MainWindow
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var titles = new StackPanel { Spacing = 2 };
-        _driveTitle = new TextBlock { Text = "File", Style = TextStyle("TitleTextBlockStyle") };
-        titles.Children.Add(_driveTitle);
-        titles.Children.Add(new TextBlock { Text = "File di esempio: il collegamento a Nextcloud arriva nella prossima tappa", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.7 });
+        // Where the list is: File › Foto › Viaggi, each part going back to it.
+        _driveCrumbs = new BreadcrumbBar { FontSize = 28 };
+        _driveCrumbs.ItemClicked += async (_, e) =>
+        {
+            if (_drivePlace != "File") { return; }
+            var parts = _drivePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            _drivePath = string.Join('/', parts.Take(e.Index));
+            await LoadDrive("File");
+        };
+        titles.Children.Add(_driveCrumbs);
+        _driveSubtitle = new TextBlock { Text = "", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.7 };
+        titles.Children.Add(_driveSubtitle);
         top.Children.Add(titles);
         var create = DrivePill("", "Crea o carica");
         create.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
@@ -117,9 +167,24 @@ public sealed partial class MainWindow
         };
         create.BorderThickness = new Thickness(0);
         create.VerticalAlignment = VerticalAlignment.Center;
-        create.Click += (_, _) => Say("Creare e caricare file arriverà con il collegamento a Nextcloud.", false);
-        Grid.SetColumn(create, 1);
-        top.Children.Add(create);
+        var createMenu = new MenuFlyout();
+        var newFolder = new MenuFlyoutItem { Text = "Nuova cartella", Icon = new FontIcon { Glyph = "\uE8F4" } };
+        newFolder.Click += async (_, _) => await DriveNewFolder();
+        var upload = new MenuFlyoutItem { Text = "Carica file", Icon = new FontIcon { Glyph = "\uE898" } };
+        upload.Click += async (_, _) => await DriveUploadPicked();
+        createMenu.Items.Add(newFolder);
+        createMenu.Items.Add(upload);
+        create.Flyout = createMenu;
+        _driveCreate = create;
+        _driveEmpty = DrivePill("\uE74D", "Svuota cestino");
+        _driveEmpty.VerticalAlignment = VerticalAlignment.Center;
+        _driveEmpty.Visibility = Visibility.Collapsed;
+        _driveEmpty.Click += async (_, _) => await DriveEmptyTrash();
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        actions.Children.Add(_driveEmpty);
+        actions.Children.Add(create);
+        Grid.SetColumn(actions, 1);
+        top.Children.Add(actions);
         main.Children.Add(top);
 
         // The filters by kind, as pills; "Dettagli" on the right.
@@ -155,7 +220,7 @@ public sealed partial class MainWindow
         _driveHeader = new Grid { Height = 44, Padding = new Thickness(8, 0, 8, 0), BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 0, 0, 1) };
         _driveRows = new Grid { Padding = new Thickness(8, 0, 8, 8) };
         var widths = new[] { (480.0, 160.0), (200.0, 110.0), (150.0, 90.0), (-1.0, 110.0) };
-        var names = new[] { "Nome", "Data modifica", "Dimensione", "Condivisione" };
+        var names = new[] { "Nome", "Data modifica", "Dimensione", "Tipo" };
         for (var i = 0; i < names.Length; i++)
         {
             var (w, min) = widths[i];
@@ -186,6 +251,7 @@ public sealed partial class MainWindow
             };
             Grid.SetColumn(head, i);
             _driveHeader.Children.Add(head);
+            if (i == names.Length - 1) { _driveFourth = head; }
             if (i < names.Length - 1)
             {
                 // The edge between two columns: dragged, it widens the one on its left.
@@ -199,6 +265,23 @@ public sealed partial class MainWindow
         _driveHeader.LayoutUpdated += (_, _) => FollowDriveColumns();
         card.Children.Add(_driveHeader);
         var scroll = new ScrollViewer { Content = _driveRows };
+        // Files dragged in from Explorer: uploaded to the folder shown.
+        card.AllowDrop = true;
+        card.DragOver += (_, e) =>
+        {
+            if (_drivePlace == "File" && _driveDragged is null && e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
+            {
+                e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
+                e.DragUIOverride.Caption = "Carica qui";
+            }
+        };
+        card.Drop += async (_, e) =>
+        {
+            if (_drivePlace == "File" && _driveDragged is null && e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
+            {
+                await DriveUploadDropped(e.DataView, _drivePath);
+            }
+        };
         Grid.SetRow(scroll, 1);
         card.Children.Add(scroll);
         Grid.SetRow(card, 2);
@@ -238,39 +321,6 @@ public sealed partial class MainWindow
         return face;
     }
 
-    /// <summary>The sample files of a place: what the list will show once the engine reads a server.</summary>
-    private void LoadDrive(string place = "File")
-    {
-        _drivePlace = place;
-        var now = DateTime.Now;
-        _driveItems = place switch
-        {
-            "Condivisi" =>
-            [
-                new("Progetti", true, now.AddDays(-99), 0, 3, true),
-                new("Preventivo.docx", false, now.AddDays(-1), 48_000, 0, true),
-            ],
-            "Cestino" =>
-            [
-                new("Vecchia bozza.docx", false, now.AddDays(-12), 22_000, 0, false),
-            ],
-            _ =>
-            [
-                new("Allegati", true, now.AddDays(-62), 0, 0, false),
-                new("Desktop", true, now.AddDays(-354), 0, 6, false),
-                new("Documenti", true, now.AddDays(-1467), 0, 6, false),
-                new("Immagini", true, now.AddDays(-183), 0, 3, false),
-                new("Progetti", true, now.AddDays(-99), 0, 3, true),
-                new("Scansioni", true, now.AddDays(-64), 0, 0, false),
-                new("Preventivo.docx", false, now.AddDays(-1), 48_000, 0, true),
-                new("Ricevuta.pdf", false, now.AddDays(-8), 310_000, 0, false),
-                new("Vacanze.jpg", false, now.AddDays(-30), 2_400_000, 0, false),
-            ],
-        };
-        _driveSelected = -1;
-        ShowDrive();
-    }
-
     private void ShowDrive()
     {
         if (_driveRows is null) { return; }
@@ -283,8 +333,8 @@ public sealed partial class MainWindow
         Func<DriveItem, IComparable> key = _driveSort switch
         {
             1 => i => i.Modified,
-            2 => i => i.Folder ? i.Items : i.Size,
-            3 => i => i.Shared,
+            2 => i => i.Size,
+            3 => i => DriveFourth(i),
             _ => i => i.Name.ToLower(It),
         };
         var folders = items.OrderBy(i => i.Folder ? 0 : 1);
@@ -309,6 +359,8 @@ public sealed partial class MainWindow
             ground.PointerEntered += (_, _) => { if (index != _driveSelected) { ground.Background = Res("SubtleFillColorSecondaryBrush"); } };
             ground.PointerExited += (_, _) => { if (index != _driveSelected) { ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent); } };
             ground.Tapped += (_, _) => { _driveSelected = index; ShowDrive(); };
+            ground.IsDoubleTapEnabled = true;
+            ground.DoubleTapped += async (_, _) => await DriveOpen(item);
             // What can be done with it, where the pointer is: right-click (RightTapped, raised on any element
             // with a ground), and Shift+F10 or the menu key (ContextRequested). Shown by hand, once.
             void OpenMenu(Windows.Foundation.Point? at)
@@ -363,13 +415,19 @@ public sealed partial class MainWindow
             DriveCell(name, r, 0);
             _driveRows.Children.Add(more);
             DriveCell(DriveText(DriveWhen(item.Modified)), r, 1);
-            DriveCell(DriveText(item.Folder ? (item.Items == 1 ? "1 elemento" : $"{item.Items} elementi") : DriveSize(item.Size)), r, 2);
-            DriveCell(DriveText(item.Shared ? "Condivisa" : "Privata"), r, 3);
+            DriveCell(DriveText(item.Folder && item.Size == 0 ? "" : DriveSize(item.Size)), r, 2);
+            DriveCell(DriveText(DriveFourth(item)), r, 3);
         }
         if (sorted.Count == 0)
         {
             _driveRows.RowDefinitions.Add(new RowDefinition { Height = new GridLength(80) });
-            var none = new TextBlock { Text = "Nessun file qui.", Opacity = 0.7, Margin = new Thickness(8, 24, 8, 0) };
+            var none = new TextBlock
+            {
+                Text = _driveLoading ? "Caricamento…" : _driveAccount is null ? "Nessun account Nextcloud: premi «Aggiungi account» qui a sinistra per vedere i tuoi file." : _drivePlace == "Cestino" ? "Il cestino è vuoto." : "Nessun file qui.",
+                Opacity = 0.7,
+                Margin = new Thickness(8, 24, 8, 0),
+                TextWrapping = TextWrapping.Wrap,
+            };
             Grid.SetColumnSpan(none, 4);
             _driveRows.Children.Add(none);
         }
@@ -380,119 +438,6 @@ public sealed partial class MainWindow
 
     /// <summary>The menu last opened on a row, so one gesture opens it once.</summary>
     private MenuFlyout? _driveMenu;
-
-    /// <summary>A row is dragged onto a folder to move it there; a folder takes what is dropped on it,
-    /// and files dropped from Explorer are said to come with the connection.</summary>
-    private void DriveDragAndDrop(Border ground, DriveItem item)
-    {
-        ground.CanDrag = true;
-        ground.DragStarting += (_, e) =>
-        {
-            _driveDragged = item;
-            e.Data.SetText(item.Name);
-            e.Data.RequestedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
-        };
-        ground.DropCompleted += (_, _) => _driveDragged = null;
-        if (!item.Folder) { return; }
-        ground.AllowDrop = true;
-        ground.DragOver += (_, e) =>
-        {
-            if (_driveDragged is { } dragged && !ReferenceEquals(dragged, item))
-            {
-                e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
-                e.DragUIOverride.Caption = "Sposta in " + item.Name;
-            }
-            else if (_driveDragged is null && e.DataView.Contains(Windows.ApplicationModel.DataTransfer.StandardDataFormats.StorageItems))
-            {
-                e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Copy;
-                e.DragUIOverride.Caption = "Carica in " + item.Name;
-            }
-            else { return; }
-            ground.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x40, DriveViolet.R, DriveViolet.G, DriveViolet.B));
-        };
-        ground.DragLeave += (_, _) => ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        ground.Drop += (_, e) =>
-        {
-            ground.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-            if (_driveDragged is { } dragged && !ReferenceEquals(dragged, item))
-            {
-                // The sample list: the file leaves this folder and the folder counts one more.
-                _driveItems.Remove(dragged);
-                var at = _driveItems.IndexOf(item);
-                if (at >= 0) { _driveItems[at] = item with { Items = item.Items + 1, Modified = DateTime.Now }; }
-                _driveDragged = null;
-                _driveSelected = -1;
-                ShowDrive();
-                Say($"\"{dragged.Name}\" spostato in {item.Name} (file di esempio).", false);
-            }
-            else if (_driveDragged is null)
-            {
-                Say("Caricare file dal computer arriverà con il collegamento a Nextcloud.", false);
-            }
-        };
-    }
-
-    /// <summary>What can be done with a file or folder. Until the engine reaches a server, deleting and
-    /// renaming change the sample list only, and the rest says it is coming.</summary>
-    private MenuFlyout DriveMenu(DriveItem item)
-    {
-        var menu = new MenuFlyout();
-        void Add(string text, string glyph, Action act)
-        {
-            var i = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
-            i.Click += (_, _) => act();
-            menu.Items.Add(i);
-        }
-        void Later(string what) => Say(what + " arriverà con il collegamento a Nextcloud.", false);
-        if (_drivePlace == "Cestino")
-        {
-            Add("Ripristina", "\uE777", () => { _driveItems.Remove(item); ShowDrive(); Say($"\"{item.Name}\" ripristinato (file di esempio).", false); });
-            menu.Items.Add(new MenuFlyoutSeparator());
-            Add("Elimina definitivamente", "\uE74D", () => { _driveItems.Remove(item); ShowDrive(); });
-            return menu;
-        }
-        Add("Apri", item.Folder ? "\uE838" : "\uE8E5", () => Later("Aprire i file e le cartelle"));
-        if (!item.Folder) { Add("Scarica", "\uE896", () => Later("Scaricare i file")); }
-        Add("Condividi", "\uE72D", () => Later("Condividere"));
-        Add("Copia link", "\uE71B", () => Later("Copiare il link"));
-        menu.Items.Add(new MenuFlyoutSeparator());
-        Add("Rinomina", "\uE8AC", async () => await RenameDriveItem(item));
-        Add("Sposta in…", "\uE8DE", () => Later("Spostare"));
-        Add("Copia in…", "\uE8C8", () => Later("Copiare"));
-        Add("Elimina", "\uE74D", () => { _driveItems.Remove(item); _driveSelected = -1; ShowDrive(); Say($"\"{item.Name}\" spostato nel Cestino (file di esempio).", false); });
-        menu.Items.Add(new MenuFlyoutSeparator());
-        Add("Dettagli", "\uE946", () => Later("Il pannello Dettagli"));
-        return menu;
-    }
-
-    private async Task RenameDriveItem(DriveItem item)
-    {
-        var box = new TextBox { Header = "Nuovo nome", Text = item.Name };
-        box.Loaded += (_, _) =>
-        {
-            // The name picked without its extension, as Explorer does.
-            var dot = item.Folder ? -1 : item.Name.LastIndexOf('.');
-            box.Focus(FocusState.Programmatic);
-            box.Select(0, dot > 0 ? dot : item.Name.Length);
-        };
-        var dialog = new ContentDialog
-        {
-            Title = "Rinomina",
-            Content = box,
-            PrimaryButtonText = "Rinomina",
-            CloseButtonText = "Annulla",
-            DefaultButton = ContentDialogButton.Primary,
-            XamlRoot = DialogRoot,
-            RequestedTheme = DialogTheme,
-        };
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) { return; }
-        var name = box.Text.Trim();
-        if (name.Length == 0 || name == item.Name) { return; }
-        var at = _driveItems.IndexOf(item);
-        if (at < 0) { return; }
-        _driveItems[at] = item with { Name = name, Modified = DateTime.Now };
-        ShowDrive();
-    }
 
     private void DriveCell(FrameworkElement e, int row, int column)
     {
@@ -529,6 +474,7 @@ public sealed partial class MainWindow
     /// <summary>When a file was changed, as the list says it: "ieri alle 18:20", "11 ottobre", "6 dic 2022".</summary>
     private static string DriveWhen(DateTime t)
     {
+        if (t == DateTime.MinValue) { return ""; }
         var today = DateTime.Today;
         if (t.Date == today) { return "oggi alle " + t.ToString("HH:mm", It); }
         if (t.Date == today.AddDays(-1)) { return "ieri alle " + t.ToString("HH:mm", It); }

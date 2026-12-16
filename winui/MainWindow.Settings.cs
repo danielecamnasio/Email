@@ -46,6 +46,7 @@ public sealed partial class MainWindow
         ("mail", "\uE715", "Email", [("list", "Elenco dei messaggi"), ("writing", "Scrittura"), ("favorites", "Preferiti e posta unificata"), ("junk", "Posta indesiderata"), ("categories", "Categorie"), ("rules", "Regole"), ("vacation", "Risposte automatiche")]),
         ("calendar", "\uE787", "Calendario", [("calendarsList", "I miei calendari"), ("calendarOptions", "Opzioni"), ("calendars", "Altri calendari")]),
         ("people", "\uE716", "Persone", [("contacts", "Contatti degli account")]),
+        ("drive", "\uE753", "Drive", [("nextcloud", "Account Nextcloud")]),
     ];
 
     private async Task<FrameworkElement> SettingsPage(string id) => id switch
@@ -71,6 +72,7 @@ public sealed partial class MainWindow
         "tray" => TrayPage(),
         "calendars" => CalendarsPage(),
         "contacts" => ContactsPage(),
+        "nextcloud" => await NextcloudPage(),
         _ => LookPage(),
     };
 
