@@ -4,8 +4,10 @@ using Microsoft.Windows.AppLifecycle;
 
 namespace Email;
 
-/// <summary>How Email is started: with a module to open (<c>--calendario</c>, <c>--persone</c>,
-/// <c>--attivita</c>, <c>--note</c>) or a new message (<c>--nuovo</c>); always in one window (a second start
+/// <summary>How Email is started: with a module to open (<c>--posta</c>, <c>--calendario</c>,
+/// <c>--persone</c>, <c>--attivita</c>, <c>--note</c>, <c>--drive</c>, <c>--documenti</c>,
+/// <c>--tabelle</c>, <c>--presentazioni</c>: the Start menu's links to each app) or a new
+/// message (<c>--nuovo</c>); always in one window (a second start
 /// hands its request to the window already open); and the jump list of its taskbar button.</summary>
 public static class Launch
 {
@@ -20,6 +22,10 @@ public static class Launch
         if (args.Contains("--persone")) { return "people"; }
         if (args.Contains("--attivita")) { return "tasks"; }
         if (args.Contains("--note")) { return "notes"; }
+        if (args.Contains("--drive")) { return "drive"; }
+        if (args.Contains("--documenti")) { return "documents"; }
+        if (args.Contains("--tabelle")) { return "sheets"; }
+        if (args.Contains("--presentazioni")) { return "slides"; }
         if (args.Contains("--nuovo")) { return "new"; }
         if (args.Contains("--posta")) { return "mail"; }
         return null;

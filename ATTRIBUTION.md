@@ -76,6 +76,10 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/TasksRail.svg` | Daniele Camnasio | Drawn for Email: the green note with the tick, Attività in the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/TasksRail.png` | Daniele Camnasio | Rendered from `winui/Assets/TasksRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/TasksRail.ico` | Daniele Camnasio | Rendered from `winui/Assets/TasksRail.svg` by `winui/Assets/icone.py`, for the jump list | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsRail.ico` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsRail.svg` by `winui/Assets/icone.py`, for the Start menu's link to the app | MIT OR Apache-2.0 |
+| `winui/Assets/DriveRail.ico` | Daniele Camnasio | Rendered from `winui/Assets/DriveRail.svg` by `winui/Assets/icone.py`, for the Start menu's link to the app | MIT OR Apache-2.0 |
+| `winui/Assets/SheetsRail.ico` | Daniele Camnasio | Rendered from `winui/Assets/SheetsRail.svg` by `winui/Assets/icone.py`, for the Start menu's link to the app | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesRail.ico` | Daniele Camnasio | Rendered from `winui/Assets/SlidesRail.svg` by `winui/Assets/icone.py`, for the Start menu's link to the app | MIT OR Apache-2.0 |
 | `winui/Assets/DocumentsRail.svg` | Daniele Camnasio | Drawn for Email: Documenti (the orange sheet and pen), for the modules rail | MIT OR Apache-2.0 |
 | `winui/Assets/DocumentsRail.png` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsRail.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/DocumentsIcon.svg` | Daniele Camnasio | Drawn for Email: Documenti's icon with the D | MIT OR Apache-2.0 |

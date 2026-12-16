@@ -59,6 +59,15 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 
 [Icons]
 Name: "{autoprograms}\Deskloft"; Filename: "{app}\Email.exe"
+; Each app of the suite in Start with its own icon, opening on it (Launch.cs reads the switch).
+Name: "{autoprograms}\Deskloft\Email"; Filename: "{app}\Email.exe"; Parameters: "--posta"; IconFilename: "{app}\Assets\MailRail.ico"
+Name: "{autoprograms}\Deskloft\Calendario"; Filename: "{app}\Email.exe"; Parameters: "--calendario"; IconFilename: "{app}\Assets\CalendarRail.ico"
+Name: "{autoprograms}\Deskloft\Persone"; Filename: "{app}\Email.exe"; Parameters: "--persone"; IconFilename: "{app}\Assets\PeopleRail.ico"
+Name: "{autoprograms}\Deskloft\Note"; Filename: "{app}\Email.exe"; Parameters: "--attivita"; IconFilename: "{app}\Assets\TasksRail.ico"
+Name: "{autoprograms}\Deskloft\Drive"; Filename: "{app}\Email.exe"; Parameters: "--drive"; IconFilename: "{app}\Assets\DriveRail.ico"
+Name: "{autoprograms}\Deskloft\Documenti"; Filename: "{app}\Email.exe"; Parameters: "--documenti"; IconFilename: "{app}\Assets\DocumentsRail.ico"
+Name: "{autoprograms}\Deskloft\Tabelle"; Filename: "{app}\Email.exe"; Parameters: "--tabelle"; IconFilename: "{app}\Assets\SheetsRail.ico"
+Name: "{autoprograms}\Deskloft\Presentazioni"; Filename: "{app}\Email.exe"; Parameters: "--presentazioni"; IconFilename: "{app}\Assets\SlidesRail.ico"
 Name: "{autodesktop}\Deskloft"; Filename: "{app}\Email.exe"; Tasks: desktopicon
 
 [Run]
