@@ -558,6 +558,7 @@ public sealed partial class MainWindow
                 case VirtualKey.V: e.Handled = true; await DocPaste(); return;
                 case VirtualKey.P: e.Handled = true; await DocPrint(); return;
                 case VirtualKey.F: e.Handled = true; await DocShowFind(false); return;
+                case VirtualKey.K: e.Handled = true; await DocLink(); return;
                 case VirtualKey.H: e.Handled = true; await DocShowFind(true); return;
                 case VirtualKey.E when shift: e.Handled = true; await DocRun("review.trackChanges"); return;
             }

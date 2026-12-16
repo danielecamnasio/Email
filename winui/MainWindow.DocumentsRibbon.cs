@@ -73,7 +73,29 @@ public sealed partial class MainWindow
             ("Inserisci", new[]
             {
                 ("Pagine", new[] { BigMenu("Pagine", "\uE7C3", DocMenu(new[] { ("Interruzione di pagina (Ctrl+Invio)", "text.pageBreak", (JsonObject?)null), ("Pagina vuota", "insert.blankPage", null) })) }),
-                ("Tabelle", new[] { BigMenu("Tabella", "\uF0E2", DocTableMenu(), "Inserisci una tabella") }),
+                ("Tabelle", new[]
+                {
+                    BigMenu("Tabella", "\uF0E2", DocTableMenu(), "Inserisci una tabella"),
+                    Menu("Righe e colonne", "\uE8A9", DocMenu(new[]
+                    {
+                        ("Inserisci riga sopra", "table.insertRowAbove", (JsonObject?)null),
+                        ("Inserisci riga sotto", "table.insertRowBelow", null),
+                        ("Inserisci colonna a sinistra", "table.insertColumnLeft", null),
+                        ("Inserisci colonna a destra", "table.insertColumnRight", null),
+                        ("Elimina riga", "table.deleteRow", null),
+                        ("Elimina colonna", "table.deleteColumn", null),
+                        ("Elimina tabella", "table.deleteTable", null),
+                    }), "Nella tabella dove c'è il cursore"),
+                    Menu("Celle", "\uE8A9", DocMenu(new[]
+                    {
+                        ("Unisci celle", "table.merge", (JsonObject?)null),
+                        ("Distribuisci colonne", "table.distributeColumns", null),
+                        ("Distribuisci righe", "table.distributeRows", null),
+                        ("Adatta al contenuto", "table.autofit", (JsonObject?)new JsonObject { ["mode"] = "contents" }),
+                        ("Ripeti la prima riga su ogni pagina", "table.repeatHeader", null),
+                    })),
+                }),
+                ("Collegamenti", new[] { new RibbonItem("Collegamento", "\uE71B", DocLink, Small: true, Tip: "Collegamento a una pagina web (Ctrl+K)") }),
                 ("Illustrazioni", new[] { new RibbonItem("Immagine", "\uEB9F", DocPicture, Tip: "Inserisci un'immagine da un file") }),
                 ("Intestazione e piè di pagina", new[]
                 {
@@ -160,6 +182,21 @@ public sealed partial class MainWindow
                 }),
             }),
         }, iconsWhenCompact: true);
+    }
+
+    private async Task DocLink()
+    {
+        var url = new TextBox { Header = "Indirizzo", PlaceholderText = "https://", Width = 440 };
+        var text = new TextBox { Header = "Testo da mostrare (facoltativo)", Width = 440 };
+        var panel = new StackPanel { Spacing = 12 };
+        panel.Children.Add(url);
+        panel.Children.Add(text);
+        if (await new FormPopup(this) { Title = "Inserisci collegamento", Content = panel, PrimaryButtonText = "Inserisci" }.ShowAsync() != ContentDialogResult.Primary) { return; }
+        var address = url.Text.Trim();
+        if (address.Length == 0) { return; }
+        var args = new JsonObject { ["url"] = address };
+        if (text.Text.Trim().Length > 0) { args["text"] = text.Text.Trim(); }
+        await DocRun("insert.link", args);
     }
 
     private MenuFlyout DocFileMenu()
