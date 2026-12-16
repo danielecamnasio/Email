@@ -188,6 +188,9 @@ msbuild winui\Email.WinUI.csproj /restore /t:Publish /p:Configuration=Release /p
 
 # 3. Avvio
 winui\out\Email\Email.exe --sample
+
+# 4. Facoltativo: il programma di installazione, con Inno Setup 6
+iscc /DSourceDir=..\..\winui\out\Email winui\installer\Deskloft.iss
 ```
 
 Lo stesso processo gira in automatico su GitHub Actions a ogni modifica

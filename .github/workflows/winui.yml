@@ -1,7 +1,8 @@
 # The WinUI 3 app (winui/): the Rust engine (mailcraft-host, built as deskloft-host.exe), the
 # presentations engine (slides-host), the spreadsheet engine (sheets-host), the word processor
 # (docs-host) and the window, built on Windows
-# and handed out as a zip that runs from its folder (Email.exe), for x64.
+# and handed out as a zip that runs from its folder (Email.exe) and as an installer
+# (Deskloft-Setup-…-x64.exe), for x64.
 name: WinUI app
 
 on:
@@ -124,5 +125,26 @@ jobs:
         with:
           name: Email-win-x64
           path: out/Email
+          if-no-files-found: error
+          retention-days: 30
+
+      # The installer (winui/installer/Deskloft.iss), at the app's version from the project.
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          $version = ([xml](Get-Content winui/Email.WinUI.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DAppVersion=$version" "/DSourceDir=${{ github.workspace }}\out\Email" "/DOutputDir=${{ github.workspace }}\out\setup" winui\installer\Deskloft.iss
+          if ($LASTEXITCODE -ne 0) { throw "the installer wasn't made" }
+          Get-ChildItem out/setup
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Deskloft-Setup-win-x64
+          path: out/setup/*.exe
           if-no-files-found: error
           retention-days: 30
