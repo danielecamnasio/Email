@@ -417,6 +417,16 @@ public sealed partial class MainWindow : Window
             return;
         }
         var selected = MessageList.SelectedItems.OfType<MessageRow>().ToList();
+        // Every message picked (Ctrl+A, Seleziona tutto): the engine told at once, not one by one.
+        var all = Messages.Count(m => !m.IsHeading);
+        if (selected.Count > 1 && selected.Count == all)
+        {
+            if (_host is null) { return; }
+            try { await _host.Run("list.selectAll"); }
+            catch (EngineException ex) { Say(ex.Message, true); }
+            await Refresh();
+            return;
+        }
         if (selected.Count == 1)
         {
             await Run("list.open", new JsonObject { ["key"] = selected[0].Key });
@@ -441,6 +451,29 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    /// <summary>The boxes to tick several messages, or back to picking one with a click.</summary>
+    private void SelectMode_Click(object sender, RoutedEventArgs e)
+    {
+        var on = SelectModeButton.IsChecked == true;
+        MessageList.SelectionMode = on ? ListViewSelectionMode.Multiple : ListViewSelectionMode.Extended;
+        MessageList.IsMultiSelectCheckBoxEnabled = on;
+    }
+
+    /// <summary>Every message of the list picked (Ctrl+A in the list too).</summary>
+    private void SelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (!SelectModeButton.IsChecked.GetValueOrDefault() && Messages.Count(m => !m.IsHeading) > 1)
+        {
+            SelectModeButton.IsChecked = true;
+            SelectMode_Click(sender, e);
+        }
+        // All of them, or none when all are already picked (the button undoes itself).
+        var rows = Messages.Where(m => !m.IsHeading).ToList();
+        if (rows.Count > 0 && MessageList.SelectedItems.Count >= rows.Count) { MessageList.SelectedItems.Clear(); return; }
+        MessageList.SelectAll();
+        foreach (var h in Messages.Where(m => m.IsHeading)) { MessageList.SelectedItems.Remove(h); }
+    }
+
     private async void MessageList_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         var ctrl = Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control)
@@ -455,6 +488,13 @@ public sealed partial class MainWindow : Window
             (VirtualKey.Z, true) => "edit.undo",
             _ => null,
         };
+        if (e.Key == VirtualKey.A && ctrl)
+        {
+            e.Handled = true;
+            MessageList.SelectAll();
+            foreach (var h in Messages.Where(m => m.IsHeading)) { MessageList.SelectedItems.Remove(h); }
+            return;
+        }
         if (command is not null)
         {
             e.Handled = true;

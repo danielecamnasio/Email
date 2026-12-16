@@ -471,7 +471,19 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <StackPanel Margin="16,12,16,8" Spacing="4">
-                    <TextBlock x:Name="ListTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" />
+                    <Grid ColumnSpacing="4">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ListTitle" Style="{StaticResource SubtitleTextBlockStyle}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        <!-- Several messages at once: the boxes to tick, and every message of the list. -->
+                        <ToggleButton x:Name="SelectModeButton" Grid.Column="1" Click="SelectMode_Click" Padding="8,4,8,4" CornerRadius="16"
+                                      ToolTipService.ToolTip="Seleziona più messaggi" AutomationProperties.Name="Seleziona più messaggi">
+                            <FontIcon Glyph="&#xE762;" FontSize="16" />
+                        </ToggleButton>
+                        <Button x:Name="SelectAllButton" Grid.Column="2" Click="SelectAll_Click" Padding="8,4,8,4" CornerRadius="16"
+                                ToolTipService.ToolTip="Seleziona tutto (Ctrl+A)" AutomationProperties.Name="Seleziona tutto">
+                            <FontIcon Glyph="&#xE8B3;" FontSize="16" />
+                        </Button>
+                    </Grid>
                     <SelectorBar x:Name="FocusTabs" Visibility="Collapsed" SelectionChanged="FocusTabs_SelectionChanged">
                         <SelectorBarItem Text="Evidenziata" Tag="focused" />
                         <SelectorBarItem Text="Altra" Tag="other" />
