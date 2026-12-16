@@ -26,9 +26,9 @@ public sealed partial class MainWindow
         var root = new Grid { RowSpacing = 8 };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        _taskSearch = new TextBox { PlaceholderText = "Cerca tra le attività", Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+        _taskSearch = new TextBox { PlaceholderText = "Cerca tra le attività", CornerRadius = new CornerRadius(16), Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         _taskSearch.TextChanged += async (_, _) => await LoadTasks();
-        _noteSearch = new TextBox { PlaceholderText = "Cerca tra i memo", Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+        _noteSearch = new TextBox { PlaceholderText = "Cerca tra i memo", CornerRadius = new CornerRadius(16), Width = 240, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         _noteSearch.TextChanged += async (_, _) => await LoadNotes();
         Func<Task> View(string code) => async () =>
         {

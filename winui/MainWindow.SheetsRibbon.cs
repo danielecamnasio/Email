@@ -232,7 +232,7 @@ public sealed partial class MainWindow
     private FrameworkElement ShFind()
     {
         var box = new TextBox { PlaceholderText = "Cosa cerchi", Width = 220 };
-        var next = new Button { Content = "Trova successivo", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var next = new Button { Content = "Trova successivo", Style = (Style)Application.Current.Resources["PillAccentButtonStyle"] };
         async Task Find()
         {
             if (box.Text.Length == 0) { return; }

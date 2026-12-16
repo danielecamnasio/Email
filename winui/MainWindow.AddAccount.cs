@@ -122,7 +122,7 @@ public sealed partial class MainWindow
     private static Button PageButton(string text, Func<Task> act, bool accent = false)
     {
         var b = new Button { Content = text, MinWidth = 112, Height = 36, Padding = new Thickness(24, 0, 24, 0) };
-        if (accent) { b.Style = (Style)Application.Current.Resources["AccentButtonStyle"]; }
+        if (accent) { b.Style = (Style)Application.Current.Resources["PillAccentButtonStyle"]; }
         b.Click += async (_, _) => await act();
         return b;
     }
@@ -307,7 +307,7 @@ public sealed partial class MainWindow
             var go = new Button
             {
                 Content = oauth == "google" ? "Accedi con Google" : "Accedi con Microsoft",
-                Style = (Style)Application.Current.Resources["AccentButtonStyle"],
+                Style = (Style)Application.Current.Resources["PillAccentButtonStyle"],
                 Padding = new Thickness(20, 8, 20, 8),
             };
             go.Click += async (_, _) =>

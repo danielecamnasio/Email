@@ -112,7 +112,7 @@ public sealed partial class MainWindow
 
         // Left: the search and the sections.
         var left = new StackPanel { Spacing = 4, Padding = new Thickness(20, 20, 20, 20) };
-        var search = new AutoSuggestBox { PlaceholderText = "Cerca impostazioni", QueryIcon = new SymbolIcon(Symbol.Find), Margin = new Thickness(0, 0, 0, 16) };
+        var search = new AutoSuggestBox { PlaceholderText = "Cerca impostazioni", CornerRadius = new CornerRadius(16), QueryIcon = new SymbolIcon(Symbol.Find), Margin = new Thickness(0, 0, 0, 16) };
         left.Children.Add(search);
         var sections = new StackPanel { Spacing = 2 };
         left.Children.Add(sections);
@@ -444,7 +444,7 @@ public sealed partial class MainWindow
         var text = new TextBox { Header = "Testo", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 120, MaxHeight = 220 };
         var forNew = new ComboBox { Header = "Per i messaggi nuovi", MinWidth = 200 };
         var forReply = new ComboBox { Header = "Per risposte e inoltri", MinWidth = 200 };
-        var save = new Button { Content = "Salva firma", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var save = new Button { Content = "Salva firma", Style = (Style)Application.Current.Resources["PillAccentButtonStyle"] };
         var delete = new Button { Content = "Elimina firma" };
         var signatures = new JsonArray();
         var filling = false;

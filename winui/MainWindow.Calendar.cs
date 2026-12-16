@@ -606,7 +606,7 @@ public sealed partial class MainWindow
 
     private AutoSuggestBox CalendarSearchBox()
     {
-        var box = new AutoSuggestBox { PlaceholderText = "Cerca negli eventi", QueryIcon = new SymbolIcon(Symbol.Find), Width = 220, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
+        var box = new AutoSuggestBox { PlaceholderText = "Cerca negli eventi", CornerRadius = new CornerRadius(16), QueryIcon = new SymbolIcon(Symbol.Find), Width = 220, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         box.QuerySubmitted += async (_, a) => await SearchCalendar(a.QueryText);
         return box;
     }

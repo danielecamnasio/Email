@@ -22,6 +22,7 @@
                 <Setter Property="Height" Value="104" />
             </Style>
             <Style x:Key="RibbonBig" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="CornerRadius" Value="4" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="Padding" Value="8,6,8,6" />
@@ -37,6 +38,7 @@
                 <Setter Property="VerticalAlignment" Value="Stretch" />
             </Style>
             <Style x:Key="RibbonSmall" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="CornerRadius" Value="4" />
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderBrush" Value="Transparent" />
                 <Setter Property="Padding" Value="6,2,8,2" />
@@ -92,7 +94,7 @@
                 <TextBlock x:Name="WindowTitle" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
             <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" MaxWidth="560" HorizontalAlignment="Stretch" VerticalAlignment="Center"
-                            PlaceholderText="Cerca" QueryIcon="Find" QuerySubmitted="Search_QuerySubmitted" TextChanged="Search_TextChanged" />
+                            PlaceholderText="Cerca" QueryIcon="Find" CornerRadius="{StaticResource SearchCorner}" QuerySubmitted="Search_QuerySubmitted" TextChanged="Search_TextChanged" />
             <!-- Settings: the gear before the window's own buttons. -->
             <Button Grid.Column="2" Click="Settings_Click" Width="40" Height="32" Padding="0" VerticalAlignment="Center"
                     Background="Transparent" BorderBrush="Transparent"
@@ -129,7 +131,7 @@
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button Style="{StaticResource RibbonBig}" Tag="mail.new" Click="Command_Click" ToolTipService.ToolTip="Nuovo messaggio (Ctrl+N)">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE715;" FontSize="24" /><TextBlock Text="Nuovo" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE715;" FontSize="24" /><TextBlock Text="Nuovo messaggio" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Nuovo" Style="{StaticResource RibbonGroupName}" />
@@ -538,7 +540,7 @@
                     <TextBlock Text="Nessun account" Style="{StaticResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
                     <TextBlock Text="Aggiungi il tuo account di posta, oppure prova l'app con la casella di esempio."
                                TextWrapping="Wrap" TextAlignment="Center" MaxWidth="280" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <Button Content="Aggiungi account" Style="{StaticResource AccentButtonStyle}" HorizontalAlignment="Center" Click="AddAccount_Click" />
+                    <Button Content="Aggiungi account" Style="{StaticResource PillAccentButtonStyle}" HorizontalAlignment="Center" Click="AddAccount_Click" />
                     <HyperlinkButton Content="Apri la casella di esempio" HorizontalAlignment="Center" Click="OpenSample_Click" />
                 </StackPanel>
             </Grid>
@@ -622,7 +624,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <Button x:Name="SendButton" Style="{StaticResource AccentButtonStyle}" Click="Send_Click" ToolTipService.ToolTip="Invia (Ctrl+Invio)">
+                        <Button x:Name="SendButton" Style="{StaticResource PillAccentButtonStyle}" Click="Send_Click" ToolTipService.ToolTip="Invia (Ctrl+Invio)">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="&#xE724;" FontSize="14" />
                                 <TextBlock Text="Invia" />

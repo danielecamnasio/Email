@@ -38,7 +38,7 @@ public sealed partial class MainWindow
         panel.Children.Add(Heading($"Microsoft · {State("microsoft")}"));
         var microsoftId = new TextBox { Header = "ID applicazione (client)", Text = _look.MicrosoftClientId, PlaceholderText = "00000000-0000-0000-0000-000000000000" };
         panel.Children.Add(microsoftId);
-        var save = new Button { Content = "Salva e riavvia la connessione", Style = (Style)Application.Current.Resources["AccentButtonStyle"], Margin = new Thickness(0, 8, 0, 0) };
+        var save = new Button { Content = "Salva e riavvia la connessione", Style = (Style)Application.Current.Resources["PillAccentButtonStyle"], Margin = new Thickness(0, 8, 0, 0) };
         save.Click += (_, _) => AfterSettings(async () =>
         {
             _look.GoogleClientId = googleId.Text.Trim();

@@ -215,8 +215,14 @@ public sealed partial class MainWindow
         var on = Arrow("\uE76C", HorizontalAlignment.Right, 260, "Scorri a destra");
         void Update()
         {
-            back.Visibility = view.HorizontalOffset > 1 ? Visibility.Visible : Visibility.Collapsed;
-            on.Visibility = view.HorizontalOffset < view.ScrollableWidth - 1 ? Visibility.Visible : Visibility.Collapsed;
+            var left = view.HorizontalOffset > 1;
+            var right = view.HorizontalOffset < view.ScrollableWidth - 1;
+            back.Visibility = left ? Visibility.Visible : Visibility.Collapsed;
+            on.Visibility = right ? Visibility.Visible : Visibility.Collapsed;
+            // Each arrow in a strip of its own: the groups end where it begins, never under it
+            // (the arrow is see-through when the pointer is on it, and the words showed through).
+            var margin = new Thickness(left ? 24 : 0, 0, 26 + (right ? 24 : 0), 0);
+            if (view.Margin != margin) { view.Margin = margin; }
         }
         view.ViewChanged += (_, _) => Update();
         view.SizeChanged += (_, _) => Update();

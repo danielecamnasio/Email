@@ -194,7 +194,7 @@ public sealed partial class MainWindow
         face.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
         face.Children.Add(new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center });
         var b = new Button { Content = face };
-        if (accent) { b.Style = (Style)Application.Current.Resources["AccentButtonStyle"]; }
+        if (accent) { b.Style = (Style)Application.Current.Resources["PillAccentButtonStyle"]; }
         b.Click += async (_, _) => await act();
         return b;
     }

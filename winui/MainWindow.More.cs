@@ -58,7 +58,7 @@ public sealed partial class MainWindow
             catch (EngineException ex) { state.Text = ex.Message; }
         }
         account.SelectionChanged += async (_, _) => await Load();
-        var save = new Button { Content = "Salva", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var save = new Button { Content = "Salva", Style = (Style)Application.Current.Resources["PillAccentButtonStyle"] };
         save.Click += async (_, _) =>
         {
             var args = new JsonObject { ["account"] = Id(), ["enabled"] = on.IsOn, ["subject"] = subject.Text, ["text"] = text.Text };

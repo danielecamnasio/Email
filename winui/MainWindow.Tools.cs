@@ -122,7 +122,7 @@ public sealed partial class MainWindow
         account.SelectionChanged += (_, _) => Folders_();
         condition.SelectionChanged += (_, _) => Fields();
         action.SelectionChanged += (_, _) => Fields();
-        var add = new Button { Content = "Aggiungi regola", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var add = new Button { Content = "Aggiungi regola", Style = (Style)Application.Current.Resources["PillAccentButtonStyle"] };
         add.Click += async (_, _) =>
         {
             var cond = Code(condition);

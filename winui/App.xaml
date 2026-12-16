@@ -8,6 +8,19 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- Buttons are pills in every app: the implicit styles on the controls' own, rounder.
+                 The ribbon's own buttons keep their corners (their styles say so). -->
+            <Style TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                <Setter Property="CornerRadius" Value="16" />
+            </Style>
+            <Style TargetType="ToggleButton" BasedOn="{StaticResource DefaultToggleButtonStyle}">
+                <Setter Property="CornerRadius" Value="16" />
+            </Style>
+            <Style x:Key="PillAccentButtonStyle" TargetType="Button" BasedOn="{StaticResource AccentButtonStyle}">
+                <Setter Property="CornerRadius" Value="16" />
+            </Style>
+            <!-- The search fields too. -->
+            <CornerRadius x:Key="SearchCorner">16</CornerRadius>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

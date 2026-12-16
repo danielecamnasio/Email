@@ -68,7 +68,7 @@ public sealed partial class MainWindow
         var left = new Grid { RowSpacing = 8 };
         left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        _peopleSearch = new TextBox { PlaceholderText = "Cerca tra le persone" };
+        _peopleSearch = new TextBox { PlaceholderText = "Cerca tra le persone", CornerRadius = new CornerRadius(16) };
         _peopleSearch.TextChanged += async (_, _) => await LoadPeople();
         left.Children.Add(_peopleSearch);
         _peopleList = new ListView { SelectionMode = ListViewSelectionMode.Single };

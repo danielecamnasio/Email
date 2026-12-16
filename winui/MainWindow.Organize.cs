@@ -531,7 +531,7 @@ public sealed partial class MainWindow
     private Task RenameAccount(FolderItem f)
     {
         var box = new TextBox { Header = "Nome dell'account", Text = _look.AccountLabels.GetValueOrDefault(f.Account, ""), PlaceholderText = f.Name, Width = 300 };
-        var save = new Button { Content = "Rinomina", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var save = new Button { Content = "Rinomina", Style = (Style)Application.Current.Resources["PillAccentButtonStyle"] };
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(box);
         panel.Children.Add(new TextBlock { Text = "Lascialo vuoto per vedere l'indirizzo email.", Style = TextStyle("CaptionTextBlockStyle"), Opacity = 0.8 });
