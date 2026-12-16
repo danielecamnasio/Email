@@ -1,7 +1,8 @@
 //! GridCraft's spreadsheet engine for the WinUI app: the app starts this program and talks to it
 //! in JSON, one object per line, on its stdin and stdout, as `mailcraft-host` does for mail.
 //!
-//! A request: `{"id": 1, "method": "new" | "open" | "save" | "run" | "state" | "grid", ...}`;
+//! A request: `{"id": 1, "method": "new" | "open" | "save" | "enter" | "run" | "state" | "grid",
+//! ...}`;
 //! its answer: `{"id": 1, "ok": …}` or `{"id": 1, "error": "…"}`.
 //!
 //! The grid isn't drawn here: `grid` hands over the cells of the part of the sheet the window
@@ -13,6 +14,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 mod grid;
+mod italian;
 mod workbook;
 
 use std::io::{BufRead, Write};

@@ -11,7 +11,7 @@ use gridcraft_engine::{DocState, Session, Trust};
 use gridcraft_engine::model::style::{HAlign, Underline, VAlign};
 use serde_json::{Value, json};
 
-use crate::grid;
+use crate::{grid, italian};
 
 pub struct Sheets {
     session: Session,
@@ -39,6 +39,12 @@ impl Sheets {
                 let result = self.session.execute_headless("file.saveAs", json!({"path": path})).map_err(|e| e.to_string())?;
                 Ok(json!({"result": result, "state": self.state()}))
             }
+            "enter" => {
+                let input = text(request, "input")?;
+                let cell = request.get("cell").and_then(Value::as_str).map(str::to_string);
+                self.enter(cell, input)?;
+                Ok(self.state())
+            }
             "run" => {
                 let id = text(request, "cmd")?;
                 let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
@@ -49,6 +55,30 @@ impl Sheets {
             "grid" => grid::grid(&self.session, request),
             other => Err(format!("unknown method `{other}`")),
         }
+    }
+
+    /// `input` typed in `cell` (the active cell when `None`), read the Italian way
+    /// ([`italian::typed`]): one step to undo, also when a date gets its format.
+    fn enter(&mut self, cell: Option<String>, input: &str) -> Result<(), String> {
+        let (input, format) = italian::typed(input);
+        let cell = match cell {
+            Some(c) => c,
+            None => self.session.active().map(|d| d.selection.active.a1()).ok_or("no workbook open")?,
+        };
+        let general = self.session.active().and_then(|d| {
+            let sh = d.wb.active()?;
+            let at = gridcraft_engine::core::CellRef::parse(&cell)?;
+            Some(d.wb.styles.get(sh.style_id(at)).num_fmt.as_str() == "General")
+        });
+        self.session
+            .grouped("Enter", |s| {
+                s.execute_headless("cell.set", json!({"cell": cell, "input": input}))?;
+                if let (Some(code), Some(true)) = (format, general) {
+                    s.execute_headless("home.numberFormat", json!({"range": cell, "code": code}))?;
+                }
+                Ok(())
+            })
+            .map_err(|e| e.to_string())
     }
 
     /// Opens the file at `path` in place of the workbook open now: one workbook at a time, as
@@ -98,7 +128,12 @@ impl Sheets {
                 let st = gridcraft_engine::display::stats(sh, &sel.ranges);
                 let stats = json!({"count": st.count, "numeric": st.numeric, "sum": st.sum, "average": st.average,
                     "min": if st.numeric > 0 { Some(st.min) } else { None }, "max": if st.numeric > 0 { Some(st.max) } else { None }});
-                let input = gridcraft_engine::display::edit_text(wb, sh, sel.active);
+                let mut input = gridcraft_engine::display::edit_text(wb, sh, sel.active);
+                // A number typed in shows with the Italian comma, as it's typed back.
+                let constant_number = sh.cell(sel.active).is_some_and(|c| c.formula.is_none() && matches!(c.value, gridcraft_engine::core::Value::Number(_)));
+                if constant_number && input.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | 'E' | 'e' | '+' | '%')) {
+                    input = italian::shown(&input);
+                }
                 (input, format, stats, sh.freeze, sh.show_gridlines, sh.zoom)
             }
             None => (String::new(), Value::Null, Value::Null, None, true, 100),

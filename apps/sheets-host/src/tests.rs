@@ -38,7 +38,7 @@ fn values_and_formulas_show_through_their_formats() {
     run(&mut s, "home.fillColor", json!({"range": "B1", "color": "#FFFF00"}));
     let grid = ask(&mut s, json!({"id": 1, "method": "grid", "top": 0, "left": 0, "rows": 5, "cols": 5}));
     let a2 = cell(&grid, 1, 0).expect("A2");
-    assert_eq!(a2["t"], "25.00");
+    assert_eq!(a2["t"], "25,00");
     assert_eq!(a2["k"], "n");
     let b1 = cell(&grid, 0, 1).expect("B1");
     assert_eq!(b1["t"], "ciao");
@@ -114,4 +114,23 @@ fn bad_requests_are_errors_not_crashes() {
     assert_eq!(grid["rows"].as_array().map(Vec::len), Some(1));
     // The workbook is still there.
     assert_eq!(ask(&mut s, json!({"id": 1, "method": "state"}))["open"], true);
+}
+
+#[test]
+fn typing_reads_italian_numbers_and_dates() {
+    let mut s = Sheets::new();
+    ask(&mut s, json!({"id": 1, "method": "enter", "cell": "A1", "input": "1.234,5"}));
+    ask(&mut s, json!({"id": 1, "method": "enter", "cell": "A2", "input": "13/12/2026"}));
+    ask(&mut s, json!({"id": 1, "method": "enter", "cell": "A3", "input": "=A1*2"}));
+    // The active cell (A1) takes the amount, and the formula follows it.
+    let state = ask(&mut s, json!({"id": 1, "method": "enter", "input": "3,50 €"}));
+    assert_eq!(state["input"], "3,5");
+    let grid = ask(&mut s, json!({"id": 1, "method": "grid", "top": 0, "left": 0, "rows": 3, "cols": 1}));
+    assert_eq!(cell(&grid, 0, 0).map(|c| c["t"].clone()), Some(json!("3,50 €")));
+    assert_eq!(cell(&grid, 1, 0).map(|c| c["t"].clone()), Some(json!("13/12/2026")));
+    assert_eq!(cell(&grid, 2, 0).map(|c| c["t"].clone()), Some(json!("7")));
+    // The date and its format are one step: one undo takes both back.
+    run(&mut s, "selection.set", json!({"range": "A2"}));
+    let state = run(&mut s, "edit.undo", json!({}))["state"].clone();
+    assert_eq!(state["format"]["numFmt"], "General");
 }

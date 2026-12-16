@@ -114,6 +114,7 @@ fn describe(
     let mut o = Map::new();
     let text = if look.as_ref().is_some_and(|l| l.hide_value) { String::new() } else { gridcraft_engine::display::cell_text(wb, sh, at) };
     if !text.is_empty() {
+        let text = if matches!(value, Value::Number(_)) && !sh.show_formulas { crate::italian::shown(&text) } else { text };
         o.insert("t".into(), json!(text));
         // General alignment: numbers to the right, true/false and errors in the middle.
         let kind = match value {
