@@ -212,6 +212,9 @@ public sealed partial class MainWindow
         switch (request)
         {
             case null: return;
+            case { } open when open.StartsWith("open:", StringComparison.Ordinal):
+                await OpenFileFromLaunch(open["open:".Length..]);
+                return;
             case "new":
                 await SwitchModule("mail");
                 if (_host is null) { _pendingNew = true; } else { await Run("mail.new"); }
@@ -219,6 +222,29 @@ public sealed partial class MainWindow
             default:
                 await SwitchModule(request);
                 return;
+        }
+    }
+
+    private bool _docStarted, _shStarted, _slStarted;
+    private string? _docPending, _shPending, _slPending;
+
+    /// <summary>A file from Explorer: its module shown, and the file opened there once its engine is up.</summary>
+    private async Task OpenFileFromLaunch(string path)
+    {
+        var module = Launch.ModuleFor(path);
+        if (module is null) { return; }
+        await SwitchModule(module);
+        switch (module)
+        {
+            case "documents":
+                if (_docStarted) { await DocOpenPath(path); } else { _docPending = path; }
+                break;
+            case "sheets":
+                if (_shStarted) { await ShOpenPath(path); } else { _shPending = path; }
+                break;
+            case "slides":
+                if (_slStarted) { await SlideOpenPath(path); } else { _slPending = path; }
+                break;
         }
     }
 

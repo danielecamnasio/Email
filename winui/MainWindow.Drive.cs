@@ -465,7 +465,8 @@ public sealed partial class MainWindow
         TextTrimming = TextTrimming.CharacterEllipsis,
     };
 
-    /// <summary>A folder in the colours of the suite's warm yellow; a file by its kind's symbol and colour.</summary>
+    /// <summary>A folder in the colours of the suite's warm yellow; a document, sheet or presentation
+    /// by its own icon; any other file by its kind's symbol and colour.</summary>
     private static FrameworkElement DriveIcon(DriveItem item)
     {
         if (item.Folder)
@@ -473,6 +474,23 @@ public sealed partial class MainWindow
             return new FontIcon { Glyph = "", FontSize = 22, Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0xF5, 0xB0, 0x2E)) };
         }
         var ext = System.IO.Path.GetExtension(item.Name).ToLowerInvariant();
+        // Documenti's, Tabelle's and Presentazioni's files: their own icon, as in Explorer.
+        var own = Launch.ModuleFor(item.Name) switch
+        {
+            "documents" when ext is not (".txt" or ".md") => "DocumentsFile.png",
+            "sheets" => "SheetsFile.png",
+            "slides" => "SlidesFile.png",
+            _ => null,
+        };
+        if (own is not null)
+        {
+            return new Image
+            {
+                Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", own))),
+                Width = 24,
+                Height = 24,
+            };
+        }
         foreach (var (_, glyph, color, exts) in DriveKinds)
         {
             if (exts.Contains(ext)) { return new FontIcon { Glyph = glyph, FontSize = 20, Foreground = new SolidColorBrush(color) }; }

@@ -133,6 +133,8 @@ public sealed partial class MainWindow
             if (_look.DocMarks) { await DocRun("view.marks", new JsonObject { ["value"] = true }); }
             if (_look.DocNavigation) { await DocToggleNavigation(); }
             _docSurface?.Focus(FocusState.Programmatic);
+            _docStarted = true;
+            if (_docPending is { } file) { _docPending = null; await DocOpenPath(file); }
         }
         catch (Exception e)
         {
@@ -639,6 +641,13 @@ public sealed partial class MainWindow
         if (_docs is null || !await DocMayLeave()) { return; }
         var path = await PickOpen(".docx", ".doc", ".dotx", ".odt", ".rtf", ".txt", ".md", ".html", ".htm");
         if (path is null) { return; }
+        await DocOpenPath(path, asked: true);
+    }
+
+    /// <summary>A file opened, picked here or from Explorer (then asked first about unsaved changes).</summary>
+    private async Task DocOpenPath(string path, bool asked = false)
+    {
+        if (_docs is null || (!asked && !await DocMayLeave())) { return; }
         try
         {
             var view = await _docs.Open(path);

@@ -103,6 +103,15 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/TitleIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/DeskloftIcon.ico` | Daniele Camnasio | The D of `winui/Assets/TitleLogoLight.svg`, made by `winui/Assets/icone.py`: the installer's icon | MIT OR Apache-2.0 |
 | `winui/Assets/DeskloftIcon.png` | Daniele Camnasio | The D of `winui/Assets/TitleLogoLight.svg`, made by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsFile.svg` | Daniele Camnasio | Drawn for Deskloft: the icon of Documenti's files | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsFile.ico` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsFile.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/DocumentsFile.png` | Daniele Camnasio | Rendered from `winui/Assets/DocumentsFile.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SheetsFile.svg` | Daniele Camnasio | Drawn for Deskloft: the icon of Tabelle's files | MIT OR Apache-2.0 |
+| `winui/Assets/SheetsFile.ico` | Daniele Camnasio | Rendered from `winui/Assets/SheetsFile.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SheetsFile.png` | Daniele Camnasio | Rendered from `winui/Assets/SheetsFile.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesFile.svg` | Daniele Camnasio | Drawn for Deskloft: the icon of Presentazioni's files | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesFile.ico` | Daniele Camnasio | Rendered from `winui/Assets/SlidesFile.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/SlidesFile.png` | Daniele Camnasio | Rendered from `winui/Assets/SlidesFile.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/installer/WizardSmall.bmp` | Daniele Camnasio | The D of `winui/Assets/TitleLogoLight.svg`, made by `winui/Assets/icone.py`: the installer's picture | MIT OR Apache-2.0 |
 | `winui/installer/WizardSmall2x.bmp` | Daniele Camnasio | The D of `winui/Assets/TitleLogoLight.svg`, made by `winui/Assets/icone.py`: the installer's picture | MIT OR Apache-2.0 |
 | `winui/installer/WizardLarge.bmp` | Daniele Camnasio | The D of `winui/Assets/TitleLogoLight.svg`, made by `winui/Assets/icone.py`: the installer's picture | MIT OR Apache-2.0 |

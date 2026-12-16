@@ -172,6 +172,8 @@ public sealed partial class MainWindow
             _sheets = ready?.Client ?? SheetsClient.Start();
             ShApply(ready?.State ?? await _sheets.State());
             ShFocusGrid();
+            _shStarted = true;
+            if (_shPending is { } file) { _shPending = null; await ShOpenPath(file); }
         }
         catch (Exception e)
         {
@@ -201,6 +203,13 @@ public sealed partial class MainWindow
         if (_sheets is null) { return; }
         var path = await PickOpen(".xlsx", ".xlsm", ".xls", ".ods", ".csv", ".tsv", ".txt");
         if (path is null) { return; }
+        await ShOpenPath(path);
+    }
+
+    /// <summary>A file opened, picked here or from Explorer.</summary>
+    private async Task ShOpenPath(string path)
+    {
+        if (_sheets is null) { return; }
         _shTop = 0;
         _shLeft = 0;
         if (await ShCall(() => _sheets.Open(path)))

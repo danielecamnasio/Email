@@ -49,6 +49,8 @@ WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
 LicenseFile=..\..\LICENSE-MIT
+; The files of Documenti, Tabelle and Presentazioni known to Explorer (see [Registry]).
+ChangesAssociations=yes
 
 [Languages]
 Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
@@ -68,6 +70,39 @@ Name: "{autoprograms}\Drive"; Filename: "{app}\Email.exe"; Parameters: "--drive"
 Name: "{autoprograms}\Documenti"; Filename: "{app}\Email.exe"; Parameters: "--documenti"; IconFilename: "{app}\Assets\DocumentsIcon.ico"
 Name: "{autoprograms}\Tabelle"; Filename: "{app}\Email.exe"; Parameters: "--tabelle"; IconFilename: "{app}\Assets\SheetsIcon.ico"
 Name: "{autoprograms}\Presentazioni"; Filename: "{app}\Email.exe"; Parameters: "--presentazioni"; IconFilename: "{app}\Assets\SlidesIcon.ico"
+
+[Registry]
+; Documenti, Tabelle and Presentazioni offered in "Apri con" for their files, each file with its
+; own icon once one of them is chosen to open it; nothing taken from the app that opens them now.
+Root: HKA; Subkey: "Software\Classes\Deskloft.Documento"; ValueType: string; ValueName: ""; ValueData: "Documento"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Deskloft.Documento\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Assets\DocumentsFile.ico"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Documento\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Documenti"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Documento\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Assets\DocumentsIcon.ico"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Documento\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Documenti"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Documento\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Email.exe"" --documenti ""%1"""
+Root: HKA; Subkey: "Software\Classes\.docx\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Documento"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.doc\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Documento"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.odt\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Documento"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.rtf\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Documento"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Deskloft.Tabella"; ValueType: string; ValueName: ""; ValueData: "Foglio di calcolo"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Deskloft.Tabella\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Assets\SheetsFile.ico"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Tabella\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Tabelle"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Tabella\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Assets\SheetsIcon.ico"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Tabella\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Tabelle"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Tabella\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Email.exe"" --tabelle ""%1"""
+Root: HKA; Subkey: "Software\Classes\.xlsx\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Tabella"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.xls\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Tabella"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.ods\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Tabella"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.csv\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Tabella"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\Deskloft.Presentazione"; ValueType: string; ValueName: ""; ValueData: "Presentazione"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Deskloft.Presentazione\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\Assets\SlidesFile.ico"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Presentazione\Application"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Presentazioni"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Presentazione\Application"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\Assets\SlidesIcon.ico"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Presentazione\shell\open"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Presentazioni"
+Root: HKA; Subkey: "Software\Classes\Deskloft.Presentazione\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\Email.exe"" --presentazioni ""%1"""
+Root: HKA; Subkey: "Software\Classes\.pptx\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Presentazione"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.ppt\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Presentazione"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.odp\OpenWithProgids"; ValueType: string; ValueName: "Deskloft.Presentazione"; ValueData: ""; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\Email.exe"; Description: "{cm:LaunchProgram,Deskloft}"; Flags: nowait postinstall skipifsilent

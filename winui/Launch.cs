@@ -17,6 +17,8 @@ public static class Launch
     /// <summary>What the start asks for: a module's id, "new" for a new message, or null.</summary>
     public static string? Request(string? commandLine)
     {
+        // A file opened from Explorer ("Apri con" Documenti, Tabelle, Presentazioni): "open:" and its path.
+        if (FileIn(commandLine) is { } file) { return "open:" + file; }
         var args = (commandLine ?? "").ToLowerInvariant();
         if (args.Contains("--calendario")) { return "calendar"; }
         if (args.Contains("--persone")) { return "people"; }
@@ -29,6 +31,42 @@ public static class Launch
         if (args.Contains("--nuovo")) { return "new"; }
         if (args.Contains("--posta")) { return "mail"; }
         return null;
+    }
+
+    /// <summary>The extensions Documenti, Tabelle and Presentazioni open, each with its module.</summary>
+    public static readonly (string Module, string[] Ext)[] FileKinds =
+    [
+        ("documents", [".docx", ".doc", ".dotx", ".odt", ".rtf", ".txt", ".md"]),
+        ("sheets", [".xlsx", ".xlsm", ".xls", ".ods", ".csv", ".tsv"]),
+        ("slides", [".pptx", ".ppsx", ".potx", ".ppt", ".pps", ".pot", ".odp"]),
+    ];
+
+    /// <summary>The first argument that is a file one of the modules opens, and exists.</summary>
+    private static string? FileIn(string? commandLine)
+    {
+        if (string.IsNullOrWhiteSpace(commandLine)) { return null; }
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(commandLine, "\"([^\"]*)\"|(\\S+)"))
+        {
+            var token = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+            var ext = Path.GetExtension(token).ToLowerInvariant();
+            if (ext.Length == 0 || !FileKinds.Any(k => k.Ext.Contains(ext))) { continue; }
+            try
+            {
+                if (File.Exists(token)) { return Path.GetFullPath(token); }
+            }
+            catch (Exception)
+            {
+                // Not a path: the next argument.
+            }
+        }
+        return null;
+    }
+
+    /// <summary>The module that opens <paramref name="path"/>, or null.</summary>
+    public static string? ModuleFor(string path)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        return FileKinds.FirstOrDefault(k => k.Ext.Contains(ext)).Module;
     }
 
     /// <summary>Whether this start goes on: false when Email is already open, its request handed to that window.</summary>

@@ -214,6 +214,8 @@ public sealed partial class MainWindow
             _slides = ready?.Client ?? SlidesClient.Start(EngineCache("presentazioni"));
             await SlideApply(ready?.State ?? await _slides.New());
             _slSurface?.Focus(FocusState.Programmatic);
+            _slStarted = true;
+            if (_slPending is { } file) { _slPending = null; await SlideOpenPath(file); }
         }
         catch (Exception e)
         {
@@ -815,6 +817,13 @@ public sealed partial class MainWindow
         if (_slides is null || !await SlideMayLeave()) { return; }
         var path = await PickOpen(".pptx", ".ppsx", ".potx", ".ppt", ".pps", ".pot");
         if (path is null) { return; }
+        await SlideOpenPath(path, asked: true);
+    }
+
+    /// <summary>A file opened, picked here or from Explorer (then asked first about unsaved changes).</summary>
+    private async Task SlideOpenPath(string path, bool asked = false)
+    {
+        if (_slides is null || (!asked && !await SlideMayLeave())) { return; }
         try
         {
             var view = await _slides.Open(path);

@@ -9,6 +9,7 @@ TitleIcon.svg → TitleIcon.png (disegnata a 80 px)
 TitleLogoLight.svg → anche DeskloftIcon.ico e .png (la D del logo, da sola: l'installer) e le immagini BMP della procedura d'installazione (winui/installer)
 TitleLogoLight.svg, TitleLogoDark.svg → .png alti 80 px (barra del titolo, mostrati alti 20 px: la D alta quanto l'icona di prima)
 CalendarIcon.svg, PeopleIcon.svg, TasksIcon.svg, DocumentsIcon.svg, SheetsIcon.svg, SlidesIcon.svg → .ico (collegamenti e jump list) e .png a 96 px
+DocumentsFile.svg, SheetsFile.svg, SlidesFile.svg (i file di Documenti, Tabelle e Presentazioni) → .ico (icona dei file in Esplora file) e .png a 64 px (Drive)
 MailRail.svg, CalendarRail.svg, PeopleRail.svg, TasksRail.svg, DocumentsRail.svg, DriveRail.svg, SheetsRail.svg, SlidesRail.svg (senza quadrato e lettera) → .png a 96 px (barra dei moduli) e .ico (jump list e collegamenti nel menu Start)
 Serve rsvg-convert e Pillow."""
 import os, subprocess, tempfile
@@ -61,6 +62,12 @@ for nome in ("MailRail", "CalendarRail", "PeopleRail", "TasksRail", "DocumentsRa
     sq = quadrato(os.path.join(QUI, nome + ".svg"), 0.01)
     sq.resize((96, 96), Image.LANCZOS).save(os.path.join(QUI, nome + ".png"))
     # Every one as .ico too: the jump list and the Start menu's link to each app.
+    imgs = [sq.resize((s, s), Image.LANCZOS) for s in misure]
+    imgs[-1].save(os.path.join(QUI, nome + ".ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
+
+for nome in ("DocumentsFile", "SheetsFile", "SlidesFile"):
+    sq = quadrato(os.path.join(QUI, nome + ".svg"), 0.01)
+    sq.resize((64, 64), Image.LANCZOS).save(os.path.join(QUI, nome + ".png"))
     imgs = [sq.resize((s, s), Image.LANCZOS) for s in misure]
     imgs[-1].save(os.path.join(QUI, nome + ".ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
 
