@@ -128,11 +128,6 @@
             </SelectorBar>
             </Grid>
             <Border x:Name="RibbonPanel" Style="{StaticResource RibbonPanel}">
-                <Border.Resources>
-                    <!-- A button that can't be used now (Annulla with nothing to undo) shows dimmed, without a grey box. -->
-                    <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="Transparent" />
-                    <SolidColorBrush x:Key="ButtonBorderBrushDisabled" Color="Transparent" />
-                </Border.Resources>
                 <Grid>
                 <StackPanel x:Name="RibbonHome" Orientation="Horizontal" Spacing="4">
                     <Grid RowSpacing="2" Padding="4,0,4,0">
@@ -149,10 +144,10 @@
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
                             <Button Style="{StaticResource RibbonBig}" Tag="mail.delete" Click="Command_Click" ToolTipService.ToolTip="Elimina (Canc)">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE74D;" FontSize="24" /><TextBlock Text="Elimina" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE74D;" FontSize="24" /><TextBlock Text="Elimina" Tag="classicOnly" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
                             <Button Style="{StaticResource RibbonBig}" Tag="mail.archive" Click="Command_Click" ToolTipService.ToolTip="Archivia">
-                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7B8;" FontSize="24" /><TextBlock Text="Archivia" Style="{StaticResource RibbonLabel}" /></StackPanel>
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7B8;" FontSize="24" /><TextBlock Text="Archivia" Tag="classicOnly" Style="{StaticResource RibbonLabel}" /></StackPanel>
                             </Button>
                         </StackPanel>
                         <TextBlock Grid.Row="1" Text="Elimina" Style="{StaticResource RibbonGroupName}" />
@@ -213,17 +208,16 @@
                     <Grid RowSpacing="2" Padding="4,0,4,0">
                         <Grid.RowDefinitions><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="2">
-                            <StackPanel VerticalAlignment="Center" Spacing="0">
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.toggleRead" Click="Command_Click" ToolTipService.ToolTip="Letto / non letto (Ctrl+Q)">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE8C3;" FontSize="16" /><TextBlock Text="Letto / non letto" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.flag" Click="Command_Click" ToolTipService.ToolTip="Contrassegna per ricordartene">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE7C1;" FontSize="16" Foreground="#E3463C" /><TextBlock Text="Contrassegna" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
-                                <Button Style="{StaticResource RibbonSmall}" Tag="mail.pin" Click="Command_Click" ToolTipService.ToolTip="Fissa in cima all'elenco, o sblocca">
-                                    <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon Glyph="&#xE718;" FontSize="16" Foreground="#2F86F2" /><TextBlock Text="Fissa in alto" VerticalAlignment="Center" /></StackPanel>
-                                </Button>
-                            </StackPanel>
+                            <!-- Contrassegni: each a large button with its name on one line (… when it's longer). -->
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.toggleRead" Click="Command_Click" ToolTipService.ToolTip="Letto / non letto (Ctrl+Q)">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE8C3;" FontSize="24" /><TextBlock Text="Letto / non letto" Tag="oneLine" Style="{StaticResource RibbonLabel}" MaxLines="1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.flag" Click="Command_Click" ToolTipService.ToolTip="Contrassegna per ricordartene">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE7C1;" FontSize="24" Foreground="#E3463C" /><TextBlock Text="Contrassegna" Tag="classicOnly" Style="{StaticResource RibbonLabel}" MaxLines="1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" /></StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RibbonBig}" Tag="mail.pin" Click="Command_Click" ToolTipService.ToolTip="Fissa in cima all'elenco, o sblocca">
+                                <StackPanel Spacing="4"><FontIcon Glyph="&#xE718;" FontSize="24" Foreground="#2F86F2" /><TextBlock Text="Fissa in alto" Tag="classicOnly" Style="{StaticResource RibbonLabel}" MaxLines="1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" /></StackPanel>
+                            </Button>
                             <Button Style="{StaticResource RibbonBig}" ToolTipService.ToolTip="Assegna una categoria">
                                 <StackPanel Spacing="4"><FontIcon Glyph="&#xE8EC;" FontSize="24" Foreground="#8764B8" /><TextBlock Text="Categorizza" Style="{StaticResource RibbonLabel}" /><FontIcon Glyph="&#xE70D;" FontSize="10" Tag="chevron" Opacity="0.7" /></StackPanel>
                                 <Button.Flyout><MenuFlyout x:Name="CategorizeMenu" Opening="CategorizeMenu_Opening" Placement="Bottom" /></Button.Flyout>

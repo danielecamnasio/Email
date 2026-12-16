@@ -433,6 +433,14 @@ public sealed partial class MainWindow
                                     foreach (var icon in face.Children.OfType<FontIcon>().Where(i => i.Tag as string != "chevron")) { icon.FontSize = classic ? 24 : 16; }
                                     foreach (var text in face.Children.OfType<TextBlock>())
                                     {
+                                        // Names only the extended ribbon shows (Elimina, Archivia…): compact, the icon alone, as before.
+                                        if (text.Tag is "classicOnly") { text.Visibility = classic ? Visibility.Visible : Visibility.Collapsed; }
+                                        // A name kept on one line, cut with … (Letto / non letto).
+                                        if (text.Tag is "oneLine")
+                                        {
+                                            text.VerticalAlignment = VerticalAlignment.Center;
+                                            continue;
+                                        }
                                         text.MaxLines = classic ? 2 : 1;
                                         text.TextWrapping = classic ? TextWrapping.WrapWholeWords : TextWrapping.NoWrap;
                                         text.VerticalAlignment = VerticalAlignment.Center;
