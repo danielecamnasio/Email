@@ -255,11 +255,15 @@ public sealed partial class MainWindow
                 cell.Child = stack;
                 // An event dropped here moves to this day, at its own time.
                 DropDay(cell, day);
-                // A double-click on an empty part of the day: a new event that day. The cell
-                // needs a ground to be clicked where nothing is drawn (none, it let clicks through).
+                // A click on an empty part of the day: a new event that day. The cell needs a
+                // ground to be clicked where nothing is drawn (none, it let clicks through).
                 cell.Background ??= new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-                cell.IsDoubleTapEnabled = true;
-                cell.DoubleTapped += async (_, e) => { e.Handled = true; await EditEvent(null, day.AddHours(9)); };
+                cell.Tapped += async (_, e) =>
+                {
+                    if (OnAnEvent(e.OriginalSource, cell)) { return; }
+                    e.Handled = true;
+                    await EditEvent(null, day.AddHours(9));
+                };
                 Grid.SetRow(cell, r + 1);
                 Grid.SetColumn(cell, c);
                 grid.Children.Add(cell);
@@ -327,10 +331,11 @@ public sealed partial class MainWindow
             }
             var sideLine = new Border { Width = 1, Height = HourHeight * 24, Background = line };
             canvas.Children.Add(sideLine);
-            // A double-click on the hour: a new event then.
-            canvas.IsDoubleTapEnabled = true;
-            canvas.DoubleTapped += async (_, e) =>
+            // A click on the hour: a new event then.
+            canvas.Tapped += async (_, e) =>
             {
+                if (OnAnEvent(e.OriginalSource, canvas)) { return; }
+                e.Handled = true;
                 var y = e.GetPosition(canvas).Y;
                 var at = day.AddMinutes(Math.Floor(y / HourHeight * 2) * 30);
                 await EditEvent(null, at);
@@ -606,5 +611,16 @@ public sealed partial class MainWindow
         var box = new AutoSuggestBox { PlaceholderText = "Cerca negli eventi", CornerRadius = new CornerRadius(16), QueryIcon = new SymbolIcon(Symbol.Find), Width = 220, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 8, 0) };
         box.QuerySubmitted += async (_, a) => await SearchCalendar(a.QueryText);
         return box;
+    }
+
+    /// <summary>Whether a click landed on an event (or another button) drawn inside
+    /// <paramref name="ground"/>, rather than on the empty day or hour, which makes a new one.</summary>
+    private static bool OnAnEvent(object? source, DependencyObject ground)
+    {
+        for (var d = source as DependencyObject; d is not null && d != ground; d = VisualTreeHelper.GetParent(d))
+        {
+            if (d is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase) { return true; }
+        }
+        return false;
     }
 }
