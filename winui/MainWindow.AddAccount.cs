@@ -110,8 +110,9 @@ public sealed partial class MainWindow
         return Task.CompletedTask;
     }
 
-    /// <summary>A page split in two: a side panel and the main part, the buttons at its foot.</summary>
-    private static Grid TwoParts(FrameworkElement side, double sideWidth, FrameworkElement main, FrameworkElement buttons)
+    /// <summary>A page split in two: a side panel and the main part, the buttons at its foot;
+    /// <paramref name="top"/>, when given, stays put above the part that scrolls.</summary>
+    private static Grid TwoParts(FrameworkElement side, double sideWidth, FrameworkElement main, FrameworkElement buttons, FrameworkElement? top = null)
     {
         var root = new Grid();
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(sideWidth) });
@@ -125,12 +126,16 @@ public sealed partial class MainWindow
             CornerRadius = new CornerRadius(8, 0, 0, 8),
         };
         root.Children.Add(panel);
-        var right = new Grid { Padding = new Thickness(56, 48, 56, 24) };
+        var right = new Grid { Padding = new Thickness(40, 48, 40, 24) };
+        right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         right.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        right.Children.Add(new ScrollViewer { Content = main });
+        if (top is not null) { right.Children.Add(top); }
+        var scroll = new ScrollViewer { Content = main, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(0, 0, 16, 16) };
+        Grid.SetRow(scroll, 1);
+        right.Children.Add(scroll);
         var foot = new Border { BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 20, 0, 0), Child = buttons };
-        Grid.SetRow(foot, 1);
+        Grid.SetRow(foot, 2);
         right.Children.Add(foot);
         Grid.SetColumn(right, 1);
         root.Children.Add(right);
@@ -161,9 +166,9 @@ public sealed partial class MainWindow
 
     private FrameworkElement AddStepProvider()
     {
-        var side = new StackPanel { Spacing = 20, Padding = new Thickness(48, 56, 40, 32) };
-        side.Children.Add(new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/AppIcon.png")), Width = 64, Height = 64, HorizontalAlignment = HorizontalAlignment.Left });
-        side.Children.Add(new TextBlock { Text = "Aggiungi un account", Style = TextStyle("TitleLargeTextBlockStyle"), TextWrapping = TextWrapping.Wrap });
+        var side = new StackPanel { Spacing = 16, Padding = new Thickness(28, 40, 24, 28) };
+        side.Children.Add(new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri("ms-appx:///Assets/AppIcon.png")), Width = 48, Height = 48, HorizontalAlignment = HorizontalAlignment.Left });
+        side.Children.Add(new TextBlock { Text = "Aggiungi un account", Style = TextStyle("TitleTextBlockStyle"), TextWrapping = TextWrapping.Wrap });
         side.Children.Add(new TextBlock { Text = "Collega la tua casella di posta. Con lo stesso account potrai usare anche Calendario e Persone.", TextWrapping = TextWrapping.Wrap, Foreground = Res("TextFillColorSecondaryBrush") });
         foreach (var (glyph, text) in new[]
         {
@@ -174,19 +179,20 @@ public sealed partial class MainWindow
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 4, 0, 0) };
             line.Children.Add(new FontIcon { Glyph = glyph, FontSize = 18, Foreground = Res("AccentTextFillColorPrimaryBrush"), VerticalAlignment = VerticalAlignment.Top });
-            line.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 230, FontSize = 14 });
+            line.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 150, FontSize = 13 });
             side.Children.Add(line);
         }
 
-        var main = new StackPanel { Spacing = 24 };
+        // Title, subtitle and address stay put; only the providers scroll under them.
+        var top = new StackPanel { Spacing = 20, Margin = new Thickness(0, 0, 16, 20) };
         var head = new StackPanel { Spacing = 6 };
         head.Children.Add(new TextBlock { Text = "Scegli il tuo provider", Style = TextStyle("SubtitleTextBlockStyle") });
         head.Children.Add(new TextBlock { Text = "Oppure scrivi l'indirizzo: proveremo a riconoscerlo da soli.", Foreground = Res("TextFillColorSecondaryBrush") });
-        main.Children.Add(head);
-        var address = new TextBox { PlaceholderText = "nome@esempio.it", Text = _addEmail, MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left, Width = 640 };
-        main.Children.Add(address);
+        top.Children.Add(head);
+        var address = new TextBox { PlaceholderText = "nome@esempio.it", Text = _addEmail, HorizontalAlignment = HorizontalAlignment.Stretch };
+        top.Children.Add(address);
 
-        var grid = new Grid { ColumnSpacing = 12, RowSpacing = 12, MaxWidth = 1100, HorizontalAlignment = HorizontalAlignment.Left };
+        var grid = new Grid { ColumnSpacing = 12, RowSpacing = 12, HorizontalAlignment = HorizontalAlignment.Stretch };
         for (var c = 0; c < 3; c++) { grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); }
         var tiles = new Dictionary<string, Button>();
         void Mark()
@@ -201,19 +207,24 @@ public sealed partial class MainWindow
         for (var i = 0; i < Providers.Length; i++)
         {
             var p = Providers[i];
-            var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-            face.Children.Add(ProviderIcon(p));
+            // The icon and, beside it, name and note in the width left (cut with … only if they must be).
+            var face = new Grid { ColumnSpacing = 12 };
+            face.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            face.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            face.Children.Add(ProviderIcon(p, 40));
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-            words.Children.Add(new TextBlock { Text = p.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 15 });
-            words.Children.Add(new TextBlock { Text = p.Note, Style = TextStyle("CaptionTextBlockStyle"), Foreground = Res("TextFillColorSecondaryBrush") });
+            words.Children.Add(new TextBlock { Text = p.Name, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis });
+            words.Children.Add(new TextBlock { Text = p.Note, Style = TextStyle("CaptionTextBlockStyle"), Foreground = Res("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap, MaxLines = 2 });
+            Grid.SetColumn(words, 1);
             face.Children.Add(words);
             var tile = new Button
             {
                 Content = face,
                 IsEnabled = Offered(p),
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Left,
-                Padding = new Thickness(16),
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch,
+                Padding = new Thickness(12),
                 MinHeight = 76,
                 Background = Res("CardBackgroundFillColorDefaultBrush"),
                 CornerRadius = new CornerRadius(8),
@@ -238,7 +249,6 @@ public sealed partial class MainWindow
             Mark();
         };
         Mark();
-        main.Children.Add(grid);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         buttons.Children.Add(PageButton("Annulla", CloseAddAccount));
@@ -249,7 +259,7 @@ public sealed partial class MainWindow
             ShowAddPage(AddStepSignIn());
             return Task.CompletedTask;
         }, accent: true));
-        return TwoParts(side, 340, main, buttons);
+        return TwoParts(side, 220, grid, buttons, top);
     }
 
     // ---- The steps on the side ----
