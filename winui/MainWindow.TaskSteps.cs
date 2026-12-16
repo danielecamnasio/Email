@@ -35,8 +35,7 @@ public sealed partial class MainWindow
             if (_taskSmart.StartsWith("list:", StringComparison.Ordinal)) { args["list"] = _taskSmart[5..]; if (_taskListAccount is { } acc) { args["account"] = acc; } }
             // La mia giornata and Pianificato: due today, so it shows where it was typed.
             if (_taskSmart is "myday" or "planned") { args["due"] = DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
-            await Run("task.create", args);
-            await LoadTasks();
+            await CreateTaskHere(args);
         };
         var row = new Grid { ColumnSpacing = 8, HorizontalAlignment = HorizontalAlignment.Stretch };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

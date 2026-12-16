@@ -18,6 +18,10 @@ public sealed class Interfaccia
     public List<string> RailOrder { get; set; } = new();
     /// <summary>The memos pinned at the top of Note › Memo (their uids).</summary>
     public List<string> PinnedMemos { get; set; } = new();
+    /// <summary>Attività's lists kept on this computer: id → name, in the order made.</summary>
+    public Dictionary<string, string> TaskLists { get; set; } = new();
+    /// <summary>Which of those lists each task is in: the task's uid → the list's id.</summary>
+    public Dictionary<string, string> TaskListOf { get; set; } = new();
     /// <summary>Whether the accent chosen in Settings is used. Off for now: each app takes its
     /// own colour (MainWindow.ModuleAccent.cs); the choice is kept, greyed, to come back.</summary>
     public const bool AccentChoiceOn = false;

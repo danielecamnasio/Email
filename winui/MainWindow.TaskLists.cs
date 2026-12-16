@@ -8,8 +8,9 @@ namespace Email;
 
 /// <summary>
 /// Attività's lists down the side: the smart ones (La mia giornata, Importante, Pianificato, Tutti,
-/// Completate, Assegnate a me, Attività), a line, the user's own lists (the CalDAV servers' task
-/// lists) and "Nuovo elenco" at the foot. The list picked shows on the right under its title.
+/// Completate, Assegnate a me, Attività), a line, the user's own lists (those made here, kept on this
+/// computer for every account, and the CalDAV servers' task lists) and "Nuovo elenco" at the foot.
+/// The list picked shows on the right under its title.
 /// </summary>
 public sealed partial class MainWindow
 {
@@ -120,6 +121,14 @@ public sealed partial class MainWindow
         try
         {
             _taskUserLists.Items.Clear();
+            // The lists made here first, in the order made.
+            foreach (var (localId, localName) in _look.TaskLists)
+            {
+                var item = TaskSideItem(localId, "\uE8FD", localName, Res("AccentTextFillColorPrimaryBrush"));
+                item.ContextFlyout = LocalListMenu(localId);
+                _taskUserLists.Items.Add(item);
+                if (_taskSmart == localId) { _taskUserLists.SelectedItem = item; }
+            }
             foreach (var l in lists)
             {
                 var id = l?["id"]?.GetValue<string>() ?? "";
@@ -128,7 +137,7 @@ public sealed partial class MainWindow
                 _taskUserLists.Items.Add(item);
                 if (_taskSmart == "list:" + id) { _taskUserLists.SelectedItem = item; }
             }
-            if (lists.Count == 0)
+            if (lists.Count == 0 && _look.TaskLists.Count == 0)
             {
                 _taskUserLists.Items.Add(new ListViewItem
                 {
@@ -153,6 +162,7 @@ public sealed partial class MainWindow
         _taskSmart = id;
         _taskImportant = id == "important";
         var userList = id.StartsWith("list:", StringComparison.Ordinal) ? id[5..] : null;
+        var local = id.StartsWith("local:", StringComparison.Ordinal);
         _taskListAccount = userList is null ? null : (_taskUserLists?.SelectedItem as ListViewItem)?.DataContext as string;
         var list = userList ?? (id == "tasks" ? _taskDefaultList ?? "" : "");
         var view = TaskSmartLists.Concat(TaskRibbonViews).FirstOrDefault(s => s.Id == id).View ?? "active";
@@ -161,7 +171,7 @@ public sealed partial class MainWindow
         try
         {
             if (_taskSmartList is not null) { _taskSmartList.SelectedItem = _taskSmartList.Items.OfType<ListViewItem>().FirstOrDefault(i => (string)i.Tag == id); }
-            if (_taskUserLists is not null && userList is null) { _taskUserLists.SelectedItem = null; }
+            if (_taskUserLists is not null && userList is null && !local) { _taskUserLists.SelectedItem = null; }
         }
         finally
         {
@@ -200,7 +210,12 @@ public sealed partial class MainWindow
     {
         if (_taskListName is null || _taskListGlyph is null || _taskListDay is null) { return; }
         var smart = TaskSmartLists.Concat(TaskRibbonViews).FirstOrDefault(s => s.Id == _taskSmart);
-        if (smart.Id is not null)
+        if (_look.TaskLists.TryGetValue(_taskSmart, out var localName))
+        {
+            _taskListName.Text = localName;
+            _taskListGlyph.Glyph = "\uE8FD";
+        }
+        else if (smart.Id is not null)
         {
             _taskListName.Text = smart.Name;
             _taskListGlyph.Glyph = smart.Glyph;
@@ -227,8 +242,59 @@ public sealed partial class MainWindow
             "planned" => dueDay is not null,
             // Tasks carry no one they're assigned to here (CalDAV and Exchange tasks are one's own).
             "assigned" => false,
+            var local when local.StartsWith("local:", StringComparison.Ordinal) => _look.TaskListOf.TryGetValue(t["uid"]?.GetValue<string>() ?? "", out var l) && l == local,
             _ => true,
         };
+    }
+
+    /// <summary>A task made in the list shown: in a list made here, it's put in it.</summary>
+    private async Task CreateTaskHere(JsonObject args)
+    {
+        if (_host is null) { return; }
+        try
+        {
+            var made = await _host.Run("task.create", args);
+            if (_taskSmart.StartsWith("local:", StringComparison.Ordinal) && made?["uid"]?.GetValue<string>() is { Length: > 0 } uid)
+            {
+                _look.TaskListOf[uid] = _taskSmart;
+                _look.Save();
+            }
+        }
+        catch (EngineException e)
+        {
+            Say(e.Message, true);
+        }
+        await Refresh();
+        await LoadTasks();
+    }
+
+    /// <summary>A list made here: renamed, or deleted (its tasks stay, in Tutti and Attività).</summary>
+    private MenuFlyout LocalListMenu(string id)
+    {
+        var menu = new MenuFlyout();
+        var rename = new MenuFlyoutItem { Text = "Rinomina elenco", Icon = new FontIcon { Glyph = "\uE8AC" } };
+        rename.Click += async (_, _) =>
+        {
+            var box = new TextBox { Header = "Nome dell'elenco", Text = _look.TaskLists.GetValueOrDefault(id, ""), Width = 320 };
+            if (!await AskDialog("Rinomina elenco", box, "Rinomina") || box.Text.Trim().Length == 0) { return; }
+            _look.TaskLists[id] = box.Text.Trim();
+            _look.Save();
+            await LoadTaskLists();
+            ShowTaskListTitle();
+        };
+        var delete = new MenuFlyoutItem { Text = "Elimina elenco", Icon = new FontIcon { Glyph = "\uE74D" } };
+        delete.Click += async (_, _) =>
+        {
+            if (!await Confirm("Eliminare l'elenco?", $"L'elenco «{_look.TaskLists.GetValueOrDefault(id, "")}» viene eliminato. Le sue attività restano, in Tutti.", "Elimina")) { return; }
+            _look.TaskLists.Remove(id);
+            foreach (var uid in _look.TaskListOf.Where(p => p.Value == id).Select(p => p.Key).ToList()) { _look.TaskListOf.Remove(uid); }
+            _look.Save();
+            await LoadTaskLists();
+            if (_taskSmart == id) { await SelectSmart("all"); }
+        };
+        menu.Items.Add(rename);
+        menu.Items.Add(delete);
+        return menu;
     }
 
     /// <summary>What an empty list says.</summary>
@@ -241,6 +307,7 @@ public sealed partial class MainWindow
             "planned" => "Nessuna attività con una scadenza.",
             "completed" => "Nessuna attività completata.",
             "assigned" => "Nessuna attività assegnata a te.",
+            var local when local.StartsWith("local:", StringComparison.Ordinal) => "L'elenco è vuoto: aggiungi un'attività qui sotto.",
             _ => "Nessuna attività qui.",
         };
         return new TextBlock { Text = text, Opacity = 0.7, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap };

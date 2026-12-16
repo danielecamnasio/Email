@@ -278,7 +278,8 @@ public sealed partial class MainWindow
         };
         if (t is null)
         {
-            await Run("task.create", args);
+            await CreateTaskHere(args);
+            return;
         }
         else
         {
@@ -299,13 +300,19 @@ public sealed partial class MainWindow
         await OpenFile(path);
     }
 
+    /// <summary>A new list, kept on this computer: it works with every account, and at once.</summary>
     private async Task NewTaskList()
     {
         var name = new TextBox { Header = "Nome dell'elenco", Width = 320 };
-        if (!await AskDialog("Nuovo elenco di attività", name, "Crea") || name.Text.Trim().Length == 0) { return; }
-        await Run("task.newList", new JsonObject { ["name"] = name.Text.Trim() });
-        Say("L'elenco verrà creato alla prossima sincronizzazione (solo con i server CalDAV).", false);
+        if (!await AskDialog("Nuovo elenco", name, "Crea")) { return; }
+        var text = name.Text.Trim();
+        if (text.Length == 0) { return; }
+        if (_look.TaskLists.Values.Any(v => v.Equals(text, StringComparison.CurrentCultureIgnoreCase))) { Say($"C'è già un elenco «{text}».", true); return; }
+        var id = "local:" + Guid.NewGuid().ToString("N")[..12];
+        _look.TaskLists[id] = text;
+        _look.Save();
         await LoadTaskLists();
+        await SelectSmart(id);
     }
 
     /// <summary>A module's body on a card like Mail's panes: the same ground, corners and edges
