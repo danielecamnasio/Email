@@ -58,9 +58,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Deskloft"; Filename: "{app}\Email.exe"
-; Each app of the suite in Start, not in a folder, with its own icon, opening on it (Launch.cs
-; reads the switch).
+; Only the suite's apps in Start (no link named Deskloft), not in a folder, each with its own
+; icon and opening on it (Launch.cs reads the switch).
 Name: "{autoprograms}\Email"; Filename: "{app}\Email.exe"; Parameters: "--posta"; IconFilename: "{app}\Assets\MailRail.ico"
 Name: "{autoprograms}\Calendario"; Filename: "{app}\Email.exe"; Parameters: "--calendario"; IconFilename: "{app}\Assets\CalendarRail.ico"
 Name: "{autoprograms}\Persone"; Filename: "{app}\Email.exe"; Parameters: "--persone"; IconFilename: "{app}\Assets\PeopleRail.ico"
