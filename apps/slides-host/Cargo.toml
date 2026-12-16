@@ -1,0 +1,35 @@
+# The presentations engine for the WinUI app: DeckCraft's engine (slides, shapes, text, .pptx,
+# slides drawn as pictures) behind JSON lines on stdin and stdout, as mailcraft-host does for mail
+# and docs-host for documents.
+#
+# A workspace of its own: DeckCraft's crates come from its repository at one commit, with the
+# patches its workspace makes, and stay out of the mail workspace's lock file and checks.
+[package]
+name = "slides-host"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "DeckCraft's presentation engine for the WinUI app: JSON lines on stdin and stdout"
+
+[workspace]
+
+[[bin]]
+name = "slides-host"
+path = "src/main.rs"
+
+[dependencies]
+deckcraft-engine = { git = "https://github.com/storytold/deckcraft", rev = "720c81d951b5e74f4c3d547334a27fc89d952405" }
+# The font catalogue DeckCraft's engine draws with: told where the system's fonts are, as
+# deckcraft-cli does (same craft-libs commit as DeckCraft's).
+craft = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348", features = ["font-catalog"] }
+serde_json = "1"
+
+# What DeckCraft's own workspace patches (storytold/deckcraft Cargo.toml) for the crates its
+# engine uses; its egui and winit patches are left out, as the engine has no window.
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+
+[profile.release]
+debug = "line-tables-only"

@@ -73,6 +73,8 @@ public sealed partial class MainWindow : Window
         {
             _settingsWindow?.Close();
             if (_host is not null) { await _host.DisposeAsync(); }
+            if (_slides is not null) { await _slides.DisposeAsync(); }
+            _slShow?.Close();
         };
         _ = StartEngine();
     }
