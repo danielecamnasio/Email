@@ -18,14 +18,13 @@ public sealed partial class MainWindow
         ("people", "\uE716", "Persone", "PeopleRail.png", "#1A4FC4"),
         ("tasks", "\uE9D5", "Note", "TasksRail.png", "#0B7A55"),
         ("drive", "\uE753", "Drive", "DriveRail.png", "#7438DC"),
-        // Still to come: in the rail, opening nothing yet.
-        ("documents", "\uE8A5", "Documenti (presto)", "DocumentsRail.png", "#D24A0A"),
+        ("documents", "\uE8A5", "Documenti", "DocumentsRail.png", "#D24A0A"),
         ("sheets", "\uE80A", "Tabelle", "SheetsRail.png", "#0A86B8"),
         ("slides", "\uE7F4", "Presentazioni", "SlidesRail.png", "#3E951C"),
     ];
 
     /// <summary>The rail's modules that aren't there yet: shown, and nothing opens.</summary>
-    private static readonly string[] Coming = ["documents"];
+    private static readonly string[] Coming = [];
 
     private string _module = "mail";
     private readonly Dictionary<string, Button> _railButtons = new();
@@ -160,6 +159,7 @@ public sealed partial class MainWindow
                 "calendar" => BuildCalendar(),
                 "people" => BuildPeople(),
                 "drive" => BuildDrive(),
+                "documents" => BuildDocuments(),
                 "slides" => BuildSlides(),
                 "sheets" => BuildSheets(),
                 _ => BuildTasks(),

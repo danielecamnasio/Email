@@ -209,9 +209,10 @@ public sealed partial class MainWindow
     {
         try
         {
-            var cache = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "Email", "presentazioni");
-            _slides = SlidesClient.Start(cache);
-            await SlideApply(await _slides.New());
+            var ready = await TakeReady(_slidesReady);
+            _slidesReady = null;
+            _slides = ready?.Client ?? SlidesClient.Start(EngineCache("presentazioni"));
+            await SlideApply(ready?.State ?? await _slides.New());
             _slSurface?.Focus(FocusState.Programmatic);
         }
         catch (Exception e)

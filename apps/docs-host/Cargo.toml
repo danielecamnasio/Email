@@ -1,0 +1,32 @@
+# The word processor for the WinUI app (Documenti): WordCraft's engine (documents, layout in pages,
+# .docx/.odt/.rtf/.txt/PDF) behind JSON lines on stdin and stdout, as slides-host does for
+# presentations. The pages are drawn here, as pictures; the window shows them and the caret.
+#
+# A workspace of its own: WordCraft's crates come from its repository at one commit and stay out
+# of the mail workspace's lock file and checks.
+[package]
+name = "docs-host"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "WordCraft's word processor engine for the WinUI app: JSON lines on stdin and stdout"
+
+[workspace]
+
+[[bin]]
+name = "docs-host"
+path = "src/main.rs"
+
+[dependencies]
+wordcraft-engine = { git = "https://github.com/storytold/wordcraft", rev = "5adda4bedb4d694ef7475ecd4266eabd926b36f9" }
+serde_json = "1"
+
+# What WordCraft's own workspace patches (storytold/wordcraft Cargo.toml) among the crates its
+# engine uses (its PDF reader's and window's patches are for crates the engine doesn't take).
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "823197fcff9ec689f6e09abca9d6976f64f06f84" }
+
+[profile.release]
+debug = "line-tables-only"

@@ -70,6 +70,10 @@
   <ItemGroup Condition="Exists('..\apps\slides-host\target\release\slides-host.exe')">
     <None Include="..\apps\slides-host\target\release\slides-host.exe" Link="slides-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The word processor (apps/docs-host, WordCraft's engine), a workspace of its own. -->
+  <ItemGroup Condition="Exists('..\apps\docs-host\target\release\docs-host.exe')">
+    <None Include="..\apps\docs-host\target\release\docs-host.exe" Link="docs-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The spreadsheet engine (apps/sheets-host, GridCraft's engine), a workspace of its own. -->
   <ItemGroup Condition="Exists('..\apps\sheets-host\target\release\sheets-host.exe')">
     <None Include="..\apps\sheets-host\target\release\sheets-host.exe" Link="sheets-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

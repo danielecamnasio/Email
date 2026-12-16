@@ -167,8 +167,10 @@ public sealed partial class MainWindow
     {
         try
         {
-            _sheets = SheetsClient.Start();
-            ShApply(await _sheets.State());
+            var ready = await TakeReady(_sheetsReady);
+            _sheetsReady = null;
+            _sheets = ready?.Client ?? SheetsClient.Start();
+            ShApply(ready?.State ?? await _sheets.State());
             ShFocusGrid();
         }
         catch (Exception e)

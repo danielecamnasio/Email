@@ -1,5 +1,6 @@
 # The WinUI 3 app (winui/): the Rust engine (mailcraft-host, built as deskloft-host.exe), the
-# presentations engine (slides-host), the spreadsheet engine (sheets-host) and the window, built on Windows
+# presentations engine (slides-host), the spreadsheet engine (sheets-host), the word processor
+# (docs-host) and the window, built on Windows
 # and handed out as a zip that runs from its folder (Email.exe), for x64.
 name: WinUI app
 
@@ -11,6 +12,7 @@ on:
       - "apps/mailcraft-host/**"
       - "apps/slides-host/**"
       - "apps/sheets-host/**"
+      - "apps/docs-host/**"
       - "crates/**"
       - "Cargo.toml"
       - "Cargo.lock"
@@ -21,6 +23,7 @@ on:
       - "apps/mailcraft-host/**"
       - "apps/slides-host/**"
       - "apps/sheets-host/**"
+      - "apps/docs-host/**"
       - ".github/workflows/winui.yml"
   workflow_dispatch:
 
@@ -34,7 +37,7 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,11 +51,12 @@ jobs:
           shared-key: winui-host
           # Kept when a later step fails, so the next try doesn't build the engine from nothing.
           cache-on-failure: true
-          # The presentations and spreadsheet engines are workspaces of their own, each with its own target folder.
+          # The presentations, spreadsheet and documents engines are workspaces of their own, each with its own target folder.
           workspaces: |
             . -> target
             apps/slides-host -> target
             apps/sheets-host -> target
+            apps/docs-host -> target
 
       - name: Test the engine's host
         run: cargo test --release -p mailcraft-host
@@ -74,6 +78,14 @@ jobs:
 
       - name: Build the spreadsheet engine
         working-directory: apps/sheets-host
+        run: cargo build --release
+
+      - name: Test the documents engine
+        working-directory: apps/docs-host
+        run: cargo test --release
+
+      - name: Build the documents engine
+        working-directory: apps/docs-host
         run: cargo build --release
 
       - name: .NET
@@ -99,6 +111,7 @@ jobs:
           Copy-Item target/release/deskloft-host.exe out/Email/ -Force
           Copy-Item apps/slides-host/target/release/slides-host.exe out/Email/ -Force
           Copy-Item apps/sheets-host/target/release/sheets-host.exe out/Email/ -Force
+          Copy-Item apps/docs-host/target/release/docs-host.exe out/Email/ -Force
           if (-not (Test-Path out/Email/Email.exe)) { throw "Email.exe wasn't built" }
           # Without the app's resources (its compiled XAML) the window can't load: never ship that.
           $pri = Get-ChildItem out/Email -Filter *.pri | Where-Object { $_.Name -notlike "Microsoft.*" }

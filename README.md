@@ -174,15 +174,16 @@ Servono, su Windows, [Rust](https://rustup.rs) (stabile), il
 Build Tools) con il carico di lavoro per lo sviluppo di app Windows.
 
 ```powershell
-# 1. I motori: la posta, le presentazioni e i fogli (due progetti Rust a parte, i motori di
-#    DeckCraft e di GridCraft)
+# 1. I motori: la posta, le presentazioni, le tabelle e i documenti (tre progetti Rust a parte,
+#    i motori di DeckCraft, GridCraft e WordCraft)
 cargo build --release -p mailcraft-host
 cargo build --release --manifest-path apps\slides-host\Cargo.toml
 cargo build --release --manifest-path apps\sheets-host\Cargo.toml
+cargo build --release --manifest-path apps\docs-host\Cargo.toml
 
 # 2. L'interfaccia, con l'MSBuild di Visual Studio (crea anche le risorse dell'app, resources.pri);
-#    prende i motori da target\release, apps\slides-host\target\release e
-#    apps\sheets-host\target\release e li mette accanto a Email.exe
+#    prende i motori da target\release e da apps\slides-host, apps\sheets-host e
+#    apps\docs-host (target\release di ciascuno) e li mette accanto a Email.exe
 msbuild winui\Email.WinUI.csproj /restore /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:PublishDir=out\Email\
 
 # 3. Avvio
@@ -201,6 +202,7 @@ Le icone si rifanno dagli SVG in `winui/Assets/` con `python3 winui/Assets/icone
 | Interfaccia | `winui/` | C#, XAML (WinUI 3) | Finestra, riquadri, comandi, finestre di dialogo |
 | Ponte | `apps/mailcraft-host/` | Rust | Tiene aperto il motore, conserva le password e dialoga con l'interfaccia |
 | Presentazioni | `apps/slides-host/` | Rust | Il motore di [DeckCraft](https://github.com/storytold/deckcraft): apre e salva .pptx, apre .ppt, disegna le diapositive |
+| Documenti | `apps/docs-host/` | Rust | Il motore di [WordCraft](https://github.com/storytold/wordcraft): apre .docx, .doc, .odt, .rtf e .txt, impagina, salva .docx, .odt, .rtf, .txt e PDF |
 | Tabelle | `apps/sheets-host/` | Rust | Il motore di [GridCraft](https://github.com/storytold/gridcraft): apre .xlsx, .xls, .ods e .csv, calcola le formule, salva .xlsx, .csv e PDF |
 | Motore | `crates/` | Rust | Account, sincronizzazione IMAP/SMTP/JMAP/Exchange, cache, ricerca, sicurezza |
 

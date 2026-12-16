@@ -74,6 +74,7 @@ public sealed partial class MainWindow : Window
             _settingsWindow?.Close();
             if (_host is not null) { await _host.DisposeAsync(); }
             if (_slides is not null) { await _slides.DisposeAsync(); }
+            if (_docs is not null) { await _docs.DisposeAsync(); }
             _slShow?.Close();
         };
         _ = StartEngine();
@@ -118,6 +119,8 @@ public sealed partial class MainWindow : Window
             _pendingNew = false;
             await Run("mail.new");
         }
+        // Documenti, Tabelle and Presentazioni ready before they're opened.
+        WarmEngines();
     }
 
     // ---- From the engine's state to the panes ----
