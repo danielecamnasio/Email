@@ -64,4 +64,8 @@
   <ItemGroup Condition="Exists('..\target\release\deskloft-host.exe')">
     <None Include="..\target\release\deskloft-host.exe" Link="deskloft-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The presentations engine (apps/slides-host, DeckCraft's engine), a workspace of its own. -->
+  <ItemGroup Condition="Exists('..\apps\slides-host\target\release\slides-host.exe')">
+    <None Include="..\apps\slides-host\target\release\slides-host.exe" Link="slides-host.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
