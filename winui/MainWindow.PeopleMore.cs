@@ -67,7 +67,7 @@ public sealed partial class MainWindow
     private async Task PersonActivity()
     {
         if (_host is null) { return; }
-        var email = Person(PickedUid())?["emails"]?[0]?["value"]?.GetValue<string>();
+        var email = FirstOf(Person(PickedUid())?["emails"])?["value"]?.GetValue<string>();
         if (email is not { Length: > 0 }) { Say("Scegli una persona con un indirizzo email.", false); return; }
         JsonNode? a;
         try
@@ -89,7 +89,7 @@ public sealed partial class MainWindow
         Section("Conversazioni", a?["threadCount"]?.GetValue<int>() ?? 0);
         foreach (var t in a?["threads"]?.AsArray() ?? new JsonArray())
         {
-            var key = t?["messages"]?[0]?["key"]?.GetValue<string>();
+            var key = FirstOf(t?["messages"])?["key"]?.GetValue<string>();
             var b = new HyperlinkButton { Content = t?["subject"]?.GetValue<string>() is { Length: > 0 } s ? s : "(nessun oggetto)", Padding = new Thickness(0) };
             b.Click += async (_, _) =>
             {

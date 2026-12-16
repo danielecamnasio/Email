@@ -140,7 +140,7 @@ public sealed partial class MainWindow
             var text = new StackPanel();
             text.Children.Add(new TextBlock { Text = name, TextTrimming = TextTrimming.CharacterEllipsis });
             var sub = string.Join(" · ", new[] { p["title"]?.GetValue<string>(), p["org"]?.GetValue<string>() }.Where(x => !string.IsNullOrEmpty(x)));
-            if (sub.Length == 0) { sub = p["emails"]?[0]?["value"]?.GetValue<string>() ?? ""; }
+            if (sub.Length == 0) { sub = FirstOf(p["emails"])?["value"]?.GetValue<string>() ?? ""; }
             text.Children.Add(new TextBlock { Text = sub, Style = TextStyle("CaptionTextBlockStyle"), TextTrimming = TextTrimming.CharacterEllipsis });
             Grid.SetColumn(text, 1);
             line.Children.Add(text);
@@ -188,7 +188,7 @@ public sealed partial class MainWindow
     private async Task WriteToPerson()
     {
         if (Person(PickedUid()) is not { } p) { Say("Scegli prima una persona.", false); return; }
-        var email = p["emails"]?[0]?["value"]?.GetValue<string>();
+        var email = FirstOf(p["emails"])?["value"]?.GetValue<string>();
         if (email is not { Length: > 0 }) { Say("Questa persona non ha un indirizzo email.", false); return; }
         await SwitchModule("mail");
         await Run("mail.new", new JsonObject { ["to"] = $"{p["name"]?.GetValue<string>()} <{email}>" });

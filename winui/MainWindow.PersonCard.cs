@@ -22,7 +22,7 @@ public sealed partial class MainWindow
         var uid = p["uid"]?.GetValue<string>();
         _personShown = uid;
         var name = p["name"]?.GetValue<string>() ?? "";
-        var email = p["emails"]?[0]?["value"]?.GetValue<string>();
+        var email = FirstOf(p["emails"])?["value"]?.GetValue<string>();
 
         // Header.
         var head = new Grid { ColumnSpacing = 16 };
@@ -148,6 +148,10 @@ public sealed partial class MainWindow
         _ = FillRecent(recent, uid, email);
     }
 
+    /// <summary>An array's first item, or null when it's empty or not an array (a contact with
+    /// a telephone and no address: JsonArray's [0] on an empty array throws).</summary>
+    private static JsonNode? FirstOf(JsonNode? list) => list is JsonArray a && a.Count > 0 ? a[0] : null;
+
     private static StackPanel PersonCardFrame(string title)
     {
         var panel = new StackPanel { Spacing = 0 };
@@ -260,9 +264,9 @@ public sealed partial class MainWindow
         var count = 0;
         foreach (var t in (a?["threads"]?.AsArray() ?? new JsonArray()).Take(3))
         {
-            var key = t?["messages"]?[0]?["key"]?.GetValue<string>();
+            var key = FirstOf(t?["messages"])?["key"]?.GetValue<string>();
             var subject = t?["subject"]?.GetValue<string>() is { Length: > 0 } s ? s : "(nessun oggetto)";
-            var when = Day(t?["date"] ?? t?["messages"]?[0]?["date"]);
+            var when = Day(t?["date"] ?? FirstOf(t?["messages"])?["date"]);
             recent.Children.Add(PersonRow("\uE715", "", subject, false, count == 0, when.Length > 0 ? $"{when} · Conversazione" : "Conversazione", key is null ? null : async () =>
             {
                 await SwitchModule("mail");
