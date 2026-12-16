@@ -34,7 +34,11 @@ misure = [16, 20, 24, 32, 40, 48, 64, 256]
 imgs = [app.resize((s, s), Image.LANCZOS) for s in misure]
 imgs[-1].save(os.path.join(QUI, "AppIcon.ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
 app.resize((48, 48), Image.LANCZOS).save(os.path.join(QUI, "AppIcon.png"))
-quadrato(os.path.join(QUI, "TitleIcon.svg"), 0.0).resize((80, 80), Image.LANCZOS).save(os.path.join(QUI, "TitleIcon.png"))
+titolo = quadrato(os.path.join(QUI, "TitleIcon.svg"), 0.0)
+titolo.resize((80, 80), Image.LANCZOS).save(os.path.join(QUI, "TitleIcon.png"))
+# Deskloft's own icon, without the E: the installer's, and the app's in Settings › App.
+imgs = [titolo.resize((s, s), Image.LANCZOS) for s in misure]
+imgs[-1].save(os.path.join(QUI, "TitleIcon.ico"), sizes=[(s, s) for s in misure], append_images=imgs[:-1])
 def logo(nome):
     """Il logo con la parola, ritagliato sul disegno: alto 80 px, largo quanto serve."""
     with tempfile.TemporaryDirectory() as t:

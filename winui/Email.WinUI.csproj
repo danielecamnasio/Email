@@ -35,6 +35,7 @@
   <ItemGroup>
     <Content Include="Assets\AppIcon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\TitleIcon.png" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\TitleIcon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\TitleLogoLight.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\TitleLogoDark.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\AppIcon.ico" CopyToOutputDirectory="PreserveNewest" />

@@ -189,7 +189,7 @@ public sealed partial class MainWindow
         head.Children.Add(new TextBlock { Text = "Scegli il tuo provider", Style = TextStyle("SubtitleTextBlockStyle") });
         head.Children.Add(new TextBlock { Text = "Oppure scrivi l'indirizzo: proveremo a riconoscerlo da soli.", Foreground = Res("TextFillColorSecondaryBrush") });
         top.Children.Add(head);
-        var address = new TextBox { PlaceholderText = "nome@esempio.it", Text = _addEmail, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var address = new TextBox { PlaceholderText = "nome@esempio.it", Text = _addEmail, HorizontalAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(16) };
         top.Children.Add(address);
 
         var grid = new Grid { ColumnSpacing = 12, RowSpacing = 12, HorizontalAlignment = HorizontalAlignment.Stretch };

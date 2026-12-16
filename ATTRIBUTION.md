@@ -97,6 +97,7 @@ how real files behave, and its results were compared with theirs.
 | `docs/email/Le tappe di Email con WinUI.pdf` | Daniele Camnasio | The guide to the stages, made by `docs/email/genera.py` from `docs/email/contenuto.js` | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.svg` | Daniele Camnasio | Drawn for Email: the stamp alone, for the title bar | MIT OR Apache-2.0 |
 | `winui/Assets/TitleIcon.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/TitleIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py`, for the installer | MIT OR Apache-2.0 |
 | `winui/Assets/TitleLogoLight.svg` | Daniele Camnasio | Drawn for Deskloft: the logo with its name, dark letters for the light theme | MIT OR Apache-2.0 |
 | `winui/Assets/TitleLogoLight.png` | Daniele Camnasio | Rendered from `winui/Assets/TitleLogoLight.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/TitleLogoDark.svg` | Daniele Camnasio | Drawn for Deskloft: the logo with its name, white letters for the dark theme | MIT OR Apache-2.0 |
