@@ -349,7 +349,7 @@ public sealed partial class MainWindow
             }
         };
         _slBold = SlideToggle(new TextBlock { Text = "G", FontWeight = FontWeights.Bold }, "Grassetto (Ctrl+B)", "format.bold");
-        _slItalic = SlideToggle(new TextBlock { Text = "C", FontStyle = Windows.UI.Text.FontStyle.Italic }, "Corsivo (Ctrl+I)", "format.italic");
+        _slItalic = SlideToggle(new TextBlock { Text = "C", FontStyle = Windows.UI.Text.FontStyle.Italic, FontFamily = new FontFamily("Georgia") }, "Corsivo (Ctrl+I)", "format.italic");
         _slUnderline = SlideToggle(new TextBlock { Text = "S", TextDecorations = Windows.UI.Text.TextDecorations.Underline }, "Sottolineato (Ctrl+U)", "format.underline");
         var more = new DropDownButton
         {

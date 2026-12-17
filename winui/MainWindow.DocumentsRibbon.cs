@@ -320,7 +320,7 @@ public sealed partial class MainWindow
             if (!_docShowing && _docSizeBox.SelectedItem is string s) { await Size(s); }
         };
         _docBold = DocToggle(new TextBlock { Text = "G", FontWeight = FontWeights.Bold }, "Grassetto (Ctrl+B)", "format.bold");
-        _docItalic = DocToggle(new TextBlock { Text = "C", FontStyle = Windows.UI.Text.FontStyle.Italic }, "Corsivo (Ctrl+I)", "format.italic");
+        _docItalic = DocToggle(new TextBlock { Text = "C", FontStyle = Windows.UI.Text.FontStyle.Italic, FontFamily = new FontFamily("Georgia") }, "Corsivo (Ctrl+I)", "format.italic");
         _docUnderline = DocToggle(new TextBlock { Text = "S", TextDecorations = Windows.UI.Text.TextDecorations.Underline }, "Sottolineato (Ctrl+U)", "format.underline");
         var more = new DropDownButton
         {
