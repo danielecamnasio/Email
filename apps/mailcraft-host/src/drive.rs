@@ -16,10 +16,12 @@
 //! - `drive.mkdir {account, path}`, `drive.delete {account, path}`, `drive.rename {account, from, to}`
 //! - `drive.restore {account, trashId}`, `drive.deleteForever {account, trashId}`, `drive.emptyTrash {account}`
 //! - `drive.download {account, path, to}` (a file on this computer), `drive.upload {account, from, folder}`
-//! - `drive.explorer` → `{account, folder}`: the account shown in File Explorer as "Drive"
-//!   (null when none) and its folder; `drive.explorerLink {account}` links one (only one at a
-//!   time), `drive.explorerUnlink` takes it away. The link is kept in `drive.json` and made
-//!   again at every start (`explorer.rs`).
+//! - `drive.explorer` → `{account, linked, folder, error}`: the account shown in File Explorer
+//!   as "Drive" (null when none), whether it's linked now, its folder; `drive.explorerLink
+//!   {account}` chooses one (only one at a time), `drive.explorerUnlink` none. Both are kept in
+//!   `drive.json`; the link itself is made by another run of this program, `--drive-only`
+//!   (`explorer_only`), which the app keeps running with its own icon by the clock, also
+//!   without the window: it follows `drive.json` and says how it went in `drive-explorer.json`.
 
 mod dav;
 #[cfg(windows)]
@@ -133,15 +135,7 @@ impl Drive {
         let bytes = std::fs::read(data.join("drive.json")).ok();
         let accounts = bytes.as_deref().map(read_accounts).unwrap_or_default();
         let explorer_account = bytes.as_deref().and_then(read_explorer);
-        let mut d = Drive { data, accounts, explorer_account, explorer: None };
-        if let Some(id) = d.explorer_account.clone() {
-            // Linked again as at the last start; a failure is said in the window when asked.
-            match d.link_explorer(&id) {
-                Ok(()) => {}
-                Err(e) => eprintln!("Drive in Esplora file: {e}"),
-            }
-        }
-        d
+        Drive { data, accounts, explorer_account, explorer: None }
     }
 
     /// The account's files in File Explorer (any other account's link taken away first).
@@ -157,11 +151,15 @@ impl Drive {
         Ok(())
     }
 
+    /// What the `--drive-only` run said last (`drive-explorer.json`), for the account chosen now.
     fn explorer_json(&self) -> Value {
+        let said: Value = std::fs::read(self.data.join(EXPLORER_STATUS)).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(Value::Null);
+        let current = said.get("account").and_then(Value::as_str) == self.explorer_account.as_deref();
         json!({
             "account": self.explorer_account,
-            "linked": self.explorer.is_some(),
-            "folder": self.explorer.as_ref().map(|l| l.root.display().to_string()).or_else(|| explorer::folder().ok().map(|p| p.display().to_string())),
+            "linked": current && said.get("linked").and_then(Value::as_bool).unwrap_or(false),
+            "error": if current { said.get("error").cloned().unwrap_or(Value::Null) } else { Value::Null },
+            "folder": explorer::folder().ok().map(|p| p.display().to_string()),
         })
     }
 
@@ -210,7 +208,6 @@ impl Drive {
             "drive.remove" => {
                 let id = text(p, "account").to_string();
                 if self.explorer_account.as_deref() == Some(id.as_str()) {
-                    explorer::unlink(self.explorer.take())?;
                     self.explorer_account = None;
                 }
                 crate::keychain::remove(KEYCHAIN, &id);
@@ -259,16 +256,11 @@ impl Drive {
                 if !self.accounts.iter().any(|a| a.id == id) {
                     return Err("Account di Drive sconosciuto.".into());
                 }
-                if self.explorer_account.as_deref().is_some_and(|a| a != id) {
-                    explorer::unlink(self.explorer.take())?;
-                }
-                self.link_explorer(&id)?;
                 self.explorer_account = Some(id);
                 self.save()?;
                 Ok(self.explorer_json())
             }
             "drive.explorerUnlink" => {
-                explorer::unlink(self.explorer.take())?;
                 self.explorer_account = None;
                 self.save()?;
                 Ok(self.explorer_json())
@@ -291,6 +283,67 @@ pub(crate) fn read_accounts(bytes: &[u8]) -> Vec<Account> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// What the `--drive-only` run writes after each change: `{account, linked, error}`.
+const EXPLORER_STATUS: &str = "drive-explorer.json";
+
+/// Drive in File Explorer alone, for the app's `--drive-only` run: the account `drive.json`
+/// names linked (and linked again, or taken away, when the file changes), until the app
+/// closes this program's stdin. A second run while one runs leaves at once (`drive-explorer.lock`).
+pub(crate) fn explorer_only(data: &Path) -> Result<(), String> {
+    let _lock = match only_one(data) {
+        Some(lock) => lock,
+        None => return Ok(()),
+    };
+    // The app closing stdin (or going away) ends this run.
+    let (done_tx, done_rx) = mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        let mut sink = Vec::new();
+        let _ = std::io::Read::read_to_end(&mut std::io::stdin(), &mut sink);
+        let _ = done_tx.send(());
+    });
+    let mut d = Drive::open(data.to_path_buf());
+    let mut stamp = None;
+    let mut tried = std::time::Instant::now();
+    loop {
+        let now = std::fs::metadata(data.join("drive.json")).and_then(|m| m.modified()).ok();
+        // Not linked (offline at start, Windows said no): tried again every minute.
+        let retry = d.explorer.is_none() && d.explorer_account.is_some() && tried.elapsed() >= std::time::Duration::from_secs(60);
+        if now != stamp || retry {
+            stamp = now;
+            tried = std::time::Instant::now();
+            d = Drive { explorer: d.explorer.take(), ..Drive::open(data.to_path_buf()) };
+            let wanted = d.explorer_account.clone();
+            let result = match &wanted {
+                Some(id) if d.accounts.iter().any(|a| &a.id == id) => d.link_explorer(id),
+                _ => explorer::unlink(d.explorer.take()),
+            };
+            let status = json!({"account": wanted, "linked": d.explorer.is_some(), "error": result.err()});
+            let _ = std::fs::write(data.join(EXPLORER_STATUS), status.to_string());
+            if wanted.is_none() {
+                // Nothing to show: this run's work is over.
+                return Ok(());
+            }
+        }
+        match done_rx.recv_timeout(std::time::Duration::from_secs(3)) {
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            _ => return Ok(()),
+        }
+    }
+}
+
+/// This run's claim on Drive in File Explorer: a file kept open without sharing; `None` when
+/// another run holds it.
+#[cfg(windows)]
+fn only_one(data: &Path) -> Option<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    std::fs::OpenOptions::new().write(true).create(true).truncate(false).share_mode(0).open(data.join("drive-explorer.lock")).ok()
+}
+
+#[cfg(not(windows))]
+fn only_one(data: &Path) -> Option<std::fs::File> {
+    std::fs::OpenOptions::new().write(true).create(true).truncate(false).open(data.join("drive-explorer.lock")).ok()
 }
 
 /// The account `drive.json` says File Explorer shows.

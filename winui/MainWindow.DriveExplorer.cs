@@ -37,6 +37,12 @@ public sealed partial class MainWindow
         box.SelectedIndex = Math.Max(0, box.Items.OfType<ComboBoxItem>().ToList().FindIndex(i => (string)i.Tag == (linked ?? "")));
         panel.Children.Add(box);
 
+        var withWindows = new ToggleSwitch { Header = "Avvia Drive quando entri in Windows", IsOn = DriveService.StartsWithWindows(), OnContent = "Sì, solo Drive con la sua icona vicino all'orologio", OffContent = "No" };
+        withWindows.Toggled += (_, _) =>
+        {
+            try { DriveService.SetStartsWithWindows(withWindows.IsOn); }
+            catch (Exception) { Say("Windows non ha permesso di cambiare l'avvio automatico.", true); }
+        };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Opacity = 0.75 };
         var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Res("SystemFillColorCriticalBrush"), Visibility = Visibility.Collapsed };
         var open = new Button { Content = "Apri in Esplora file" };
@@ -47,7 +53,10 @@ public sealed partial class MainWindow
             var on = s?["linked"]?.GetValue<bool>() ?? false;
             folder = s?["folder"]?.GetValue<string>();
             var wanted = s?["account"]?.GetValue<string>();
-            status.Text = on ? $"I file sono nella cartella {folder}." : wanted is { Length: > 0 } ? "Non collegato: riprova scegliendo di nuovo l'account." : "Drive non compare in Esplora file.";
+            var why = s?["error"]?.GetValue<string>();
+            status.Text = on ? $"I file sono nella cartella {folder}." : wanted is { Length: > 0 } ? (why is { Length: > 0 } ? "Non collegato." : "Collegamento in corso…") : "Drive non compare in Esplora file.";
+            error.Text = why ?? "";
+            error.Visibility = why is { Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
             open.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         }
         Show(state);
@@ -64,9 +73,28 @@ public sealed partial class MainWindow
             error.Visibility = Visibility.Collapsed;
             try
             {
-                Show(id.Length == 0
+                var s = id.Length == 0
                     ? await _host.Drive("drive.explorerUnlink")
-                    : await _host.Drive("drive.explorerLink", new JsonObject { ["account"] = id }));
+                    : await _host.Drive("drive.explorerLink", new JsonObject { ["account"] = id });
+                Show(s);
+                if (id.Length > 0 && !DriveService.StartsWithWindows())
+                {
+                    // Drive at sign-in by default, as other cloud folders are.
+                    try { DriveService.SetStartsWithWindows(true); withWindows.IsOn = true; } catch (Exception) { }
+                }
+                if (id.Length == 0 && DriveService.StartsWithWindows())
+                {
+                    try { DriveService.SetStartsWithWindows(false); withWindows.IsOn = false; } catch (Exception) { }
+                }
+                App.DriveChoiceChanged();
+                // Linked by Drive's own run: its answer comes in a few seconds.
+                for (var i = 0; i < 20 && id.Length > 0; i++)
+                {
+                    await Task.Delay(1000);
+                    s = await _host.Drive("drive.explorer");
+                    if ((s?["linked"]?.GetValue<bool>() ?? false) || s?["error"]?.GetValue<string>() is { Length: > 0 }) { break; }
+                }
+                Show(s);
             }
             catch (EngineException e)
             {
@@ -81,6 +109,8 @@ public sealed partial class MainWindow
         panel.Children.Add(status);
         panel.Children.Add(error);
         panel.Children.Add(open);
+        panel.Children.Add(withWindows);
+        panel.Children.Add(Note("All'avvio di Windows parte solo Drive, senza la finestra di Deskloft: Deskloft si apre dall'icona di Drive vicino all'orologio. Chiudendo Deskloft, Drive resta attivo finché non scegli Esci dalla sua icona."));
         panel.Children.Add(Note("Se scegli un altro account, o Nessuno, i file solo elencati spariscono dalla cartella; quelli già scaricati restano lì come file normali."));
         return panel;
     }

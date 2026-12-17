@@ -15,7 +15,6 @@ internal sealed class Tray : IDisposable
     private const uint NifMessage = 1, NifIcon = 2, NifTip = 4, NifShowTip = 0x80;
     private const uint MfString = 0, MfSeparator = 0x800;
     private const uint TpmRightButton = 2, TpmReturnCmd = 0x100;
-    private const int MenuOpen = 1, MenuNew = 2, MenuExit = 3;
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct NotifyIconData
@@ -60,29 +59,41 @@ internal sealed class Tray : IDisposable
     private readonly IntPtr _window;
     private readonly SubclassProc _proc;
     private readonly IntPtr _icon;
-    private readonly Action _open, _new, _exit;
+    private readonly Action _open;
+    private readonly (string? Label, Action? Act)[] _menu;
+    private readonly uint _id;
+    private readonly UIntPtr _subclass;
     private bool _shown;
     private string _tip = "Email";
 
+    /// <summary>Email's icon: a click opens the window; the menu says Apri Email, Nuovo messaggio, Esci.</summary>
     public Tray(IntPtr window, string iconPath, Action open, Action newMessage, Action exit)
+        : this(window, iconPath, open, [("Apri Email", open), ("Nuovo messaggio", newMessage), (null, null), ("Esci", exit)], 1)
+    {
+    }
+
+    /// <summary>An icon of its own (<paramref name="id"/>, on its window): a click does
+    /// <paramref name="open"/>; the menu lists <paramref name="menu"/>, a null label a line.</summary>
+    public Tray(IntPtr window, string iconPath, Action open, (string? Label, Action? Act)[] menu, uint id)
     {
         _window = window;
         _open = open;
-        _new = newMessage;
-        _exit = exit;
+        _menu = menu;
+        _id = id;
+        _subclass = (UIntPtr)(0xE3A0 + id);
         // The small icon's size as Windows draws it here (16 at 100%, more on larger scales).
         var size = Math.Max(16, GetSystemMetrics(49));
         _icon = File.Exists(iconPath) ? LoadImageW(IntPtr.Zero, iconPath, 1, size, size, 0x10) : IntPtr.Zero;
         // Kept in a field: the delegate Windows calls must outlive the call that handed it over.
         _proc = Proc;
-        SetWindowSubclass(_window, _proc, (UIntPtr)0xE3A1, UIntPtr.Zero);
+        SetWindowSubclass(_window, _proc, _subclass, UIntPtr.Zero);
     }
 
     private NotifyIconData Data(uint flags) => new()
     {
         cbSize = (uint)Marshal.SizeOf<NotifyIconData>(),
         hWnd = _window,
-        uID = 1,
+        uID = _id,
         uFlags = flags,
         uCallbackMessage = Callback,
         hIcon = _icon,
@@ -130,9 +141,9 @@ internal sealed class Tray : IDisposable
 
     private IntPtr Proc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data)
     {
-        if (msg == Callback)
+        // Version 4: the event in lParam's low word, the icon's id in its high word.
+        if (msg == Callback && (uint)((lParam.ToInt64() >> 16) & 0xFFFF) == _id)
         {
-            // Version 4: the event in lParam's low word.
             var what = (uint)(lParam.ToInt64() & 0xFFFF);
             if (what == WmLButtonUp) { _open(); }
             else if (what is WmRButtonUp or WmContextMenu) { ShowMenu(); }
@@ -145,28 +156,24 @@ internal sealed class Tray : IDisposable
     {
         var menu = CreatePopupMenu();
         if (menu == IntPtr.Zero) { return; }
-        AppendMenuW(menu, MfString, (UIntPtr)MenuOpen, "Apri Email");
-        AppendMenuW(menu, MfString, (UIntPtr)MenuNew, "Nuovo messaggio");
-        AppendMenuW(menu, MfSeparator, UIntPtr.Zero, null);
-        AppendMenuW(menu, MfString, (UIntPtr)MenuExit, "Esci");
+        for (var i = 0; i < _menu.Length; i++)
+        {
+            if (_menu[i].Label is { } label) { AppendMenuW(menu, MfString, (UIntPtr)(i + 1), label); }
+            else { AppendMenuW(menu, MfSeparator, UIntPtr.Zero, null); }
+        }
         GetCursorPos(out var at);
         // As Windows asks: the window in front while its menu is open, and a message after it.
         SetForegroundWindow(_window);
         var chosen = TrackPopupMenuEx(menu, TpmRightButton | TpmReturnCmd, at.X, at.Y, _window, IntPtr.Zero);
         PostMessageW(_window, WmNull, IntPtr.Zero, IntPtr.Zero);
         DestroyMenu(menu);
-        switch (chosen)
-        {
-            case MenuOpen: _open(); break;
-            case MenuNew: _new(); break;
-            case MenuExit: _exit(); break;
-        }
+        if (chosen >= 1 && chosen <= _menu.Length) { _menu[chosen - 1].Act?.Invoke(); }
     }
 
     public void Dispose()
     {
         Shown = false;
-        RemoveWindowSubclass(_window, _proc, (UIntPtr)0xE3A1);
+        RemoveWindowSubclass(_window, _proc, _subclass);
         if (_icon != IntPtr.Zero) { DestroyIcon(_icon); }
     }
 }

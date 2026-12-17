@@ -50,17 +50,19 @@ fn main() -> std::process::ExitCode {
     }
 }
 
-/// The options: `--data DIR` (where the mail is kept) and `--sample` (the sample mailbox, in
-/// `DIR/sample`).
+/// The options: `--data DIR` (where the mail is kept), `--sample` (the sample mailbox, in
+/// `DIR/sample`) and `--drive-only` (Drive in File Explorer alone: no mail, `drive::explorer_only`).
 struct Options {
     data: PathBuf,
     sample: bool,
+    drive_only: bool,
 }
 
 fn options() -> Result<Options, String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut data = None;
     let mut sample = false;
+    let mut drive_only = false;
     let mut i = 0;
     while let Some(a) = args.get(i) {
         match a.as_str() {
@@ -69,6 +71,7 @@ fn options() -> Result<Options, String> {
                 i += 1;
             }
             "--sample" => sample = true,
+            "--drive-only" => drive_only = true,
             "--version" => {
                 println!("{}", mailcraft_engine::version_line("deskloft-host"));
                 std::process::exit(0);
@@ -78,7 +81,7 @@ fn options() -> Result<Options, String> {
         i += 1;
     }
     let data = data.ok_or("--data DIR is required")?;
-    Ok(Options { data: if sample { data.join("sample") } else { data }, sample })
+    Ok(Options { data: if sample { data.join("sample") } else { data }, sample, drive_only })
 }
 
 fn clock() -> Clock {
@@ -90,6 +93,9 @@ fn clock() -> Clock {
 
 fn run() -> Result<(), String> {
     let o = options()?;
+    if o.drive_only {
+        return drive::explorer_only(&o.data);
+    }
     let store = Store::open_alone(&o.data).map_err(|e| e.to_string())?;
     if o.sample {
         let c = clock();

@@ -20,6 +20,8 @@ public static class Launch
         // A file opened from Explorer ("Apri con" Documenti, Tabelle, Presentazioni): "open:" and its path.
         if (FileIn(commandLine) is { } file) { return "open:" + file; }
         var args = (commandLine ?? "").ToLowerInvariant();
+        // Drive alone, at sign-in (before --drive, which it contains).
+        if (args.Contains("--solo-drive")) { return "solo-drive"; }
         if (args.Contains("--calendario")) { return "calendar"; }
         if (args.Contains("--persone")) { return "people"; }
         if (args.Contains("--attivita")) { return "tasks"; }

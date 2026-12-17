@@ -48,6 +48,9 @@ public sealed partial class MainWindow
     /// <summary>The window in front (a notification was clicked).</summary>
     public void BringForward() => BringBack();
 
+    /// <summary>Closed for good (Drive's Esci): not put away in the notification area.</summary>
+    public void QuitForGood() => Quit();
+
     /// <summary>Esci from the icon's menu: Email quits, whatever closing the window would do.</summary>
     private void Quit()
     {
