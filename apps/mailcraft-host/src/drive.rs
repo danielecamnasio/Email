@@ -16,8 +16,17 @@
 //! - `drive.mkdir {account, path}`, `drive.delete {account, path}`, `drive.rename {account, from, to}`
 //! - `drive.restore {account, trashId}`, `drive.deleteForever {account, trashId}`, `drive.emptyTrash {account}`
 //! - `drive.download {account, path, to}` (a file on this computer), `drive.upload {account, from, folder}`
+//! - `drive.explorer` → `{account, folder}`: the account shown in File Explorer as "Drive"
+//!   (null when none) and its folder; `drive.explorerLink {account}` links one (only one at a
+//!   time), `drive.explorerUnlink` takes it away. The link is kept in `drive.json` and made
+//!   again at every start (`explorer.rs`).
 
 mod dav;
+#[cfg(windows)]
+mod explorer;
+#[cfg(not(windows))]
+#[path = "drive/explorer_off.rs"]
+mod explorer;
 mod login;
 
 use std::path::{Path, PathBuf};
@@ -113,19 +122,54 @@ fn text<'a>(v: &'a Value, k: &str) -> &'a str {
 pub(crate) struct Drive {
     data: PathBuf,
     accounts: Vec<Account>,
+    /// The account File Explorer shows, as `drive.json` keeps it (kept when linking fails at a
+    /// start, to try again at the next).
+    explorer_account: Option<String>,
+    explorer: Option<explorer::Link>,
 }
 
 impl Drive {
     pub(crate) fn open(data: PathBuf) -> Drive {
-        let accounts = std::fs::read(data.join("drive.json")).ok().map(|b| read_accounts(&b)).unwrap_or_default();
-        Drive { data, accounts }
+        let bytes = std::fs::read(data.join("drive.json")).ok();
+        let accounts = bytes.as_deref().map(read_accounts).unwrap_or_default();
+        let explorer_account = bytes.as_deref().and_then(read_explorer);
+        let mut d = Drive { data, accounts, explorer_account, explorer: None };
+        if let Some(id) = d.explorer_account.clone() {
+            // Linked again as at the last start; a failure is said in the window when asked.
+            match d.link_explorer(&id) {
+                Ok(()) => {}
+                Err(e) => eprintln!("Drive in Esplora file: {e}"),
+            }
+        }
+        d
+    }
+
+    /// The account's files in File Explorer (any other account's link taken away first).
+    fn link_explorer(&mut self, id: &str) -> Result<(), String> {
+        let server = self.server(&json!({"account": id}))?;
+        if self.explorer.as_ref().is_some_and(|l| l.account == id) {
+            return Ok(());
+        }
+        drop(self.explorer.take());
+        let id = id.to_string();
+        let link = std::panic::catch_unwind(move || explorer::link(&id, server)).unwrap_or_else(|_| Err("Drive non si è collegato a Esplora file.".into()))?;
+        self.explorer = Some(link);
+        Ok(())
+    }
+
+    fn explorer_json(&self) -> Value {
+        json!({
+            "account": self.explorer_account,
+            "linked": self.explorer.is_some(),
+            "folder": self.explorer.as_ref().map(|l| l.root.display().to_string()).or_else(|| explorer::folder().ok().map(|p| p.display().to_string())),
+        })
     }
 
     fn save(&self) -> Result<(), String> {
         let list: Vec<Value> = self.accounts.iter().map(|a| json!({"id": a.id, "server": a.server, "user": a.user})).collect();
         let file = self.data.join("drive.json");
         let new = self.data.join("drive.json.new");
-        std::fs::write(&new, json!({"accounts": list}).to_string()).and_then(|()| std::fs::rename(&new, &file)).map_err(|e| format!("Gli account di Drive non sono stati salvati: {e}"))
+        std::fs::write(&new, json!({"accounts": list, "explorer": self.explorer_account}).to_string()).and_then(|()| std::fs::rename(&new, &file)).map_err(|e| format!("Gli account di Drive non sono stati salvati: {e}"))
     }
 
     fn server(&self, params: &Value) -> Result<Server, String> {
@@ -165,6 +209,10 @@ impl Drive {
             }
             "drive.remove" => {
                 let id = text(p, "account").to_string();
+                if self.explorer_account.as_deref() == Some(id.as_str()) {
+                    explorer::unlink(self.explorer.take())?;
+                    self.explorer_account = None;
+                }
                 crate::keychain::remove(KEYCHAIN, &id);
                 self.accounts.retain(|a| a.id != id);
                 self.save()?;
@@ -205,6 +253,26 @@ impl Drive {
                 self.server(p)?.upload(&to, bytes)?;
                 Ok(json!({"path": to}))
             }
+            "drive.explorer" => Ok(self.explorer_json()),
+            "drive.explorerLink" => {
+                let id = text(p, "account").to_string();
+                if !self.accounts.iter().any(|a| a.id == id) {
+                    return Err("Account di Drive sconosciuto.".into());
+                }
+                if self.explorer_account.as_deref().is_some_and(|a| a != id) {
+                    explorer::unlink(self.explorer.take())?;
+                }
+                self.link_explorer(&id)?;
+                self.explorer_account = Some(id);
+                self.save()?;
+                Ok(self.explorer_json())
+            }
+            "drive.explorerUnlink" => {
+                explorer::unlink(self.explorer.take())?;
+                self.explorer_account = None;
+                self.save()?;
+                Ok(self.explorer_json())
+            }
             other => Err(format!("metodo sconosciuto `{other}`")),
         }
     }
@@ -223,6 +291,12 @@ pub(crate) fn read_accounts(bytes: &[u8]) -> Vec<Account> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+/// The account `drive.json` says File Explorer shows.
+pub(crate) fn read_explorer(bytes: &[u8]) -> Option<String> {
+    let v: Value = serde_json::from_slice(bytes).ok()?;
+    v.get("explorer").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string)
 }
 
 /// A downloaded file written beside its place and moved there whole.

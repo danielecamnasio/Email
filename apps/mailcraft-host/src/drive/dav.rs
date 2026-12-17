@@ -12,6 +12,9 @@ const LIST_MAX: usize = 64 << 20;
 /// The largest file moved in one piece, either way: what fits in memory comfortably.
 pub(crate) const FILE_MAX: usize = 2 << 30;
 
+/// What a 404 says: the item isn't on the server (any more).
+pub(crate) const GONE: &str = "Non c'è più: forse è stato spostato o eliminato da un altro dispositivo.";
+
 /// One Nextcloud account: its address (with any folder it's served under), the user, and the
 /// app password Nextcloud gave at sign-in (never the user's own).
 #[derive(Clone)]
@@ -31,6 +34,8 @@ pub(crate) struct Item {
     /// Unix seconds, 0 when not said.
     pub modified: i64,
     pub mime: String,
+    /// The server's tag for this version of it (quotes taken off); empty when not said.
+    pub etag: String,
 }
 
 impl Item {
@@ -156,14 +161,15 @@ pub(crate) fn parse_listing(body: &str, marker: &str, asked: &str) -> (Vec<Item>
         let size = num("getcontentlength").or_else(|| num("size")).and_then(|v| u64::try_from(v).ok()).unwrap_or(0);
         let modified = prop.text_of("getlastmodified").and_then(|t| chrono::DateTime::parse_from_rfc2822(t.trim()).ok()).map_or(0, |d| d.timestamp());
         let mime = prop.text_of("getcontenttype").unwrap_or_default().to_string();
-        items.push(Item { path, folder, size, modified, mime });
+        let etag = prop.text_of("getetag").unwrap_or_default().trim().trim_matches('"').to_string();
+        items.push(Item { path, folder, size, modified, mime, etag });
     }
     (items, quota)
 }
 
 const LIST_BODY: &str = r#"<?xml version="1.0"?>
 <d:propfind xmlns:d="DAV:" xmlns:oc="http://owncloud.org/ns" xmlns:nc="http://nextcloud.org/ns">
- <d:prop><d:getlastmodified/><d:getcontentlength/><d:getcontenttype/><d:resourcetype/><oc:size/><d:quota-used-bytes/><d:quota-available-bytes/></d:prop>
+ <d:prop><d:getlastmodified/><d:getetag/><d:getcontentlength/><d:getcontenttype/><d:resourcetype/><oc:size/><d:quota-used-bytes/><d:quota-available-bytes/></d:prop>
 </d:propfind>"#;
 
 const TRASH_BODY: &str = r#"<?xml version="1.0"?>
@@ -194,7 +200,7 @@ impl Server {
         match resp.status {
             401 => Err("Nextcloud non accetta più l'accesso: rimuovi l'account e aggiungilo di nuovo.".into()),
             403 => Err("Nextcloud non lo permette.".into()),
-            404 => Err("Non c'è più: forse è stato spostato o eliminato da un altro dispositivo.".into()),
+            404 => Err(GONE.into()),
             507 => Err("Lo spazio su Nextcloud è finito.".into()),
             s if (200..300).contains(&s) => Ok(resp),
             s => Err(format!("Nextcloud ha risposto con l'errore {s}.")),
@@ -310,6 +316,51 @@ impl Server {
             return Err("percorso non valido".into());
         }
         self.send("PUT", self.files_url(path), bytes, &[("Content-Type", "application/octet-stream".into())], 1 << 16).map(drop)
+    }
+
+    /// Bytes `start..end` of a file (File Explorer asks for a file in pieces). A server that
+    /// ignores the range sends it whole: the piece is cut from it.
+    #[cfg_attr(not(windows), allow(dead_code))] // Drive in File Explorer's, Windows only
+    pub(crate) fn download_range(&self, path: &str, start: u64, end: u64) -> Result<Vec<u8>, String> {
+        if end <= start {
+            return Ok(Vec::new());
+        }
+        let resp = self.send("GET", self.files_url(path), Vec::new(), &[("Range", format!("bytes={start}-{}", end - 1))], FILE_MAX)?;
+        if resp.status == 206 {
+            return Ok(resp.body);
+        }
+        let from = usize::try_from(start).unwrap_or(usize::MAX);
+        let to = usize::try_from(end).unwrap_or(usize::MAX).min(resp.body.len());
+        Ok(resp.body.get(from..to).map(<[u8]>::to_vec).unwrap_or_default())
+    }
+
+    /// The file or folder at `path`, as its folder lists it; `None` when it isn't there.
+    #[cfg_attr(not(windows), allow(dead_code))] // Drive in File Explorer's, Windows only
+    pub(crate) fn item(&self, path: &str) -> Result<Option<Item>, String> {
+        let parent = path.rsplit_once('/').map_or("", |(p, _)| p);
+        match self.list(parent) {
+            Ok((items, _)) => Ok(items.into_iter().find(|i| i.path == path)),
+            Err(e) if e == GONE => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Deleted, or already gone (another device, an earlier try): either way it isn't there.
+    #[cfg_attr(not(windows), allow(dead_code))] // Drive in File Explorer's, Windows only
+    pub(crate) fn delete_if_there(&self, path: &str) -> Result<(), String> {
+        match self.delete(path) {
+            Err(e) if e == GONE => Ok(()),
+            other => other,
+        }
+    }
+
+    /// A folder made, or already there (405: MKCOL on something that exists).
+    #[cfg_attr(not(windows), allow(dead_code))] // Drive in File Explorer's, Windows only
+    pub(crate) fn mkdir_if_missing(&self, path: &str) -> Result<(), String> {
+        match self.mkdir(path) {
+            Err(e) if e.contains(" 405") => Ok(()),
+            other => other,
+        }
     }
 
     /// Whether the server takes the sign-in: its root folder listed.

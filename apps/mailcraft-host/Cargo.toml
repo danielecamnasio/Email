@@ -26,3 +26,7 @@ iana-time-zone = "0.1"
 # Passwords in Windows' Credential Manager (the Keychain, the Secret Service elsewhere), as the
 # desktop app keeps them.
 keyring = "4.2"
+
+# Drive in File Explorer: Windows' Cloud Files API (placeholders, the navigation pane's entry).
+[target.'cfg(windows)'.dependencies]
+cloud-filter = "0.1"
