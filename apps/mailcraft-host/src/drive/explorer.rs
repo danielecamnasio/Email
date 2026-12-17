@@ -73,6 +73,7 @@ pub(crate) fn link(account: &str, server: Server) -> Result<Link, String> {
         id.register(root_info(&wanted, account, &server)?).map_err(|e| format!("Drive non si è aggiunto a Esplora file: {e}"))?;
     }
     let root = canonical(&wanted)?;
+    dress(&root);
     let files = Arc::new(Files::new(server, root.clone()));
     let connection = Session::new().connect(&root, Filter::new(files)).map_err(|e| format!("Drive non si è collegato a Esplora file: {e}"))?;
     // What changed while Deskloft was closed, now that the watcher runs.
@@ -111,11 +112,34 @@ fn root_info(path: &Path, account: &str, server: &Server) -> Result<SyncRootInfo
     info.with_path(path).map_err(|e| format!("La cartella di Drive non va bene per Esplora file: {e}"))
 }
 
+/// The folder's own icon in the user's folder (Deskloft's violet folder with the cloud): a
+/// `desktop.ini` naming it (hidden and system, never sent to the server: `files::scratch`)
+/// and the folder read-only, which is how Windows knows to read it.
+fn dress(root: &Path) {
+    let Some(icon) = std::env::current_exe().ok().and_then(|exe| exe.parent().map(|dir| dir.join("Assets").join("DriveFolder.ico"))) else { return };
+    if !icon.exists() {
+        return;
+    }
+    let ini = root.join("desktop.ini");
+    let text = format!("[.ShellClassInfo]\r\nIconResource={},0\r\n", icon.display());
+    if std::fs::read_to_string(&ini).is_ok_and(|t| t == text) {
+        return;
+    }
+    // A desktop.ini already there is hidden and system: attrib lets it be rewritten.
+    let _ = std::process::Command::new("attrib").args(["-h", "-s", "-r"]).arg(&ini).output();
+    if std::fs::write(&ini, text).is_err() {
+        return;
+    }
+    let _ = std::process::Command::new("attrib").args(["+h", "+s"]).arg(&ini).output();
+    let _ = std::process::Command::new("attrib").arg("+r").arg(root).output();
+}
+
 /// The folder there and empty: a folder holding something (a registration that went away,
 /// a folder of the user's own) is renamed beside it, "Deskloft Drive (copia 2)".
 fn make_empty(path: &Path) -> Result<(), String> {
     if path.exists() {
-        let empty = std::fs::read_dir(path).map(|mut d| d.next().is_none()).unwrap_or(false);
+        // Empty but for its icon (`dress`).
+        let empty = std::fs::read_dir(path).map(|d| d.flatten().all(|e| e.file_name().eq_ignore_ascii_case("desktop.ini"))).unwrap_or(false);
         if empty {
             return Ok(());
         }

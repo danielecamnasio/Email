@@ -37,6 +37,7 @@
     <Content Include="Assets\TitleIcon.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\TitleIcon.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\DeskloftIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\DriveFolder.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\DriveTray.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\DriveTrayDark.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\DocumentsFile.ico" CopyToOutputDirectory="PreserveNewest" />

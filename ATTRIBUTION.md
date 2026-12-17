@@ -103,6 +103,7 @@ how real files behave, and its results were compared with theirs.
 | `winui/Assets/TitleIcon.ico` | Daniele Camnasio | Rendered from `winui/Assets/TitleIcon.svg` by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
 | `winui/Assets/DeskloftIcon.ico` | Daniele Camnasio | The D of `winui/Assets/TitleLogoLight.svg`, made by `winui/Assets/icone.py`: the installer's icon | MIT OR Apache-2.0 |
 | `winui/Assets/DeskloftIcon.png` | Daniele Camnasio | The D of `winui/Assets/TitleLogoLight.svg`, made by `winui/Assets/icone.py` | MIT OR Apache-2.0 |
+| `winui/Assets/DriveFolder.ico` | Daniele Camnasio | Drawn for Deskloft: the Deskloft Drive folder's icon in the user's folder | MIT OR Apache-2.0 |
 | `winui/Assets/DriveTray.ico` | Daniele Camnasio | The cloud of `winui/Assets/DriveRail.svg` in one colour, made by `winui/Assets/icone.py`: Drive's icon by the clock | MIT OR Apache-2.0 |
 | `winui/Assets/DriveTrayDark.ico` | Daniele Camnasio | The cloud of `winui/Assets/DriveRail.svg` in one colour, made by `winui/Assets/icone.py`: Drive's icon by the clock | MIT OR Apache-2.0 |
 | `winui/Assets/DocumentsFile.svg` | Daniele Camnasio | Drawn for Deskloft: the icon of Documenti's files | MIT OR Apache-2.0 |
